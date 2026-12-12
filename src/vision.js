@@ -1,0 +1,138 @@
+import Anthropic from '@anthropic-ai/sdk';
+import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import { z } from 'zod';
+import { CATEGORIES, COLOR_NAMES, PATTERNS, STYLES, GENDERS, CATEGORY_LIST, cleanAttrs, guessProduct } from './match.js';
+
+// Claude does two jobs here:
+//  1. detect(): looks at a shopper's photo and lists each clothing item, shoe or bag with its box.
+//  2. describeProducts(): reads the shop's product titles and descriptions once and tags each one,
+//     so a detected item can be matched against the shop's own pieces.
+
+export class VisionError extends Error {
+  constructor(code, message) { super(message || code); this.code = code; }
+}
+
+const Box = z.object({ x_min: z.number(), y_min: z.number(), x_max: z.number(), y_max: z.number() });
+const DetectedItem = z.object({
+  label: z.string(),
+  category: z.enum(CATEGORIES),
+  color: z.enum(COLOR_NAMES),
+  hex: z.string(),
+  pattern: z.enum(PATTERNS),
+  styles: z.array(z.enum(STYLES)),
+  gender: z.enum(GENDERS),
+  box: Box
+});
+const Detection = z.object({ items: z.array(DetectedItem), note: z.string() });
+
+const ProductTags = z.object({
+  products: z.array(z.object({
+    id: z.string(),
+    is_fashion: z.boolean(),
+    category: z.enum(CATEGORIES),
+    color: z.enum(COLOR_NAMES),
+    hex: z.string(),
+    pattern: z.enum(PATTERNS),
+    styles: z.array(z.enum(STYLES)),
+    gender: z.enum(GENDERS)
+  }))
+});
+
+const categoryGuide = CATEGORY_LIST.map(([k, n]) => `${k} (${n.toLowerCase()})`).join(', ');
+
+function detectPrompt(width, height) {
+  return `You are the visual search step of a curated fashion shop's "find the look" tool. A shopper uploaded the attached photo, which is ${width} x ${height} pixels.
+
+List the distinct clothing items, shoes, bags and jewellery a shopper might want to buy, most prominent first, at most 4. Describe only the products, never the people wearing them.
+
+For each item:
+- label: a short shopper-friendly name, 2 to 5 words, such as "Black feather trim jacket".
+- category: one of ${categoryGuide}.
+- color: the closest of the listed colours. hex: the item's main colour as #rrggbb.
+- pattern, styles (1 to 3), gender (women, men or unisex).
+- box: the item's bounding box in pixel coordinates of this ${width} x ${height} image, origin at the top left: x_min, y_min, x_max, y_max.
+
+If the photo shows no clothing, shoes, bags or jewellery, return an empty items list and give the reason in note. Otherwise note is an empty string.`;
+}
+
+const productPrompt = list => `These are products from a curated fashion shop that sells independent and pre-loved designer pieces. For each one, decide whether it is a fashion item someone wears or carries (clothing, shoes, bags, jewellery, accessories). Homeware, art and objects are not fashion: set is_fashion to false and fill the other fields with your best guess.
+
+For fashion items give the category (${categoryGuide}), the closest listed colour, the main colour as #rrggbb, the pattern, 1 to 3 styles, and who it is for. Return one entry per product, using its id.
+
+${JSON.stringify(list)}`;
+
+function toVisionError(err) {
+  if (err instanceof VisionError) return err;
+  if (err instanceof Anthropic.RateLimitError) return new VisionError('busy', 'Claude rate limit');
+  if (err instanceof Anthropic.AuthenticationError) return new VisionError('config', 'Claude API key was rejected');
+  if (err instanceof Anthropic.APIError && (err.status === 529 || err.status >= 500)) return new VisionError('busy', `Claude unavailable (${err.status})`);
+  if (err instanceof Anthropic.APIError) return new VisionError('failed', `Claude API error ${err.status}: ${err.message}`);
+  return new VisionError('failed', err?.message || String(err));
+}
+
+export function createVision({ model, client }) {
+  // Created on first use, so the server can start (and report missing settings) without a key.
+  let api = client;
+  async function ask(content, format) {
+    api ??= new Anthropic();
+    const res = await api.beta.messages.parse({
+      model,
+      max_tokens: 16000,
+      // If a safety check declines the request, the API retries it on a fallback model.
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      output_config: { effort: 'low', format },
+      messages: [{ role: 'user', content }]
+    });
+    if (res.stop_reason === 'refusal') throw new VisionError('refused', 'Claude declined this photo');
+    if (res.stop_reason === 'max_tokens' || !res.parsed_output) throw new VisionError('failed', `No usable answer (stop reason ${res.stop_reason})`);
+    return res.parsed_output;
+  }
+
+  async function detect(base64Jpeg, width, height) {
+    let out;
+    try {
+      out = await ask([
+        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64Jpeg } },
+        { type: 'text', text: detectPrompt(width, height) }
+      ], betaZodOutputFormat(Detection));
+    } catch (err) { throw toVisionError(err); }
+    return { items: normalizeItems(out.items, width, height), note: out.items.length ? '' : String(out.note || '') };
+  }
+
+  async function describeProducts(products) {
+    const tags = new Map();
+    for (let i = 0; i < products.length; i += 20) {
+      const chunk = products.slice(i, i + 20).map(p => ({ id: p.id, title: p.title, vendor: p.vendor, type: p.type, options: p.options, description: p.description.slice(0, 700) }));
+      try {
+        const out = await ask([{ type: 'text', text: productPrompt(chunk) }], betaZodOutputFormat(ProductTags));
+        for (const t of out.products) tags.set(String(t.id), { isFashion: t.is_fashion, ...cleanAttrs(t) });
+      } catch (err) {
+        const e = toVisionError(err);
+        console.error(`[catalog] Claude couldn't tag products, using keywords instead: ${e.message}`);
+      }
+    }
+    // Anything Claude skipped gets a keyword guess, so every product has tags.
+    for (const p of products) if (!tags.has(p.id)) tags.set(p.id, guessProduct(p));
+    return tags;
+  }
+
+  return { detect, describeProducts };
+}
+
+/** Clamps Claude's pixel boxes and turns them into 0..1 fractions the widget can crop with. */
+export function normalizeItems(items, width, height) {
+  return (items || []).slice(0, 4).map(it => {
+    const a = cleanAttrs(it);
+    if (!a.category) return null;
+    let box = null;
+    const b = it.box || {};
+    const x0 = clamp(b.x_min, 0, width), x1 = clamp(b.x_max, 0, width), y0 = clamp(b.y_min, 0, height), y1 = clamp(b.y_max, 0, height);
+    if ([x0, x1, y0, y1].every(Number.isFinite) && x1 - x0 >= 8 && y1 - y0 >= 8) {
+      box = { x: round(x0 / width), y: round(y0 / height), w: round((x1 - x0) / width), h: round((y1 - y0) / height) };
+    }
+    return { label: String(it.label || '').slice(0, 60) || a.category, ...a, box };
+  }).filter(Boolean);
+}
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Number(v)));
+const round = v => Math.round(v * 1000) / 1000;

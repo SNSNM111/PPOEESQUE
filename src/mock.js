@@ -1,0 +1,50 @@
+import { guessProduct } from './match.js';
+
+// Stand-ins for Claude and eBay, for local testing without API keys (MOCK=1).
+// Mock listings are clearly fake: every title starts with "Sample".
+
+export function createMockVision() {
+  return {
+    async detect() {
+      return {
+        note: '',
+        items: [
+          { label: 'Black tailored jacket', category: 'blazer', color: 'black', hex: '#1d1d1f', pattern: 'solid', styles: ['evening', 'edgy'], gender: 'women', box: { x: 0.03, y: 0.02, w: 0.47, h: 0.5 } },
+          { label: 'Light-wash flare jeans', category: 'jeans', color: 'light blue', hex: '#a8c6e8', pattern: 'solid', styles: ['vintage', 'edgy'], gender: 'women', box: { x: 0.52, y: 0.03, w: 0.44, h: 0.5 } },
+          { label: 'Red leather shoulder bag', category: 'bag', color: 'red', hex: '#c8202f', pattern: 'solid', styles: ['vintage', 'classic'], gender: 'women', box: { x: 0.52, y: 0.52, w: 0.44, h: 0.42 } }
+        ]
+      };
+    },
+    async describeProducts(products) {
+      return new Map(products.map(p => [p.id, guessProduct(p)]));
+    }
+  };
+}
+
+const COND = ['Pre-owned', 'Pre-owned', 'New with tags', 'New without tags'];
+const HUES = ['#1d1d1f', '#3a3a3c', '#a8c6e8', '#c8202f', '#6e1f2e', '#d6bf9b', '#4b6c92', '#8d8d92'];
+
+export function createMockEbay(baseUrl) {
+  return {
+    affiliate: false,
+    async searchByImage(_image, { maxPrice } = {}) {
+      const out = [];
+      for (let i = 1; i <= 30; i++) {
+        const was = 80 + ((i * 53) % 700);
+        const discounted = i % 3 !== 0;
+        const price = discounted ? Math.round(was * (1 - (15 + (i * 7) % 55) / 100)) - 0.01 : was;
+        out.push({
+          id: `ebay:mock-${i}`, source: 'eBay', title: `Sample listing ${i}: designer piece, similar cut and colour`,
+          price, currency: 'EUR', was: discounted ? was : null, off: discounted ? Math.round((1 - price / was) * 100) : 0,
+          condition: COND[i % COND.length], image: `${baseUrl}/mock/listing-${i}.svg`, url: `https://www.ebay.com/`
+        });
+      }
+      return out.filter(x => !maxPrice || x.price <= maxPrice);
+    }
+  };
+}
+
+export function mockListingSvg(n) {
+  const c = HUES[n % HUES.length];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360"><rect width="300" height="360" fill="#f2f2f2"/><path d="M102 60 L132 48 Q150 70 168 48 L198 60 L246 104 L222 134 L204 118 L204 312 L96 312 L96 118 L78 134 L54 104 Z" fill="${c}" stroke="#00000033" stroke-width="3"/><text x="150" y="345" font-family="sans-serif" font-size="18" text-anchor="middle" fill="#5c5c5c">Sample ${n}</text></svg>`;
+}

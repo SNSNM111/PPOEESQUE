@@ -1,0 +1,14 @@
+{
+  "sections": {
+    "main": {
+      "type": "ppq-find-the-look",
+      "settings": {
+        "heading": "Find the look",
+        "api_url": "",
+        "secret": "",
+        "member_tag": "member"
+      }
+    }
+  },
+  "order": ["main"]
+}

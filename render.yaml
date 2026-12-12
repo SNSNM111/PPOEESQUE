@@ -1,0 +1,35 @@
+# Render Blueprint: New > Blueprint, pick this repository, then fill in the keys it asks for.
+services:
+  - type: web
+    name: ppoeesque-look-finder
+    runtime: node
+    plan: starter          # a paid plan is needed for the disk that keeps usage and saved deals
+    region: frankfurt      # close to EU shoppers
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DB_PATH
+        value: /var/data/finder.db
+      - key: TOKEN_SECRET
+        generateValue: true  # copy this value into the theme section's Secret field
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: EBAY_CLIENT_ID
+        sync: false
+      - key: EBAY_CLIENT_SECRET
+        sync: false
+      - key: EBAY_CAMPAIGN_ID
+        sync: false
+      - key: EBAY_MARKETPLACE
+        value: EBAY_DE
+      - key: SHOP_DOMAIN
+        value: ppoeesque.com
+      - key: SHOP_CURRENCY
+        value: EUR
+      - key: ALLOWED_ORIGINS
+        value: https://ppoeesque.com,https://www.ppoeesque.com,https://1smwvb-gh.myshopify.com

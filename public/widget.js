@@ -1,0 +1,328 @@
+/* PPOEESQUE "Find the look" widget. Mounts into <div id="ppq-finder">, which the
+   theme section renders with the API address and a signed customer token. */
+(() => {
+  const root = document.getElementById('ppq-finder');
+  if (!root || root.dataset.ready) return;
+  root.dataset.ready = '1';
+
+  const API = (root.dataset.api || '').replace(/\/$/, '');
+  const TOKEN = root.dataset.token || '';
+  const LOGIN = root.dataset.login || '/account/login';
+  const REGISTER = root.dataset.register || '/account/register';
+  const MEMBERSHIP = root.dataset.membership || '';
+  const CURRENCY = root.dataset.currency || 'EUR';
+  const LANG = document.documentElement.lang || 'en';
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeUrl = u => (typeof u === 'string' && (u.startsWith('https://') || (u.startsWith('/') && !u.startsWith('//')) || (API && u.startsWith(API + '/'))) ? u : '');
+  const money = (v, c) => { try { return new Intl.NumberFormat(LANG, { style: 'currency', currency: c || CURRENCY }).format(v); } catch { return `${Number(v).toFixed(2)} ${c || CURRENCY}`; } };
+  const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.4-4.5-9.3-9.1C1.3 8 3.4 4.8 6.6 4.8c2 0 3.4 1.1 4.4 2.5 1-1.4 2.4-2.5 4.4-2.5 3.2 0 5.3 3.2 3.9 6.6-1.9 4.6-9.3 9.1-9.3 9.1z"/></svg>';
+
+  const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, maxPrice: 0, t0: 0 };
+
+  root.innerHTML = `
+  <div class="ppq">
+    <div class="ppq-bar">
+      <span class="ppq-plan" id="ppqPlan">Loading…</span>
+      <button type="button" class="ppq-link" id="ppqSavedBtn" data-act="saved">Saved · 0</button>
+      ${MEMBERSHIP ? `<a class="ppq-btn ppq-accent" id="ppqJoin" href="${esc(safeUrl(MEMBERSHIP) || '#')}" hidden>Become a member</a>` : ''}
+    </div>
+    <div class="ppq-wrap">
+      <section class="ppq-side" id="ppqSide" aria-label="Your photo">
+        <div class="ppq-frame" id="ppqFrame"></div>
+        <div class="ppq-up">
+          <button type="button" class="ppq-btn" data-act="upload">Upload a photo</button>
+          <span class="ppq-hint">or drop or paste one here</span>
+          <input type="file" id="ppqFile" accept="image/*" class="ppq-vh" tabindex="-1">
+        </div>
+        <p class="ppq-hint">We use your photo only for this search and don't keep it.</p>
+        <div class="ppq-items" id="ppqItems"></div>
+      </section>
+      <section class="ppq-main" id="ppqMain" aria-live="polite"></section>
+    </div>
+    <div class="ppq-drawer" id="ppqDrawer" hidden>
+      <div class="ppq-panel" role="dialog" aria-modal="true" aria-labelledby="ppqSavedTitle">
+        <button type="button" class="ppq-x" data-act="close" aria-label="Close">×</button>
+        <h2 class="ppq-h" id="ppqSavedTitle">Saved</h2>
+        <div id="ppqSavedList"></div>
+      </div>
+    </div>
+    <div class="ppq-toast" id="ppqToast" role="status"></div>
+  </div>`;
+  const $ = id => root.querySelector('#' + id);
+
+  /* ---------- server ---------- */
+  async function call(path, body) {
+    let r;
+    try {
+      r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TOKEN }, body: JSON.stringify(body || {}) });
+    } catch { const e = new Error('network'); e.status = 0; throw e; }
+    let data = {};
+    try { data = await r.json(); } catch { /* not JSON */ }
+    if (!r.ok) { const e = new Error(data.error || 'http'); e.status = r.status; e.data = data; throw e; }
+    return data;
+  }
+  function message(e) {
+    const code = e && e.message;
+    if (e.status === 0) return "Couldn't connect. Check your connection and try again.";
+    if (code === 'session') return 'Your session has expired. Reload the page and try again.';
+    if (code === 'slow_down') return "You're searching very fast. Wait a few minutes, then try again.";
+    if (code === 'busy') return 'Our photo reader is busy right now. Try again in a minute.';
+    if (code === 'refused') return "We can't search with this photo. Try a different one.";
+    if (code === 'image') return "This photo couldn't be read. Try a JPG or PNG.";
+    return 'Something went wrong. Try again.';
+  }
+  function setSession(data) {
+    st.session = { ...(st.session || {}), ...data };
+    if (Array.isArray(data.saved)) st.saved = new Map(data.saved.map(d => [d.id, d]));
+  }
+
+  /* ---------- images ---------- */
+  async function loadImage(file) {
+    if (window.createImageBitmap) {
+      try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { /* fall back */ }
+    }
+    return new Promise((res, rej) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => { URL.revokeObjectURL(url); res(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('format')); };
+      img.src = url;
+    });
+  }
+  function fit(src, sw, sh, maxEdge, sx = 0, sy = 0, cw = sw, ch = sh) {
+    const k = Math.min(1, maxEdge / Math.max(cw, ch));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(cw * k)); c.height = Math.max(1, Math.round(ch * k));
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(src, sx, sy, cw, ch, 0, 0, c.width, c.height);
+    return c;
+  }
+  const b64 = (canvas, q) => canvas.toDataURL('image/jpeg', q).split(',')[1];
+  /** Crops one detected item out of the photo, with a little margin around it. */
+  function crop(box, maxEdge) {
+    const P = st.photo;
+    if (!box) return fit(P, P.width, P.height, maxEdge);
+    const pad = 0.06;
+    let x = (box.x - pad * box.w) * P.width, y = (box.y - pad * box.h) * P.height;
+    let w = box.w * (1 + 2 * pad) * P.width, h = box.h * (1 + 2 * pad) * P.height;
+    x = Math.max(0, x); y = Math.max(0, y); w = Math.min(P.width - x, Math.max(64, w)); h = Math.min(P.height - y, Math.max(64, h));
+    return fit(P, P.width, P.height, maxEdge, x, y, w, h);
+  }
+
+  /* ---------- rendering ---------- */
+  function renderBar() {
+    const s = st.session;
+    $('ppqPlan').textContent = !s ? 'Loading…' : !s.loggedIn ? 'Sign in to search' : s.member ? 'Member' : `Free plan · ${s.left} of ${s.limit} photo searches left this month`;
+    $('ppqSavedBtn').textContent = `Saved · ${st.saved.size}`;
+    $('ppqSavedBtn').hidden = !(s && s.loggedIn);
+    const join = $('ppqJoin');
+    if (join) join.hidden = !(s && s.loggedIn && !s.member);
+  }
+  function renderFrame() {
+    const f = $('ppqFrame');
+    if (st.photo) {
+      f.innerHTML = '';
+      const img = new Image();
+      img.alt = 'Your photo';
+      img.src = st.photoUrl;
+      f.appendChild(img);
+      if (st.view === 'detecting') f.insertAdjacentHTML('beforeend', '<div class="ppq-scan"></div>');
+    } else {
+      f.innerHTML = '<div class="ppq-empty"><b>Drop a photo of a look here</b><span>A full outfit, a street-style shot or a single piece all work.</span></div>';
+    }
+  }
+  function renderItems() {
+    $('ppqItems').innerHTML = st.items.length ? `<h3 class="ppq-sub">In this photo</h3>` + st.items.map((it, i) => {
+      const r = st.results[i];
+      const note = !r ? 'Tap to search' : r.status === 'loading' ? 'Searching…' : r.status === 'error' ? 'Try again' : `${r.own.length ? r.own.length + ' at PPOEESQUE · ' : ''}${r.deals.length + (r.more || 0)} elsewhere`;
+      return `<button type="button" class="ppq-chip" data-act="pick" data-i="${i}" aria-pressed="${i === st.active}"><img src="${it.thumb}" alt=""><span><b>${esc(it.label)}</b><small>${esc(note)}</small></span></button>`;
+    }).join('') : '';
+  }
+  function steps() {
+    return `<div class="ppq-intro"><h2 class="ppq-h">How it works</h2><ol class="ppq-steps">
+      <li><b>Upload a photo</b><span>Any look you love: a street-style shot, a runway photo or your own outfit.</span></li>
+      <li><b>We pick out each piece</b><span>Jackets, jeans, shoes, bags and more, one by one.</span></li>
+      <li><b>See where to find it</b><span>Matching pieces at PPOEESQUE first, then pre-loved and discounted lookalikes from across the web.</span></li></ol></div>`;
+  }
+  function renderMain() {
+    const m = $('ppqMain'), s = st.session;
+    if (st.view === 'loading') { m.innerHTML = '<p class="ppq-hint">Loading…</p>'; return; }
+    if (st.view === 'error') { m.innerHTML = `<div class="ppq-msg">${esc(st.err)}</div>`; return; }
+    if (st.view === 'login') {
+      m.innerHTML = `<div class="ppq-card ppq-gate"><h2 class="ppq-h">Sign in to find the look</h2><p>Create a free account to start. Free accounts get ${esc(s ? s.limit : 3)} photo searches a month, and members search as much as they like.</p>
+        <div class="ppq-row"><a class="ppq-btn" href="${esc(safeUrl(LOGIN) || '/account/login')}">Sign in</a><a class="ppq-btn ppq-ghost" href="${esc(safeUrl(REGISTER) || '/account/register')}">Create a free account</a></div></div>` + steps();
+      return;
+    }
+    if (st.view === 'limit') {
+      m.innerHTML = `<div class="ppq-card ppq-gate"><h2 class="ppq-h">You've used your free searches this month</h2><p>Free accounts get ${esc(s.limit)} photo searches a month, and they reset on the 1st. Members search as much as they like, see every match and get early access to new drops.</p>
+        ${MEMBERSHIP ? `<a class="ppq-btn ppq-accent" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}</div>`;
+      return;
+    }
+    if (st.view === 'detecting') {
+      m.innerHTML = `<h2 class="ppq-h">Looking at your photo…</h2><p class="ppq-hint">Picking out each piece · <span id="ppqElapsed">0s</span></p><div class="ppq-grid">${'<div class="ppq-card ppq-sk"><div class="ppq-pic"></div></div>'.repeat(6)}</div>`;
+      return;
+    }
+    if (!st.items.length) { m.innerHTML = (st.err ? `<div class="ppq-msg">${esc(st.err)}</div>` : '') + steps(); return; }
+    renderResults();
+  }
+  function ownCard(p) {
+    const img = safeUrl(p.image);
+    return `<article class="ppq-card"><a class="ppq-pic" href="${esc(safeUrl(p.url))}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}</a>
+      <p class="ppq-vendor">${esc(p.vendor)}</p><h4><a href="${esc(safeUrl(p.url))}">${esc(p.title)}</a></h4>
+      ${p.price != null ? `<p class="ppq-price"><b>${esc(money(p.price, p.currency))}</b></p>` : ''}</article>`;
+  }
+  function dealCard(d) {
+    const on = st.saved.has(d.id), img = safeUrl(d.image), url = esc(safeUrl(d.url));
+    return `<article class="ppq-card"><a class="ppq-pic" href="${url}" target="_blank" rel="noopener sponsored">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}${d.off > 0 ? `<span class="ppq-off">-${esc(d.off)}%</span>` : ''}</a>
+      <button type="button" class="ppq-save" data-act="save" data-id="${esc(d.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove from saved' : 'Save'}">${heart}</button>
+      <p class="ppq-meta">${esc([d.condition, d.source].filter(Boolean).join(' · '))}</p>
+      <h4><a href="${url}" target="_blank" rel="noopener sponsored">${esc(d.title)}</a></h4>
+      <p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}</p></article>`;
+  }
+  function renderResults() {
+    const it = st.items[st.active], r = st.results[st.active], m = $('ppqMain');
+    const head = `<h2 class="ppq-h">${esc(it.label)}</h2>`;
+    if (!r || r.status === 'loading') { m.innerHTML = head + `<p class="ppq-hint">Searching the shop and the web…</p><div class="ppq-grid">${'<div class="ppq-card ppq-sk"><div class="ppq-pic"></div></div>'.repeat(6)}</div>`; return; }
+    if (r.status === 'error') { m.innerHTML = head + `<div class="ppq-msg">${esc(r.msg)}</div><button type="button" class="ppq-btn" data-act="retry">Try again</button>`; return; }
+    m.innerHTML = head + `
+      <div class="ppq-own"><h3 class="ppq-sub">At PPOEESQUE</h3>${r.own.length ? `<div class="ppq-grid">${r.own.map(ownCard).join('')}</div>` : `<p class="ppq-hint">Nothing like this in the shop right now.${st.session.member ? '' : ' Members get early access to new drops.'}</p>`}</div>
+      <h3 class="ppq-sub">Pre-loved and on sale elsewhere</h3>
+      ${r.dealsError ? '<div class="ppq-msg">We couldn\'t reach eBay just now. Try again in a minute.</div>' : `
+      <div class="ppq-filters">
+        <label>Sort<select id="ppqSort"><option value="match">Best match</option><option value="off">Biggest discount</option><option value="low">Lowest price</option></select></label>
+        <label>Price<select id="ppqMax"><option value="0">Any price</option><option value="100">Under ${esc(money(100))}</option><option value="250">Under ${esc(money(250))}</option><option value="500">Under ${esc(money(500))}</option></select></label>
+        <label class="ppq-check"><input type="checkbox" id="ppqSale"> On sale only</label>
+      </div>
+      <div id="ppqDeals"></div>
+      ${st.session.affiliate ? '<p class="ppq-hint ppq-small">PPOEESQUE may earn a commission from links to eBay.</p>' : ''}`}`;
+    const sort = $('ppqSort');
+    if (sort) { sort.value = st.sort; $('ppqMax').value = String(st.maxPrice); $('ppqSale').checked = st.saleOnly; renderDeals(); }
+  }
+  function renderDeals() {
+    const r = st.results[st.active], box = $('ppqDeals');
+    if (!box || !r || r.status !== 'done') return;
+    let list = r.deals.filter(d => (!st.saleOnly || d.off > 0) && (!st.maxPrice || d.price <= st.maxPrice));
+    if (st.sort === 'off') list = [...list].sort((a, b) => b.off - a.off);
+    if (st.sort === 'low') list = [...list].sort((a, b) => a.price - b.price);
+    const lock = r.more > 0 ? `<article class="ppq-card ppq-lock"><div class="ppq-pic"><div><b>+${esc(r.more)} more</b><span>listings for members</span>${MEMBERSHIP ? `<a class="ppq-btn ppq-accent" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}</div></div></article>` : '';
+    box.innerHTML = list.length || lock ? `<div class="ppq-grid">${list.map(dealCard).join('')}${lock}</div>` : '<p class="ppq-hint">No listings match these filters.</p>';
+  }
+  function renderSaved() {
+    const rows = [...st.saved.values()];
+    $('ppqSavedList').innerHTML = rows.length ? rows.map(d => `<div class="ppq-srow">${safeUrl(d.image) ? `<img src="${esc(safeUrl(d.image))}" alt="">` : '<span></span>'}<div><h4><a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener sponsored">${esc(d.title)}</a></h4><p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}</p></div><button type="button" class="ppq-link" data-act="unsave" data-id="${esc(d.id)}">Remove</button></div>`).join('')
+      : '<p class="ppq-hint">Nothing saved yet. Tap the heart on any listing to keep it here.</p>';
+  }
+  function render() { renderBar(); renderFrame(); renderItems(); renderMain(); }
+
+  let tt;
+  function toast(t) { const el = $('ppqToast'); el.textContent = t; el.classList.add('ppq-on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('ppq-on'), 2800); }
+
+  /* ---------- actions ---------- */
+  let tick;
+  async function onFile(file) {
+    if (!st.session || !st.session.loggedIn) { st.view = 'login'; render(); return; }
+    if (!file || !/^image\//.test(file.type)) { toast("That file isn't a photo. Try a JPG or PNG."); return; }
+    if (st.view === 'detecting') return;
+    if (st.session.left <= 0) { st.view = 'limit'; render(); return; }
+    let img;
+    try { img = await loadImage(file); } catch { st.photo = null; st.items = []; st.err = "This photo can't be opened here. Try a JPG or PNG."; st.view = 'results'; render(); return; }
+    const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight;
+    st.photo = fit(img, w, h, 1280);
+    st.photoUrl = st.photo.toDataURL('image/jpeg', 0.9);
+    if (img.close) img.close();
+    Object.assign(st, { items: [], results: {}, active: 0, err: '', view: 'detecting', t0: Date.now() });
+    render();
+    tick = setInterval(() => { const el = $('ppqElapsed'); if (el) el.textContent = Math.round((Date.now() - st.t0) / 1000) + 's'; }, 1000);
+    try {
+      const data = await call('/api/detect', { image: b64(st.photo, 0.85), width: st.photo.width, height: st.photo.height });
+      setSession(data);
+      st.items = data.items.map(it => ({ ...it, thumb: crop(it.box, 120).toDataURL('image/jpeg', 0.8) }));
+      if (!st.items.length) st.err = (data.note ? data.note + ' ' : '') + "We couldn't pick out any clothing, shoes or bags in this photo. Try a clearer photo of the outfit.";
+      st.view = 'results';
+    } catch (e) {
+      if (e.status === 402) { setSession(e.data || {}); st.view = 'limit'; }
+      else if (e.message === 'login') st.view = 'login';
+      else { st.err = message(e); st.view = 'results'; }
+    }
+    clearInterval(tick);
+    render();
+    if (st.items.length) search(0);
+  }
+  async function search(i, again) {
+    const it = st.items[i];
+    if (!it) return;
+    const r = st.results[i];
+    if (r && (r.status === 'loading' || (r.status === 'done' && !again))) return;
+    st.results[i] = { status: 'loading' };
+    if (i === st.active) renderMain();
+    renderItems();
+    try {
+      const data = await call('/api/search', { item: { category: it.category, color: it.color, hex: it.hex, pattern: it.pattern, styles: it.styles, gender: it.gender }, image: b64(crop(it.box, 800), 0.85) });
+      st.results[i] = { status: 'done', ...data };
+    } catch (e) {
+      st.results[i] = { status: 'error', msg: message(e) };
+    }
+    if (i === st.active) renderMain();
+    renderItems();
+  }
+  async function toggleSave(id) {
+    const r = st.results[st.active];
+    const deal = (r && r.deals || []).find(d => d.id === id) || st.saved.get(id);
+    if (!deal) return;
+    const adding = !st.saved.has(id);
+    if (adding) st.saved.set(id, deal); else st.saved.delete(id);
+    renderBar(); renderDeals(); if (!$('ppqDrawer').hidden) renderSaved();
+    try {
+      const data = await call('/api/saved', adding ? { action: 'add', deal } : { action: 'remove', id });
+      st.saved = new Map(data.saved.map(d => [d.id, d]));
+      if (adding) toast('Saved');
+    } catch (e) {
+      if (adding) st.saved.delete(id); else st.saved.set(id, deal);
+      toast(e.message === 'too_many' ? 'Your saved list is full. Remove a few first.' : "Couldn't save that. Try again.");
+    }
+    renderBar(); renderDeals(); if (!$('ppqDrawer').hidden) renderSaved();
+  }
+
+  let lastFocus = null;
+  function openSaved() { lastFocus = document.activeElement; renderSaved(); $('ppqDrawer').hidden = false; root.querySelector('.ppq-x').focus(); }
+  function closeSaved() { $('ppqDrawer').hidden = true; if (lastFocus) lastFocus.focus(); }
+
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]');
+    if (!b || !root.contains(b)) { if (e.target.id === 'ppqDrawer') closeSaved(); return; }
+    const a = b.dataset.act;
+    if (a === 'upload') { if (!st.session || !st.session.loggedIn) { st.view = 'login'; render(); } else $('ppqFile').click(); }
+    else if (a === 'pick') { st.active = Number(b.dataset.i); renderItems(); renderMain(); search(st.active); if (innerWidth < 900) $('ppqMain').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
+    else if (a === 'retry') search(st.active, true);
+    else if (a === 'save' || a === 'unsave') toggleSave(b.dataset.id);
+    else if (a === 'saved') openSaved();
+    else if (a === 'close') closeSaved();
+  });
+  root.addEventListener('change', e => {
+    if (e.target.id === 'ppqFile') { onFile(e.target.files[0]); e.target.value = ''; }
+    else if (e.target.id === 'ppqSort') { st.sort = e.target.value; renderDeals(); }
+    else if (e.target.id === 'ppqMax') { st.maxPrice = Number(e.target.value); renderDeals(); }
+    else if (e.target.id === 'ppqSale') { st.saleOnly = e.target.checked; renderDeals(); }
+  });
+  root.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ppqDrawer').hidden) closeSaved(); });
+  const side = $('ppqSide');
+  side.addEventListener('dragover', e => { e.preventDefault(); side.classList.add('ppq-drag'); });
+  side.addEventListener('dragleave', e => { if (!side.contains(e.relatedTarget)) side.classList.remove('ppq-drag'); });
+  side.addEventListener('drop', e => { e.preventDefault(); side.classList.remove('ppq-drag'); onFile(e.dataTransfer.files[0]); });
+  document.addEventListener('paste', e => {
+    const f = [...(e.clipboardData ? e.clipboardData.files : [])].find(x => /^image\//.test(x.type));
+    if (f) onFile(f);
+  });
+
+  render();
+  call('/api/session').then(data => {
+    setSession(data);
+    st.view = data.loggedIn ? (data.left > 0 ? 'results' : 'limit') : 'login';
+    render();
+  }).catch(e => {
+    st.err = e.status === 401 ? 'This page has been open a long time. Reload it to continue.' : message(e);
+    st.view = 'error';
+    render();
+  });
+})();

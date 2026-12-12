@@ -1,0 +1,97 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createApp } from '../src/server.js';
+import { makeToken } from '../src/token.js';
+import { openDb } from '../src/db.js';
+import { createMockVision, createMockEbay } from '../src/mock.js';
+import { createCatalog } from '../src/catalog.js';
+
+const SECRET = 's3cret';
+const config = {
+  mock: true, devPage: false, tokenSecret: SECRET, tokenTtl: 3600, allowedOrigins: ['https://ppoeesque.com'],
+  freeSearches: 3, memberSearches: 300, freeDeals: 6, memberDeals: 24, searchesPerHour: 100, ebay: {}
+};
+const JPEG = '/9j/4AAQSkZJRgABAQAAAQABAAD';
+let server, base;
+
+before(async () => {
+  const db = openDb(':memory:');
+  const vision = createMockVision();
+  const catalog = createCatalog({ shopDomain: 'ppoeesque.com', currency: 'EUR', refreshMinutes: 60, fixture: new URL('./fixtures/products.json', import.meta.url).pathname, db, describeProducts: vision.describeProducts });
+  const app = createApp({ config, db, vision, ebay: createMockEbay('https://example.test'), catalog });
+  await new Promise(r => { server = app.listen(0, r); });
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => server.close());
+
+const post = (path, body, token, headers = {}) => fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers }, body: JSON.stringify(body || {}) });
+
+test('session needs a valid token, and reports the plan', async () => {
+  assert.equal((await post('/api/session')).status, 401);
+  const anon = await (await post('/api/session', {}, makeToken(0, false, SECRET))).json();
+  assert.equal(anon.loggedIn, false);
+  const free = await (await post('/api/session', {}, makeToken(501, false, SECRET))).json();
+  assert.deepEqual([free.loggedIn, free.member, free.left, free.limit], [true, false, 3, 3]);
+});
+
+test('signed-out visitors cannot search', async () => {
+  const r = await post('/api/detect', { image: JPEG, width: 800, height: 1000 }, makeToken(0, false, SECRET));
+  assert.equal(r.status, 401);
+  assert.equal((await r.json()).error, 'login');
+});
+
+test('free plan: 3 photo searches a month, then 402', async () => {
+  const t = makeToken(777, false, SECRET);
+  for (let i = 1; i <= 3; i++) {
+    const r = await post('/api/detect', { image: JPEG, width: 800, height: 1000 }, t);
+    assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.equal(j.items.length, 3);
+    assert.equal(j.left, 3 - i);
+  }
+  const r = await post('/api/detect', { image: JPEG, width: 800, height: 1000 }, t);
+  assert.equal(r.status, 402);
+  assert.equal((await r.json()).error, 'free_limit');
+});
+
+test('bad images are refused before reaching Claude', async () => {
+  const t = makeToken(778, false, SECRET);
+  assert.equal((await post('/api/detect', { image: 'iVBORw0KGgo=', width: 800, height: 1000 }, t)).status, 400);
+  assert.equal((await post('/api/detect', { image: JPEG, width: 5, height: 1000 }, t)).status, 400);
+  const s = await (await post('/api/session', {}, t)).json();
+  assert.equal(s.left, 3, 'refused requests do not use a search');
+});
+
+test('search: shop matches first, 6 listings for free, 24 for members', async () => {
+  const item = { category: 'blazer', color: 'black', hex: '#1d1d1f', pattern: 'solid', styles: ['evening'], gender: 'women' };
+  const free = await (await post('/api/search', { item, image: JPEG }, makeToken(901, false, SECRET))).json();
+  assert.equal(free.own[0].vendor, 'Plein Sud');
+  assert.equal(free.deals.length, 6);
+  assert.equal(free.more, 18);
+  const member = await (await post('/api/search', { item, image: JPEG }, makeToken(902, true, SECRET))).json();
+  assert.equal(member.deals.length, 24);
+  assert.equal(member.more, 0);
+});
+
+test('saved deals: add, list, remove', async () => {
+  const t = makeToken(333, false, SECRET);
+  const deal = { id: 'ebay:mock-1', source: 'eBay', title: 'Sample', price: 99.99, currency: 'EUR', url: 'https://www.ebay.com/', image: 'https://example.test/x.svg' };
+  let j = await (await post('/api/saved', { action: 'add', deal }, t)).json();
+  assert.equal(j.saved.length, 1);
+  j = await (await post('/api/session', {}, t)).json();
+  assert.equal(j.saved[0].id, 'ebay:mock-1');
+  j = await (await post('/api/saved', { action: 'remove', id: 'ebay:mock-1' }, t)).json();
+  assert.equal(j.saved.length, 0);
+});
+
+test('CORS: only the shop origin is allowed', async () => {
+  const ok = await fetch(base + '/api/session', { method: 'OPTIONS', headers: { Origin: 'https://ppoeesque.com' } });
+  assert.equal(ok.headers.get('access-control-allow-origin'), 'https://ppoeesque.com');
+  const other = await fetch(base + '/api/session', { method: 'OPTIONS', headers: { Origin: 'https://evil.example' } });
+  assert.equal(other.headers.get('access-control-allow-origin'), null);
+});
+
+test('widget files are served', async () => {
+  assert.equal((await fetch(base + '/widget.js')).status, 200);
+  assert.equal((await fetch(base + '/widget.css')).status, 200);
+});

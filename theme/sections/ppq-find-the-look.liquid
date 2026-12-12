@@ -1,0 +1,72 @@
+{%- comment -%}
+  PPOEESQUE "Find the look": shoppers upload a photo and get matching pieces from the shop,
+  then pre-loved lookalikes from eBay. The app itself runs on your server (App address).
+
+  This section signs who is viewing the page (customer id, member or not, time) with the
+  secret below, so the server knows the visitor without any Shopify app or API key.
+  Keep the secret private: it must equal TOKEN_SECRET on the server.
+{%- endcomment -%}
+{%- liquid
+  assign api = section.settings.api_url | strip | split: '?' | first
+  if api != blank
+    assign last_char = api | slice: -1
+    if last_char == '/'
+      assign api = api | remove_last: '/'
+    endif
+  endif
+  assign ts = 'now' | date: '%s'
+  assign cid = '0'
+  assign mem = '0'
+  if customer
+    assign cid = customer.id
+    if section.settings.member_tag != blank and customer.tags contains section.settings.member_tag
+      assign mem = '1'
+    endif
+  endif
+  assign payload = cid | append: '.' | append: mem | append: '.' | append: ts
+  assign sig = payload | hmac_sha256: section.settings.secret
+-%}
+<div class="page-width ppq-section" style="padding-block: 32px 56px;">
+  {%- if section.settings.heading != blank -%}
+    <h1 class="h1" style="margin: 0 0 8px;">{{ section.settings.heading | escape }}</h1>
+  {%- endif -%}
+  {%- if section.settings.intro != blank -%}
+    <div class="rte" style="max-width: 640px; margin-bottom: 20px;">{{ section.settings.intro }}</div>
+  {%- endif -%}
+
+  {%- if api == blank or section.settings.secret == blank -%}
+    <p>Find the look isn't set up yet. In the theme editor, add the app address and secret to this section.</p>
+  {%- else -%}
+    <div
+      id="ppq-finder"
+      data-api="{{ api | escape }}"
+      data-token="{{ payload }}.{{ sig }}"
+      data-login="{{ routes.account_login_url }}?return_url={{ request.path | url_encode }}"
+      data-register="{{ routes.account_register_url }}"
+      data-membership="{{ section.settings.membership_url }}"
+      data-currency="{{ cart.currency.iso_code }}"
+    >
+      <noscript>Find the look needs JavaScript turned on.</noscript>
+    </div>
+    <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=1">
+    <script src="{{ api | escape }}/widget.js?v=1" defer></script>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "Find the look",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Find the look" },
+    { "type": "richtext", "id": "intro", "label": "Intro", "default": "<p>Upload a photo of a look you love. We pick out each piece, show what we have at PPOEESQUE, then find pre-loved and discounted lookalikes across the web.</p>" },
+    { "type": "header", "content": "App connection" },
+    { "type": "text", "id": "api_url", "label": "App address", "info": "The address of your Find the look server, for example https://ppoeesque-look-finder.onrender.com" },
+    { "type": "text", "id": "secret", "label": "Secret", "info": "Must match TOKEN_SECRET on the server. Keep it private." },
+    { "type": "header", "content": "Membership" },
+    { "type": "text", "id": "member_tag", "label": "Member customer tag", "default": "member", "info": "Customers with this tag get unlimited searches. Your membership app should add it." },
+    { "type": "url", "id": "membership_url", "label": "Membership page", "info": "Where the Become a member button goes, for example your membership product." }
+  ],
+  "presets": [{ "name": "Find the look" }]
+}
+{% endschema %}

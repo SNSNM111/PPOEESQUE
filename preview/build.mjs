@@ -44,14 +44,14 @@ const visionSrc = [
   slice('const round', '\n') + '\n'
 ].join('');
 
-// Garment drawings for the sample listings.
-const garmentSrc = fs.readFileSync(path.join(here, 'garments.js'), 'utf8');
-
 // The real widget, with two preview-only changes: images may be data: URIs, and a widget that was
 // replaced (when switching views) stops listening for pasted photos.
 let widget = read('public/widget.js');
 widget = replaceOnce(widget, "const safeUrl = u => (typeof u === 'string' && (", "const safeUrl = u => (typeof u === 'string' && (u.startsWith('data:image/') || ");
 widget = replaceOnce(widget, "document.addEventListener('paste', e => {", "document.addEventListener('paste', e => { if (!root.isConnected) return;");
+// Where the live site lists other shops' items, the preview explains why it can't (see preview.js).
+widget = replaceOnce(widget, "${r.dealsError ? '<div class=\"ppq-msg\">", "${r.dealsError === 'preview' ? PREVIEW_ELSEWHERE(st.session.member) : r.dealsError ? '<div class=\"ppq-msg\">");
+widget = replaceOnce(widget, "${r.deals.length + (r.more || 0)} elsewhere", "${r.dealsError === 'preview' ? 'more on your live site' : (r.deals.length + (r.more || 0)) + ' elsewhere'}");
 const css = read('public/widget.css');
 const shim = fs.readFileSync(path.join(here, 'preview.js'), 'utf8');
 const esc = s => s.replace(/<\/(script)/gi, '<\\/$1');
@@ -63,7 +63,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Find the look preview</title>
-<meta name="claude:search" content="A working preview of the Find the look page for a fashion shop. Upload an outfit photo and the page picks out each piece, shows matching pieces from the shop first, then sample lookalike listings. Switch between signed-out, free and member views to see each plan. Styled like the shop: white page, black type, tracked capital wordmark.">
+<meta name="claude:search" content="A working preview of the Find the look page for a fashion shop. Upload an outfit photo and the page picks out each piece, shows matching pieces from the shop first, with links to search other shops. Switch between signed-out, free and member views to see each plan. Styled like the shop: white page, black type, tracked capital wordmark.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chivo:wght@700&family=Geist:wght@400;600&display=swap" rel="stylesheet">
@@ -94,6 +94,9 @@ h1{font:700 clamp(28px,4vw,40px)/1.05 var(--font-heading--family);letter-spacing
 .intro{max-width:640px;margin:0 0 20px;color:var(--ink)}
 footer{border-top:1px solid var(--line);padding:18px 5vw 28px;color:var(--mut);font-size:13px}
 footer p{margin:0 0 4px;max-width:90ch}
+.pv-live{border:1.5px dashed #9a9a9a;padding:18px 20px;display:grid;gap:6px;max-width:72ch;margin:4px 0 8px}
+.pv-live b{font-weight:600}
+.pv-live span{color:var(--mut);font-size:15px}
 ${css}
 </style>
 </head>
@@ -124,7 +127,7 @@ ${css}
 </main>
 <footer>
   <p>Preview only. Photos are read by Claude for real. Your five pieces, photos and prices come from ppoeesque.com.</p>
-  <p>The listings from other shops are drawn samples, because a preview page can't reach other websites. On your live site they are real listings from Shopify stores, eBay and, for members, Google Lens. The "Search more shops" links are real. Searches and saved deals here reset when you reload.</p>
+  <p>Listings from other shops don't appear here, because a preview page can't load pictures from other websites. On your live site they are real listings with real photos from Shopify stores, eBay and Google Lens. The "Search more shops" links are real. Searches and saved deals here reset when you reload.</p>
 </footer>
 <script>
 {
@@ -133,7 +136,9 @@ const SAMPLE_PHOTO = ${JSON.stringify(dataUri('sample-outfit.jpg'))};
 ${esc(matchSrc)}
 ${esc(visionSrc)}
 ${esc(linksSrc)}
-${esc(garmentSrc)}
+const PREVIEW_ELSEWHERE = member => '<div class="pv-live"><b>On your live site, real listings from other shops show here, each with the shop’s own photo, price and link.</b>'
+  + '<span>' + (member ? 'Members see up to 36' : 'Free accounts see the top 6') + ' per piece, from Shopify stores worldwide, plus eBay and Google Lens once their free keys are added. '
+  + 'This preview page isn’t allowed to load pictures from other websites, so it leaves this space empty rather than show made-up ones. The links below open real searches.</span></div>';
 window.ppqMount = () => {
 ${esc(widget)}
 };

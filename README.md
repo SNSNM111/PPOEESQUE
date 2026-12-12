@@ -89,9 +89,12 @@ Shoppers must have a customer account to search, so make sure customer accounts 
 
 ```bash
 npm install
-npm run dev     # mock mode: no keys needed, fake Claude and sample listings
+npm run dev       # mock mode: no keys needed, fake Claude and sample listings
+npm run dev:live  # fake Claude, but real listings and photos from Shopify Catalog (and eBay or Google Lens if their keys are set)
 npm test
 ```
+
+On a network that needs a proxy, run with `NODE_USE_ENV_PROXY=1` so Node's `fetch` uses it.
 
 Open `http://localhost:3000/dev` (free plan), `/dev?member=1` (member) or `/dev?anon=1` (signed out).
 

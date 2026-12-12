@@ -199,7 +199,7 @@ async function main() {
   const db = openDb(config.dbPath);
   const vision = config.mock ? createMockVision() : createVision({ model: config.claudeModel });
   const sources = [];
-  if (config.mock) sources.push({ name: 'Shopify stores', ...createMockShopCatalog('') }, { name: 'eBay', ...createMockEbay('') });
+  if (config.mock && !config.liveSources) sources.push({ name: 'Shopify stores', ...createMockShopCatalog('') }, { name: 'eBay', ...createMockEbay('') });
   else {
     if (config.shopCatalog.enabled) {
       sources.push({ name: 'Shopify stores', ...createShopCatalog({ ...config.shopCatalog, excludeDomains: [config.shopDomain, ...config.allowedOrigins.map(o => o.replace(/^https?:\/\//, ''))] }) });

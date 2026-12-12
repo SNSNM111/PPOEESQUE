@@ -10,6 +10,8 @@ export function loadConfig() {
   return {
     port: num(env.PORT, 3000),
     mock: env.MOCK === '1',
+    // With MOCK=1: photo reading stays fake, but outside shops are searched for real.
+    liveSources: env.LIVE_SOURCES === '1',
     devPage: env.DEV_PAGE === '1',
     tokenSecret: env.TOKEN_SECRET || '',
     tokenTtl: num(env.TOKEN_TTL_HOURS, 12) * 3600,

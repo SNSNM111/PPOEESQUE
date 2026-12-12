@@ -192,7 +192,7 @@ test('Google Lens: stays inside the free monthly limit, keeps priced shop result
   const params = new URL(seen[1]).searchParams;
   assert.equal(params.get('engine'), 'google_lens'); assert.equal(params.get('image_id'), 'img1'); assert.equal(params.get('q'), 'Black blazer'); assert.equal(params.get('country'), 'nl');
   await lens.searchByImage('/9j/abc');
-  assert.equal(lens.left(), 0);
+  assert.equal(await lens.left(), 0);
   assert.equal(await lens.searchByImage('/9j/abc'), null, 'over the free limit: skipped');
   assert.equal(seen.length, 4, 'no calls once the limit is reached');
   assert.equal(createLens({ apiKey: '', db, month: () => '2026-12' }).enabled, false);

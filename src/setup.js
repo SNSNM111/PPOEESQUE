@@ -1,0 +1,28 @@
+import { createVision } from './vision.js';
+import { createEbay } from './ebay.js';
+import { createShopCatalog } from './shopcat.js';
+import { createLens } from './lens.js';
+import { createCatalog } from './catalog.js';
+import { createMockVision, createMockEbay, createMockShopCatalog } from './mock.js';
+
+/** Builds photo reading, the outside shops and the shop's own product list from the settings. */
+export function createServices({ config, db, fixture, loadFixture, log = console.log }) {
+  const vision = config.mock ? createMockVision() : createVision({ model: config.claudeModel, apiKey: config.anthropicKey });
+  const sources = [];
+  if (config.mock && !config.liveSources) sources.push({ name: 'Shopify stores', ...createMockShopCatalog('') }, { name: 'eBay', ...createMockEbay('') });
+  else {
+    if (config.shopCatalog.enabled) {
+      sources.push({ name: 'Shopify stores', ...createShopCatalog({ ...config.shopCatalog, excludeDomains: [config.shopDomain, ...config.allowedOrigins.map(o => o.replace(/^https?:\/\//, ''))] }) });
+    }
+    if (config.ebay.clientId && config.ebay.clientSecret) sources.push({ name: 'eBay', ...createEbay(config.ebay) });
+    const lens = createLens({ ...config.lens, country: config.buyerCountry, db, month: () => new Date().toISOString().slice(0, 7) });
+    if (lens.enabled) sources.push({ name: 'Google Lens', ...lens, forUser: user => config.lens.forAll || user.member });
+  }
+  log(`[setup] Outside shops: ${sources.map(s => s.name).join(', ') || 'none'}`);
+  const catalog = createCatalog({
+    shopDomain: config.shopDomain, currency: config.shopCurrency, refreshMinutes: config.catalogRefreshMinutes,
+    fixture: config.catalogFixture || (config.mock && !loadFixture ? fixture : ''), loadFixture: config.mock ? loadFixture : undefined,
+    db, describeProducts: vision.describeProducts
+  });
+  return { vision, sources, catalog };
+}

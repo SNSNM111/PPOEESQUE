@@ -1,0 +1,19 @@
+// Cloudflare Workers settings. Secrets (TOKEN_SECRET, ANTHROPIC_API_KEY and any optional shop keys)
+// are added in the Cloudflare dashboard under the Worker's Settings, Variables and Secrets, never here.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ppoeesque-find-the-look",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./public" },
+  "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
+  "vars": {
+    "SHOP_DOMAIN": "ppoeesque.com",
+    "SHOP_CURRENCY": "EUR",
+    "BUYER_COUNTRY": "NL",
+    "ALLOWED_ORIGINS": "https://ppoeesque.com,https://www.ppoeesque.com,https://1smwvb-gh.myshopify.com"
+  },
+  "observability": { "enabled": true }
+}

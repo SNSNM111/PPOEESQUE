@@ -1,7 +1,7 @@
-node_modules/
-data/
+node_modules
+data
 .env
 *.db
-*.db-*
-.DS_Store
 preview/out/
+.dev.vars
+.wrangler/

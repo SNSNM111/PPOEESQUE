@@ -40,7 +40,7 @@ Not used, and why: Google Lens has no free official API (SerpApi's free plan is 
 | eBay developer keys (optional) | developer.ebay.com → Application keys | free, 5,000 calls a day by default |
 | eBay Partner Network campaign id (optional) | partnernetwork.ebay.com | free; earns commission on clicks |
 | SerpApi key (optional) | serpapi.com → sign up for the free plan | free, 250 searches a month |
-| A host for the server | Render (Starter plan with a 1 GB disk) | about $7–8 a month |
+| A host for the server | Cloudflare Workers, free plan | free: 100,000 requests a day |
 | A GitHub account | github.com | free |
 | A membership app that tags members | Shopify App Store | depends on the app |
 
@@ -49,13 +49,20 @@ eBay's image search (`search_by_image`) is labelled "experimental" by eBay, and 
 ## Set it up
 
 ### 1. Put the code on GitHub
-Create a new private repository and upload this folder (without `node_modules` and `data`).
+Create a free account on github.com and a new **private** repository, then upload this folder (without `node_modules` and `data`).
 
-### 2. Start the server on Render
-1. On render.com: **New → Blueprint**, then pick the repository. Render reads `render.yaml`.
-2. When it asks, paste `ANTHROPIC_API_KEY`. The others are optional, so leave any you don't have empty: `SHOPIFY_CATALOG_CLIENT_ID` and `SHOPIFY_CATALOG_CLIENT_SECRET`, `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET`, `EBAY_CAMPAIGN_ID`, `SERPAPI_KEY`.
-3. Wait for the deploy, then open `https://<your-service>.onrender.com/health`. You should see `"ok":true` and `"missingSettings":[]`. The deploy log lists the outside shops in use, for example `Outside shops: Shopify stores, eBay, Google Lens`.
-4. In the service's **Environment** tab, copy the value of `TOKEN_SECRET` (Render made it for you). You need it in step 4.
+### 2. Start the server on Cloudflare (free)
+1. Make a free account on cloudflare.com. No card is needed.
+2. Go to **Workers & Pages → Create → Import a repository**, connect GitHub and pick the repository. Keep the suggested settings and deploy. Cloudflare reads `wrangler.jsonc`, and it deploys again by itself every time the code on GitHub changes.
+3. Open the new Worker's **Settings → Variables and Secrets** and add these as **secrets**:
+   - `TOKEN_SECRET`: a long random password you make up (32 or more letters and numbers). You'll paste the same one into the theme in step 4.
+   - `ANTHROPIC_API_KEY`: your Anthropic key.
+   - Optional, leave out any you don't have: `SHOPIFY_CATALOG_CLIENT_ID` and `SHOPIFY_CATALOG_CLIENT_SECRET`, `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET`, `EBAY_CAMPAIGN_ID`, `SERPAPI_KEY`.
+4. Open `https://ppoeesque-find-the-look.<your-subdomain>.workers.dev/health`. You should see `"ok":true` and `"missingSettings":[]`.
+
+The free plan includes 100,000 requests a day and the built-in storage the app uses for search counts and saved deals. Each request may use 10 ms of processor time (waiting for Claude or other shops doesn't count). If the Worker's logs ever show "Exceeded CPU", the Workers Paid plan ($5 a month) lifts that limit.
+
+The server also runs anywhere Node 22 runs (`npm start`), for example on Render with `render.yaml`, which is a paid option.
 
 ### 3. Add the section to your theme
 In Shopify admin: **Online Store → Themes → … → Edit code**.
@@ -67,7 +74,7 @@ These are new files. Nothing on your existing pages changes.
 ### 4. Create the page
 1. **Online Store → Pages → Add page.** Title: *Find the look*. Theme template: **find-the-look**. Save.
 2. **Online Store → Themes → Customize**, open the *Find the look* page, click the **Find the look** section and fill in:
-   - **App address:** your Render address, e.g. `https://ppoeesque-look-finder.onrender.com`
+   - **App address:** your Worker's address, e.g. `https://ppoeesque-find-the-look.<your-subdomain>.workers.dev`
    - **Secret:** the `TOKEN_SECRET` from step 2
    - **Membership page:** the page or product where people join
 3. Save. Add the page to your menu under **Online Store → Navigation**.
@@ -91,6 +98,7 @@ Shoppers must have a customer account to search, so make sure customer accounts 
 npm install
 npm run dev       # mock mode: no keys needed, fake Claude and sample listings
 npm run dev:live  # fake Claude, but real listings and photos from Shopify Catalog (and eBay or Google Lens if their keys are set)
+npm run cf:dev    # the Cloudflare version in Cloudflare's local runtime; settings come from .dev.vars
 npm test
 ```
 
@@ -115,7 +123,11 @@ Every `/api` call sends the page's token as `Authorization: Bearer <token>`.
 All settings are listed in `.env.example`.
 
 ### Files
-- `src/server.js`: routes, plan limits, caching
+- `src/app.js`: routes, plan limits, caching (one fetch handler for both hosts)
+- `src/worker.js`, `wrangler.jsonc`: runs it on Cloudflare Workers, with storage in a Durable Object
+- `src/server.js`: runs it on Node, and serves `public/`
+- `src/setup.js`: picks photo reading and outside shops from the settings
+- `src/store.js`: what's stored (search counts, saved deals, product tags), on either host's SQLite
 - `src/vision.js`: Claude photo reading (structured output, refusal fallback)
 - `src/shopcat.js`: Shopify Catalog photo search
 - `src/ebay.js`: eBay token and image search
@@ -124,6 +136,6 @@ All settings are listed in `.env.example`.
 - `src/fx.js`: rough exchange rates for sorting
 - `src/catalog.js`: reads and tags shop products
 - `src/match.js`: scores shop pieces against a detected piece
-- `src/token.js`, `src/db.js`, `src/config.js`, `src/mock.js`
+- `src/token.js`, `src/db.js` (SQLite file on Node), `src/config.js`, `src/mock.js`
 - `public/widget.js`, `public/widget.css`: the finder shown on the page
 - `theme/`: the Shopify section and page template

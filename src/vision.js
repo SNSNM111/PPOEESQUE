@@ -70,11 +70,15 @@ function toVisionError(err) {
   return new VisionError('failed', err?.message || String(err));
 }
 
-export function createVision({ model, client }) {
+// Built once: turning the schemas into JSON Schema costs CPU time, which Cloudflare's free plan limits.
+let formats = null;
+const getFormats = () => (formats ??= { detect: betaZodOutputFormat(Detection), products: betaZodOutputFormat(ProductTags) });
+
+export function createVision({ model, client, apiKey }) {
   // Created on first use, so the server can start (and report missing settings) without a key.
   let api = client;
   async function ask(content, format) {
-    api ??= new Anthropic();
+    api ??= new Anthropic(apiKey ? { apiKey } : {});
     const res = await api.beta.messages.parse({
       model,
       max_tokens: 16000,
@@ -95,7 +99,7 @@ export function createVision({ model, client }) {
       out = await ask([
         { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64Jpeg } },
         { type: 'text', text: detectPrompt(width, height) }
-      ], betaZodOutputFormat(Detection));
+      ], getFormats().detect);
     } catch (err) { throw toVisionError(err); }
     return { items: normalizeItems(out.items, width, height), note: out.items.length ? '' : String(out.note || '') };
   }
@@ -105,7 +109,7 @@ export function createVision({ model, client }) {
     for (let i = 0; i < products.length; i += 20) {
       const chunk = products.slice(i, i + 20).map(p => ({ id: p.id, title: p.title, vendor: p.vendor, type: p.type, options: p.options, description: p.description.slice(0, 700) }));
       try {
-        const out = await ask([{ type: 'text', text: productPrompt(chunk) }], betaZodOutputFormat(ProductTags));
+        const out = await ask([{ type: 'text', text: productPrompt(chunk) }], getFormats().products);
         for (const t of out.products) tags.set(String(t.id), { isFashion: t.is_fashion, ...cleanAttrs(t) });
       } catch (err) {
         const e = toVisionError(err);

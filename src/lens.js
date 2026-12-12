@@ -9,10 +9,10 @@ const COUNTER = '__serpapi';
 
 export function createLens({ apiKey = '', country = 'NL', monthlyLimit = 250, db, month, fetchImpl = fetch } = {}) {
   const enabled = !!apiKey && monthlyLimit > 0;
-  const left = () => Math.max(0, monthlyLimit - db.usage(COUNTER, month()));
+  const left = async () => Math.max(0, monthlyLimit - await db.usage(COUNTER, month()));
 
   async function searchByImage(image, { query = '', country: c = country } = {}) {
-    if (!enabled || left() <= 0) return null;
+    if (!enabled || await left() <= 0) return null;
     const form = new FormData();
     form.append('image', new Blob([Buffer.from(image, 'base64')], { type: 'image/jpeg' }), 'piece.jpg');
     form.append('api_key', apiKey);
@@ -21,7 +21,7 @@ export function createLens({ apiKey = '', country = 'NL', monthlyLimit = 250, db
     if (!up.ok || !upData.image_id) throw Object.assign(new Error(`SerpApi upload returned ${up.status}`), { detail: String(upData.error || '').slice(0, 200) });
     const params = new URLSearchParams({ engine: 'google_lens', type: 'visual_matches', image_id: upData.image_id, hl: 'en', country: c.toLowerCase(), api_key: apiKey });
     if (query) params.set('q', query);
-    db.addUsage(COUNTER, month());
+    await db.addUsage(COUNTER, month());
     const r = await fetchImpl(`https://serpapi.com/search.json?${params}`);
     const data = await r.json().catch(() => ({}));
     if (!r.ok || data.error) throw Object.assign(new Error(`SerpApi returned ${r.status}`), { detail: String(data.error || '').slice(0, 200) });

@@ -1,8 +1,7 @@
-import fs from 'node:fs/promises';
-
 // The shop's own products, read from the storefront's public products.json
 // (only published products appear there). Each product is tagged once by
 // Claude; tags are cached in the database until the product changes.
+// fixture (a file path, Node only) or loadFixture() give a fixed product list for tests and mock mode.
 
 const strip = html => String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const https = u => (typeof u === 'string' && u.startsWith('https://') ? u : null);
@@ -28,13 +27,14 @@ export function toProduct(raw, shopDomain, currency) {
   };
 }
 
-export function createCatalog({ shopDomain, currency, refreshMinutes, fixture, db, describeProducts, fetchImpl = fetch }) {
+export function createCatalog({ shopDomain, currency, refreshMinutes, fixture, loadFixture, db, describeProducts, fetchImpl = fetch }) {
   let products = [];
   let lastSync = 0;
   let running = null;
 
   async function fetchRaw() {
-    if (fixture) return JSON.parse(await fs.readFile(fixture, 'utf8')).products;
+    if (loadFixture) return (await loadFixture()).products;
+    if (fixture) return JSON.parse(await (await import('node:fs/promises')).readFile(fixture, 'utf8')).products;
     const out = [];
     for (let page = 1; page <= 40; page++) {
       const r = await fetchImpl(`https://${shopDomain}/products.json?limit=250&page=${page}`, { headers: { Accept: 'application/json' } });
@@ -48,13 +48,17 @@ export function createCatalog({ shopDomain, currency, refreshMinutes, fixture, d
 
   async function sync() {
     const all = (await fetchRaw()).map(p => toProduct(p, shopDomain, currency));
-    const stale = all.filter(p => db.attrs(p.id)?.updated !== p.updated);
+    const known = new Map(await Promise.all(all.map(async p => [p.id, await db.attrs(p.id)])));
+    const stale = all.filter(p => known.get(p.id)?.updated !== p.updated);
     if (stale.length) {
       const tags = await describeProducts(stale);
-      for (const p of stale) db.putAttrs(p.id, p.updated, tags.get(p.id));
+      for (const p of stale) {
+        await db.putAttrs(p.id, p.updated, tags.get(p.id));
+        known.set(p.id, { updated: p.updated, data: tags.get(p.id) });
+      }
     }
     products = all
-      .map(p => ({ ...p, attrs: db.attrs(p.id)?.data }))
+      .map(p => ({ ...p, attrs: known.get(p.id)?.data }))
       .filter(p => p.available && p.attrs?.isFashion && p.attrs.category);
     lastSync = Date.now();
     console.log(`[catalog] ${products.length} fashion pieces ready (${all.length} products, ${stale.length} newly tagged)`);
@@ -68,11 +72,13 @@ export function createCatalog({ shopDomain, currency, refreshMinutes, fixture, d
 
   return {
     refresh,
-    /** Current products; starts a background refresh when the list is old, and waits only if it is empty. */
-    async list() {
+    /** Current products; starts a background refresh when the list is old, and waits only if it is empty.
+        waitUntil (Cloudflare) keeps a background refresh running after the response is sent. */
+    async list(waitUntil) {
       if (Date.now() - lastSync > refreshMinutes * 60_000) {
         const job = refresh();
         if (!products.length) await job;
+        else waitUntil?.(job);
       }
       return products;
     },

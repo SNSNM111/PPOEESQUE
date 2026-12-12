@@ -21,7 +21,7 @@ const FAILED = Symbol('failed');
  * A source that returns null was skipped (for example, over its free monthly limit).
  * fetch(request, ctx): ctx.waitUntil (Cloudflare) keeps background work going after the response.
  */
-export function createHandler({ config, db, vision, sources = [], catalog, now = () => new Date() }) {
+export function createHandler({ config, db, vision, sources = [], catalog, budget, now = () => new Date() }) {
   const month = () => { const d = now(); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
   const who = req => verifyToken(String(req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''), config.tokenSecret, config.tokenTtl, now().getTime() / 1000);
   async function plan(user) {
@@ -70,7 +70,8 @@ export function createHandler({ config, db, vision, sources = [], catalog, now =
         return json(200, { items: out.items, note: out.note, ...await plan(user) });
       } catch (err) {
         console.error(`[detect] ${err.code || 'error'}: ${err.message}`);
-        return json(err.code === 'busy' ? 503 : 502, { error: err.code === 'refused' ? 'refused' : err.code === 'busy' ? 'busy' : 'vision' });
+        const code = ['refused', 'busy', 'paused'].includes(err.code) ? err.code : 'vision';
+        return json(code === 'busy' || code === 'paused' ? 503 : 502, { error: code });
       }
     },
 
@@ -149,7 +150,10 @@ export function createHandler({ config, db, vision, sources = [], catalog, now =
         for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
         return res;
       }
-      if (pathname === '/health') return json(200, { ok: true, mock: config.mock, shopProducts: catalog.size(), missingSettings: missingSettings(config) });
+      if (pathname === '/health') {
+        const photoSearch = budget && await budget.paused() ? 'paused for this month' : 'on';
+        return json(200, { ok: true, mock: config.mock, shopProducts: catalog.size(), photoSearch, missingSettings: missingSettings(config) });
+      }
       if (config.mock && /^\/mock\/listing-\d+\.svg$/.test(pathname)) {
         return new Response(mockListingSvg(Number(pathname.match(/\d+/)[0]) || 0), { headers: { 'Content-Type': 'image/svg+xml' } });
       }

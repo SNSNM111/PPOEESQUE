@@ -70,6 +70,7 @@
     if (code === 'slow_down') return "You're searching very fast. Wait a few minutes, then try again.";
     if (code === 'busy') return 'Our photo reader is busy right now. Try again in a minute.';
     if (code === 'refused') return "We can't search with this photo. Try a different one.";
+    if (code === 'paused') return 'Photo search is taking a break for now. Please check back soon. Your saved finds are still here.';
     if (code === 'image') return "This photo couldn't be read. Try a JPG or PNG.";
     return 'Something went wrong. Try again.';
   }

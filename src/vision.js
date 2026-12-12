@@ -65,6 +65,8 @@ function toVisionError(err) {
   if (err instanceof VisionError) return err;
   if (err instanceof Anthropic.RateLimitError) return new VisionError('busy', 'Claude rate limit');
   if (err instanceof Anthropic.AuthenticationError) return new VisionError('config', 'Claude API key was rejected');
+  // Prepaid credit used up: Anthropic answers 400 "Your credit balance is too low..." (or 402).
+  if (err instanceof Anthropic.APIError && (err.status === 402 || /credit balance/i.test(err.message || ''))) return new VisionError('paused', 'Anthropic credit used up');
   if (err instanceof Anthropic.APIError && (err.status === 529 || err.status >= 500)) return new VisionError('busy', `Claude unavailable (${err.status})`);
   if (err instanceof Anthropic.APIError) return new VisionError('failed', `Claude API error ${err.status}: ${err.message}`);
   return new VisionError('failed', err?.message || String(err));
@@ -74,10 +76,15 @@ function toVisionError(err) {
 let formats = null;
 const getFormats = () => (formats ??= { detect: betaZodOutputFormat(Detection), products: betaZodOutputFormat(ProductTags) });
 
-export function createVision({ model, client, apiKey }) {
+/**
+ * onUsage(model, usage): called with the token counts of every answer, to keep track of cost.
+ * canSpend(): when it resolves false, Claude isn't asked (the monthly budget is used up).
+ */
+export function createVision({ model, client, apiKey, onUsage, canSpend }) {
   // Created on first use, so the server can start (and report missing settings) without a key.
   let api = client;
   async function ask(content, format) {
+    if (canSpend && !(await canSpend())) throw new VisionError('paused', 'Monthly Claude budget used up');
     api ??= new Anthropic(apiKey ? { apiKey } : {});
     const res = await api.beta.messages.parse({
       model,
@@ -88,6 +95,7 @@ export function createVision({ model, client, apiKey }) {
       output_config: { effort: 'low', format },
       messages: [{ role: 'user', content }]
     });
+    try { await onUsage?.(res.model || model, res.usage); } catch (err) { console.error(`[budget] ${err.message}`); }
     if (res.stop_reason === 'refusal') throw new VisionError('refused', 'Claude declined this photo');
     if (res.stop_reason === 'max_tokens' || !res.parsed_output) throw new VisionError('failed', `No usable answer (stop reason ${res.stop_reason})`);
     return res.parsed_output;

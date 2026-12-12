@@ -35,7 +35,7 @@ Not used, and why: Google Lens has no free official API (SerpApi's free plan is 
 
 | What | Where | Cost |
 | --- | --- | --- |
-| Anthropic API key | console.anthropic.com → API keys (add billing first) | about $0.02–0.05 per photo |
+| Anthropic API key | console.anthropic.com → API keys (add billing first) | about $0.02–0.05 per photo, capped at $5 a month by default |
 | Shopify Catalog key (optional, recommended) | dev.shopify.com/dashboard → Catalogs → Get an API key | free |
 | eBay developer keys (optional) | developer.ebay.com → Application keys | free, 5,000 calls a day by default |
 | eBay Partner Network campaign id (optional) | partnernetwork.ebay.com | free; earns commission on clicks |
@@ -85,6 +85,14 @@ Install a membership or subscription app that **adds a customer tag** when someo
 Shoppers must have a customer account to search, so make sure customer accounts are turned on (**Settings → Customer accounts**).
 
 **EU VAT:** a membership sold to shoppers in the EU is charged VAT at each shopper's country rate. Set up taxes in Shopify before you launch.
+
+## What Claude costs, and the $5 cap
+Only reading the shopper's photo uses Claude, about $0.02–0.05 a photo. Searching other shops is free.
+The app adds up the real cost of every answer and pauses photo search just before
+`CLAUDE_MONTHLY_BUDGET_USD` (set to 5 in `wrangler.jsonc`) is reached in a calendar month; shoppers
+then see "Photo search is taking a break" and everything else keeps working. It starts again on the
+1st. Anthropic's prepaid credit is a second cap: keep automatic top-up off and photo search also
+pauses when the credit runs out. `/health` shows `"photoSearch": "on"` or `"paused for this month"`.
 
 ## Privacy
 - The photo is sent to Anthropic to pick out the pieces. A crop of each piece is sent to the outside sources in use (Shopify Catalog, eBay, and for members SerpApi, which keeps it for 10 minutes). This server doesn't store photos.

@@ -13,6 +13,8 @@
     "SHOP_DOMAIN": "ppoeesque.com",
     "SHOP_CURRENCY": "EUR",
     "BUYER_COUNTRY": "NL",
+    // Most Claude may cost per calendar month (US dollars). Photo search pauses just before it.
+    "CLAUDE_MONTHLY_BUDGET_USD": "5",
     "ALLOWED_ORIGINS": "https://ppoeesque.com,https://www.ppoeesque.com,https://1smwvb-gh.myshopify.com"
   },
   // Keep variables added in the dashboard when a new version deploys (secrets are always kept).

@@ -3,11 +3,16 @@ import { createEbay } from './ebay.js';
 import { createShopCatalog } from './shopcat.js';
 import { createLens } from './lens.js';
 import { createCatalog } from './catalog.js';
+import { createBudget } from './budget.js';
 import { createMockVision, createMockEbay, createMockShopCatalog } from './mock.js';
 
 /** Builds photo reading, the outside shops and the shop's own product list from the settings. */
 export function createServices({ config, db, fixture, loadFixture, log = console.log }) {
-  const vision = config.mock ? createMockVision() : createVision({ model: config.claudeModel, apiKey: config.anthropicKey });
+  const budget = createBudget({ limitUsd: config.claudeMonthlyBudget, db });
+  const vision = config.mock ? createMockVision() : createVision({
+    model: config.claudeModel, apiKey: config.anthropicKey,
+    onUsage: budget.record, canSpend: async () => !(await budget.paused())
+  });
   const sources = [];
   if (config.mock && !config.liveSources) sources.push({ name: 'Shopify stores', ...createMockShopCatalog('') }, { name: 'eBay', ...createMockEbay('') });
   else {
@@ -24,5 +29,5 @@ export function createServices({ config, db, fixture, loadFixture, log = console
     fixture: config.catalogFixture || (config.mock && !loadFixture ? fixture : ''), loadFixture: config.mock ? loadFixture : undefined,
     db, describeProducts: vision.describeProducts
   });
-  return { vision, sources, catalog };
+  return { vision, sources, catalog, budget };
 }

@@ -14,6 +14,7 @@ export function createStore(sql) {
   return {
     usage: (customer, month) => sql.get('SELECT count FROM usage WHERE customer = ? AND month = ?', customer, month)?.count ?? 0,
     addUsage: (customer, month) => { sql.run('INSERT INTO usage (customer, month, count) VALUES (?, ?, 1) ON CONFLICT (customer, month) DO UPDATE SET count = count + 1', customer, month); },
+    addUsageBy: (customer, month, n) => { sql.run('INSERT INTO usage (customer, month, count) VALUES (?, ?, ?) ON CONFLICT (customer, month) DO UPDATE SET count = count + excluded.count', customer, month, n); },
     saved: customer => sql.all('SELECT data FROM saved WHERE customer = ? ORDER BY created DESC LIMIT 200', customer).map(r => JSON.parse(r.data)),
     savedCount: customer => sql.get('SELECT COUNT(*) AS n FROM saved WHERE customer = ?', customer).n,
     save: (customer, item) => { sql.run('INSERT OR REPLACE INTO saved (customer, id, data, created) VALUES (?, ?, ?, ?)', customer, item.id, JSON.stringify(item), Date.now()); },
@@ -24,4 +25,4 @@ export function createStore(sql) {
 }
 
 /** The store's method names, for calling it from outside a Durable Object. */
-export const STORE_METHODS = ['usage', 'addUsage', 'saved', 'savedCount', 'save', 'unsave', 'attrs', 'putAttrs'];
+export const STORE_METHODS = ['usage', 'addUsage', 'addUsageBy', 'saved', 'savedCount', 'save', 'unsave', 'attrs', 'putAttrs'];

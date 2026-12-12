@@ -216,3 +216,37 @@ test('mix: sources take turns, repeats dropped', async () => {
   const d = (id, url) => ({ id, url: url || `https://x/${id}` });
   assert.deepEqual(mix([[d('a1'), d('a2'), d('a3')], [d('b1', 'https://x/a2'), d('b2')], []]).map(x => x.id), ['a1', 'b1', 'b2', 'a3']);
 });
+
+test('Claude budget: adds up real cost and pauses before the monthly limit', async () => {
+  const { costUsd, createBudget } = await import('../src/budget.js');
+  const { createVision } = await import('../src/vision.js');
+  const { openDb } = await import('../src/db.js');
+  assert.equal(costUsd('claude-opus-5-5', { input_tokens: 1_000_000 }), 4);
+  assert.equal(costUsd('claude-opus-5-5', { output_tokens: 1_000_000 }), 20);
+  assert.equal(costUsd('some-new-model', { output_tokens: 1_000_000 }), 50); // unknown: priced high
+  const db = openDb(':memory:');
+  const budget = createBudget({ limitUsd: 0.15, db, now: () => new Date('2026-12-12T10:00:00Z') });
+  let calls = 0;
+  const client = { beta: { messages: { parse: async () => { calls++; return { model: 'claude-opus-5-5', stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 1000 }, parsed_output: { items: [], note: 'no clothes' } }; } } } };
+  const vision = createVision({ model: 'claude-opus-5-5', client, onUsage: budget.record, canSpend: async () => !(await budget.paused()) });
+  await vision.detect('/9j/AAAA', 800, 1000);           // costs $0.032
+  await vision.detect('/9j/AAAA', 800, 1000);           // $0.064 spent; 0.064 + 0.10 reserve < 0.15
+  assert.equal(Math.round(await budget.spent() * 1000), 64);
+  await assert.rejects(vision.detect('/9j/AAAA', 800, 1000), e => e.code === 'paused');
+  assert.equal(calls, 2, 'Claude is not asked once the budget is used up');
+  assert.equal(await budget.paused(), true);
+  // A new month starts from zero.
+  const next = createBudget({ limitUsd: 0.15, db, now: () => new Date('2027-01-01T00:00:00Z') });
+  assert.equal(await next.paused(), false);
+  // No limit set: never paused.
+  assert.equal(await createBudget({ limitUsd: 0, db }).paused(), false);
+});
+
+test('Claude budget: used-up Anthropic credit pauses photo search', async () => {
+  const Anthropic = (await import('@anthropic-ai/sdk')).default;
+  const { createVision } = await import('../src/vision.js');
+  const err = Anthropic.APIError.generate(400, { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }, undefined, new Headers());
+  const client = { beta: { messages: { parse: async () => { throw err; } } } };
+  const vision = createVision({ model: 'claude-opus-5-5', client });
+  await assert.rejects(vision.detect('/9j/AAAA', 800, 1000), e => e.code === 'paused');
+});

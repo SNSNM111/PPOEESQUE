@@ -28,6 +28,8 @@ export function loadConfig(env = process.env) {
     catalogRefreshMinutes: num(env.CATALOG_REFRESH_MINUTES, 360),
     claudeModel: env.CLAUDE_MODEL || 'claude-opus-5-5',
     anthropicKey: env.ANTHROPIC_API_KEY || '',
+    // Most Claude may cost in a calendar month, in US dollars. 0 means no limit.
+    claudeMonthlyBudget: num(env.CLAUDE_MONTHLY_BUDGET_USD, 5),
     // Used when the shop page doesn't say where the shopper is.
     buyerCountry: (env.BUYER_COUNTRY || 'NL').toUpperCase(),
     shopCatalog: {

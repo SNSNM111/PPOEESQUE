@@ -58,7 +58,7 @@ Create a free account on github.com and a new **private** repository, then uploa
    - `TOKEN_SECRET`: a long random password you make up (32 or more letters and numbers). You'll paste the same one into the theme in step 4.
    - `ANTHROPIC_API_KEY`: your Anthropic key.
    - Optional, leave out any you don't have: `SHOPIFY_CATALOG_CLIENT_ID` and `SHOPIFY_CATALOG_CLIENT_SECRET`, `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET`, `EBAY_CAMPAIGN_ID`, `SERPAPI_KEY`.
-4. Open `https://ppoeesque-find-the-look.<your-subdomain>.workers.dev/health`. You should see `"ok":true` and `"missingSettings":[]`.
+4. Open `https://ppoeesque.<your-subdomain>.workers.dev/health`. You should see `"ok":true` and `"missingSettings":[]`.
 
 The free plan includes 100,000 requests a day and the built-in storage the app uses for search counts and saved deals. Each request may use 10 ms of processor time (waiting for Claude or other shops doesn't count). If the Worker's logs ever show "Exceeded CPU", the Workers Paid plan ($5 a month) lifts that limit.
 
@@ -74,7 +74,7 @@ These are new files. Nothing on your existing pages changes.
 ### 4. Create the page
 1. **Online Store → Pages → Add page.** Title: *Find the look*. Theme template: **find-the-look**. Save.
 2. **Online Store → Themes → Customize**, open the *Find the look* page, click the **Find the look** section and fill in:
-   - **App address:** your Worker's address, e.g. `https://ppoeesque-find-the-look.<your-subdomain>.workers.dev`
+   - **App address:** your Worker's address, e.g. `https://ppoeesque.<your-subdomain>.workers.dev`
    - **Secret:** the `TOKEN_SECRET` from step 2
    - **Membership page:** the page or product where people join
 3. Save. Add the page to your menu under **Online Store → Navigation**.

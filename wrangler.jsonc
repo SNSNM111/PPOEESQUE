@@ -2,7 +2,7 @@
 // are added in the Cloudflare dashboard under the Worker's Settings, Variables and Secrets, never here.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "ppoeesque-find-the-look",
+  "name": "ppoeesque",
   "main": "src/worker.js",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],

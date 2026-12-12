@@ -53,7 +53,7 @@ Create a free account on github.com and a new **private** repository, then uploa
 
 ### 2. Start the server on Cloudflare (free)
 1. Make a free account on cloudflare.com. No card is needed.
-2. Go to **Workers & Pages → Create → Import a repository**, connect GitHub and pick the repository. Keep the suggested settings and deploy. Cloudflare reads `wrangler.jsonc`, and it deploys again by itself every time the code on GitHub changes.
+2. Go to **Workers & Pages → Create → Import a repository**, connect GitHub and pick the repository. Keep the suggested settings and deploy. The project name must match `"name"` in `wrangler.jsonc` (`ppoeesque`). Cloudflare reads `wrangler.jsonc`, and it deploys again by itself every time the code on GitHub changes.
 3. Open the new Worker's **Settings → Variables and Secrets** and add these as **secrets**:
    - `TOKEN_SECRET`: a long random password you make up (32 or more letters and numbers). You'll paste the same one into the theme in step 4.
    - `ANTHROPIC_API_KEY`: your Anthropic key.

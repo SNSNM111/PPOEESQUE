@@ -15,5 +15,7 @@
     "BUYER_COUNTRY": "NL",
     "ALLOWED_ORIGINS": "https://ppoeesque.com,https://www.ppoeesque.com,https://1smwvb-gh.myshopify.com"
   },
+  // Keep variables added in the dashboard when a new version deploys (secrets are always kept).
+  "keep_vars": true,
   "observability": { "enabled": true }
 }

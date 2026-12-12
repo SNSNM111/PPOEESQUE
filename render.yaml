@@ -19,6 +19,14 @@ services:
         generateValue: true  # copy this value into the theme section's Secret field
       - key: ANTHROPIC_API_KEY
         sync: false
+      - key: SHOPIFY_CATALOG_CLIENT_ID
+        sync: false
+      - key: SHOPIFY_CATALOG_CLIENT_SECRET
+        sync: false
+      - key: SERPAPI_KEY
+        sync: false
+      - key: BUYER_COUNTRY
+        value: NL
       - key: EBAY_CLIENT_ID
         sync: false
       - key: EBAY_CLIENT_SECRET

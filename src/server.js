@@ -7,8 +7,12 @@ import { verifyToken, makeToken } from './token.js';
 import { openDb } from './db.js';
 import { createVision } from './vision.js';
 import { createEbay } from './ebay.js';
+import { createShopCatalog } from './shopcat.js';
+import { createLens } from './lens.js';
+import { searchLinks } from './links.js';
+import { approx } from './fx.js';
 import { createCatalog } from './catalog.js';
-import { createMockVision, createMockEbay, mockListingSvg } from './mock.js';
+import { createMockVision, createMockEbay, createMockShopCatalog, mockListingSvg } from './mock.js';
 import { cleanAttrs, matchOwn } from './match.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -17,7 +21,12 @@ const publicDir = path.join(here, '..', 'public');
 const JPEG_B64 = /^\/9j\/[A-Za-z0-9+/]+=*$/;
 const MAX_IMAGE_CHARS = 7_000_000; // about 5 MB of JPEG
 
-export function createApp({ config, db, vision, ebay, catalog, now = () => new Date() }) {
+/**
+ * sources: outside shops to search, in the order their results are mixed. Each is
+ * { name, searchByImage(image, { query, country, currency, maxPrice }), forUser?(user), affiliate? }.
+ * A source that returns null was skipped (for example, over its free monthly limit).
+ */
+export function createApp({ config, db, vision, sources = [], catalog, now = () => new Date() }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', true);
@@ -55,7 +64,7 @@ export function createApp({ config, db, vision, ebay, catalog, now = () => new D
   app.post('/api/session', (req, res) => {
     const user = who(req);
     if (!user) return res.status(401).json({ error: 'session' });
-    res.json({ ...plan(user), saved: user.customerId ? db.saved(user.customerId) : [], affiliate: !!ebay.affiliate });
+    res.json({ ...plan(user), saved: user.customerId ? db.saved(user.customerId) : [], affiliate: sources.some(s => s.affiliate) });
   });
 
   app.post('/api/detect', async (req, res) => {
@@ -74,7 +83,8 @@ export function createApp({ config, db, vision, ebay, catalog, now = () => new D
     }
   });
 
-  // Per-customer cap on item searches, and a short cache so repeat clicks don't call eBay again.
+  // Per-customer cap on item searches, and a short cache so repeat clicks don't search again.
+  // Prices are kept 10 minutes at most, as Shopify Catalog's rules ask.
   const recent = new Map();
   const cache = new Map();
   function allowSearch(id) {
@@ -84,15 +94,16 @@ export function createApp({ config, db, vision, ebay, catalog, now = () => new D
     times.push(Date.now()); recent.set(id, times);
     return true;
   }
-  async function listings(image, maxPrice) {
-    const key = crypto.createHash('sha1').update(image).digest('hex') + ':' + (maxPrice || 0);
+  async function cached(source, image, opts) {
+    const key = source.name + ':' + crypto.createHash('sha1').update(image + JSON.stringify(opts)).digest('hex');
     const hit = cache.get(key);
-    if (hit && Date.now() - hit.at < 30 * 60_000) return hit.data;
-    const data = await ebay.searchByImage(image, { maxPrice });
-    cache.set(key, { at: Date.now(), data });
-    if (cache.size > 300) cache.delete(cache.keys().next().value);
+    if (hit && Date.now() - hit.at < 10 * 60_000) return hit.data;
+    const data = await source.searchByImage(image, opts);
+    if (data) cache.set(key, { at: Date.now(), data });
+    if (cache.size > 500) cache.delete(cache.keys().next().value);
     return data;
   }
+  const FAILED = Symbol('failed');
 
   app.post('/api/search', async (req, res) => {
     const user = customer(req, res); if (!user) return;
@@ -100,14 +111,25 @@ export function createApp({ config, db, vision, ebay, catalog, now = () => new D
     const item = cleanAttrs(req.body.item);
     if (!item.category) return res.status(400).json({ error: 'item' });
     if (!allowSearch(user.customerId)) return res.status(429).json({ error: 'slow_down' });
-    const maxPrice = Math.max(0, Number(req.body.maxPrice) || 0);
-    const [own, deals] = await Promise.all([
+    const country = /^[A-Za-z]{2}$/.test(String(req.body.country || '')) ? req.body.country.toUpperCase() : config.buyerCountry;
+    const query = String(req.body.label || '').replace(/[^\p{L}\p{N} '&,.-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+    const opts = { query, country, currency: config.shopCurrency, maxPrice: Math.max(0, Number(req.body.maxPrice) || 0) };
+    const active = sources.filter(s => !s.forUser || s.forUser(user));
+    const [own, ...lists] = await Promise.all([
       catalog.list().then(ps => matchOwn(item, ps)).catch(err => { console.error(`[search] shop products: ${err.message}`); return []; }),
-      listings(req.body.image, maxPrice).catch(err => { console.error(`[search] eBay: ${err.message} ${err.detail || ''}`); return null; })
+      ...active.map(s => cached(s, req.body.image, opts).catch(err => { console.error(`[search] ${s.name}: ${err.message} ${err.detail || ''}`); return FAILED; }))
     ]);
+    const all = mix(lists.filter(l => Array.isArray(l)));
+    for (const d of all) d.approx = d.currency === config.shopCurrency ? d.price : approx(d.price, d.currency, config.shopCurrency);
     const show = user.member ? config.memberDeals : config.freeDeals;
-    const all = deals || [];
-    res.json({ own, deals: all.slice(0, show), more: Math.max(0, Math.min(all.length, config.memberDeals) - show), dealsError: deals === null, member: user.member });
+    res.json({
+      own,
+      deals: all.slice(0, show),
+      more: Math.max(0, Math.min(all.length, config.memberDeals) - show),
+      dealsError: lists.length > 0 && lists.every(l => l === FAILED),
+      links: searchLinks(query || item.category, country),
+      member: user.member
+    });
   });
 
   app.post('/api/saved', (req, res) => {
@@ -141,6 +163,20 @@ export function createApp({ config, db, vision, ebay, catalog, now = () => new D
   return app;
 }
 
+/** Mixes ranked lists from several sources, best of each first, and drops repeats. */
+export function mix(lists) {
+  const out = [], seen = new Set();
+  for (let i = 0; lists.some(l => i < l.length); i++) {
+    for (const l of lists) {
+      const d = l[i];
+      if (!d || seen.has(d.url) || seen.has(d.id)) continue;
+      seen.add(d.url); seen.add(d.id);
+      out.push(d);
+    }
+  }
+  return out;
+}
+
 /** Keeps only known fields of a deal the shopper saves. */
 export function cleanDeal(d) {
   if (!d || typeof d !== 'object') return null;
@@ -162,13 +198,23 @@ async function main() {
   if (missing.length) console.warn(`[setup] Missing settings: ${missing.join(', ')}. Searches won't work until they are set.`);
   const db = openDb(config.dbPath);
   const vision = config.mock ? createMockVision() : createVision({ model: config.claudeModel });
-  const ebay = config.mock ? createMockEbay('') : createEbay(config.ebay);
+  const sources = [];
+  if (config.mock) sources.push({ name: 'Shopify stores', ...createMockShopCatalog('') }, { name: 'eBay', ...createMockEbay('') });
+  else {
+    if (config.shopCatalog.enabled) {
+      sources.push({ name: 'Shopify stores', ...createShopCatalog({ ...config.shopCatalog, excludeDomains: [config.shopDomain, ...config.allowedOrigins.map(o => o.replace(/^https?:\/\//, ''))] }) });
+    }
+    if (config.ebay.clientId && config.ebay.clientSecret) sources.push({ name: 'eBay', ...createEbay(config.ebay) });
+    const lens = createLens({ ...config.lens, country: config.buyerCountry, db, month: () => new Date().toISOString().slice(0, 7) });
+    if (lens.enabled) sources.push({ name: 'Google Lens', ...lens, forUser: user => config.lens.forAll || user.member });
+  }
+  console.log(`[setup] Outside shops: ${sources.map(s => s.name).join(', ') || 'none'}`);
   const catalog = createCatalog({
     shopDomain: config.shopDomain, currency: config.shopCurrency, refreshMinutes: config.catalogRefreshMinutes,
     fixture: config.catalogFixture || (config.mock ? path.join(here, '..', 'test', 'fixtures', 'products.json') : ''),
     db, describeProducts: vision.describeProducts
   });
-  const app = createApp({ config, db, vision, ebay, catalog });
+  const app = createApp({ config, db, vision, sources, catalog });
   app.listen(config.port, () => console.log(`Find the look is running on port ${config.port}${config.mock ? ' (mock mode)' : ''}`));
   catalog.refresh();
 }

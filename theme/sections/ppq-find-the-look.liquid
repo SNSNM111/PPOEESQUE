@@ -45,11 +45,12 @@
       data-register="{{ routes.account_register_url }}"
       data-membership="{{ section.settings.membership_url }}"
       data-currency="{{ cart.currency.iso_code }}"
+      data-country="{{ localization.country.iso_code }}"
     >
       <noscript>Find the look needs JavaScript turned on.</noscript>
     </div>
-    <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=1">
-    <script src="{{ api | escape }}/widget.js?v=1" defer></script>
+    <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=2">
+    <script src="{{ api | escape }}/widget.js?v=2" defer></script>
   {%- endif -%}
 </div>
 

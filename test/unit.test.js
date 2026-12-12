@@ -137,3 +137,82 @@ test('vision: sends the photo with structured output and fallbacks, handles refu
   reply.stop_reason = 'refusal'; reply.parsed_output = null;
   await assert.rejects(vision.detect('/9j/abc', 1000, 1000), e => e.code === 'refused');
 });
+
+test('Shopify Catalog: photo search request, pre-loved first, own shop left out', async () => {
+  const { createShopCatalog } = await import('../src/shopcat.js');
+  const calls = [];
+  const product = (id, cond, domain, price, list) => ({ id: `gid://shopify/p/${id}`, title: `Blazer ${id}`, media: [{ url: `https://cdn.shopify.com/${id}.jpg` }],
+    variants: [{ id: `gid://shopify/ProductVariant/${id}`, price: { amount: price, currency: 'EUR' }, ...(list ? { list_price: { amount: list, currency: 'EUR' } } : {}), condition: [cond],
+      url: `https://${domain}/products/${id}?variant=1&_gsid=abc&utm_source=shopify`, seller: { name: `Shop ${id}`, domain } }] });
+  const fetchImpl = async (url, opts) => {
+    if (url.includes('access_token')) { calls.push({ token: JSON.parse(opts.body) }); return new Response(JSON.stringify({ access_token: 'h.' + Buffer.from(JSON.stringify({ exp: 4102444800 })).toString('base64url') + '.s' })); }
+    const body = JSON.parse(opts.body); calls.push({ url, auth: opts.headers.Authorization, catalog: body.params.arguments.catalog, profile: body.params.arguments.meta['ucp-agent'].profile });
+    const cond = body.params.arguments.catalog.filters.condition[0];
+    const products = cond === 'secondhand' ? [product('a', 'secondhand', 'resale.example', 22500, 268000), product('own', 'secondhand', 'ppoeesque.com', 65000)] : [product('b', 'new', 'new.example', 7495), product('a', 'secondhand', 'resale.example', 22500)];
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { structuredContent: { products } } }));
+  };
+  const cat = createShopCatalog({ clientId: 'cid', clientSecret: 'sec', excludeDomains: ['ppoeesque.com'], fetchImpl });
+  const out = await cat.searchByImage('/9j/abc', { query: 'Black blazer', country: 'DE', maxPrice: 300 });
+  assert.deepEqual(out.map(d => d.id), ['shop:ProductVariant/a', 'shop:ProductVariant/b']);
+  assert.deepEqual(out[0], { id: 'shop:ProductVariant/a', source: 'Shop a', title: 'Blazer a', price: 225, currency: 'EUR', was: 2680, off: 92, condition: 'Pre-owned', preloved: true, image: 'https://cdn.shopify.com/a.jpg?width=600', url: 'https://resale.example/products/a?variant=1&_gsid=abc&utm_source=shopify' });
+  const search = calls.filter(c => c.catalog);
+  assert.equal(calls[0].token.grant_type, 'client_credentials');
+  assert.equal(search.length, 2);
+  assert.match(search[0].auth, /^Bearer h\./);
+  assert.equal(search[0].url, 'https://catalog.shopify.com/api/ucp/mcp');
+  assert.match(search[0].profile, /^https:\/\/shopify\.dev\/ucp\/agent-profiles\//);
+  assert.deepEqual(search[0].catalog.like, [{ image: { content_type: 'image/jpeg', data: '/9j/abc' } }]);
+  assert.equal(search[0].catalog.query, 'Black blazer');
+  assert.deepEqual(search[0].catalog.filters, { ships_to: { country: 'DE' }, available: true, price: { max: 30000 }, condition: ['secondhand'] });
+  assert.equal(calls.filter(c => c.token).length, 1, 'the token is reused');
+
+  const anon = createShopCatalog({ fetchImpl });
+  await anon.searchByImage('/9j/abc', { conditions: ['new'] });
+  assert.equal(calls.at(-1).auth, undefined, 'works without a key');
+});
+
+test('Google Lens: stays inside the free monthly limit, keeps priced shop results', async () => {
+  const { createLens, mapMatch } = await import('../src/lens.js');
+  const { openDb } = await import('../src/db.js');
+  const db = openDb(':memory:');
+  const seen = [];
+  const fetchImpl = async (url, opts) => {
+    seen.push(url);
+    if (url === 'https://serpapi.com/image') { assert.ok(opts.body instanceof FormData); assert.equal(opts.body.get('api_key'), 'k'); return new Response(JSON.stringify({ image_id: 'img1' })); }
+    return new Response(JSON.stringify({ visual_matches: [
+      { title: 'Feather blazer', link: 'https://www.farfetch.com/item', source: 'Farfetch', thumbnail: 'https://encrypted-tbn0.gstatic.com/x', price: { value: '€450*', extracted_value: 450, currency: '€' } },
+      { title: 'A blog post', link: 'https://blog.example/post', source: 'Blog' },
+      { title: 'Odd currency', link: 'https://x.example/', price: { extracted_value: 9, currency: '¤' } }
+    ] }));
+  };
+  const lens = createLens({ apiKey: 'k', country: 'NL', monthlyLimit: 2, db, month: () => '2026-12', fetchImpl });
+  const out = await lens.searchByImage('/9j/abc', { query: 'Black blazer' });
+  assert.equal(out.length, 1);
+  assert.deepEqual({ ...out[0], id: undefined }, { id: undefined, source: 'Farfetch', title: 'Feather blazer', price: 450, currency: 'EUR', was: null, off: 0, condition: '', preloved: null, image: 'https://encrypted-tbn0.gstatic.com/x', url: 'https://www.farfetch.com/item' });
+  const params = new URL(seen[1]).searchParams;
+  assert.equal(params.get('engine'), 'google_lens'); assert.equal(params.get('image_id'), 'img1'); assert.equal(params.get('q'), 'Black blazer'); assert.equal(params.get('country'), 'nl');
+  await lens.searchByImage('/9j/abc');
+  assert.equal(lens.left(), 0);
+  assert.equal(await lens.searchByImage('/9j/abc'), null, 'over the free limit: skipped');
+  assert.equal(seen.length, 4, 'no calls once the limit is reached');
+  assert.equal(createLens({ apiKey: '', db, month: () => '2026-12' }).enabled, false);
+  assert.equal(mapMatch({ link: 'http://insecure.example', price: { extracted_value: 5, currency: '€' } }), null);
+});
+
+test('search links: right Vinted and eBay site for the shopper country', async () => {
+  const { searchLinks } = await import('../src/links.js');
+  const nl = searchLinks('Black feather blazer', 'NL');
+  assert.deepEqual(nl.map(l => l.name), ['Vinted', 'Vestiaire Collective', 'Depop', 'eBay', 'Google Shopping']);
+  assert.equal(nl[0].url, 'https://www.vinted.nl/catalog?search_text=Black%20feather%20blazer');
+  assert.equal(nl[3].url, 'https://www.ebay.nl/sch/i.html?_nkw=Black%20feather%20blazer&_sacat=11450');
+  const us = searchLinks('Red bag', 'us');
+  assert.ok(!us.some(l => l.name === 'Vinted'));
+  assert.ok(us.find(l => l.name === 'eBay').url.startsWith('https://www.ebay.com/'));
+  assert.deepEqual(searchLinks('', 'NL'), []);
+});
+
+test('mix: sources take turns, repeats dropped', async () => {
+  const { mix } = await import('../src/server.js');
+  const d = (id, url) => ({ id, url: url || `https://x/${id}` });
+  assert.deepEqual(mix([[d('a1'), d('a2'), d('a3')], [d('b1', 'https://x/a2'), d('b2')], []]).map(x => x.id), ['a1', 'b1', 'b2', 'a3']);
+});

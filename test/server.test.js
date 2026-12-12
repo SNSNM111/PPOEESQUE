@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { createApp } from '../src/server.js';
 import { makeToken } from '../src/token.js';
 import { openDb } from '../src/db.js';
-import { createMockVision, createMockEbay } from '../src/mock.js';
+import { createMockVision, createMockEbay, createMockShopCatalog } from '../src/mock.js';
 import { createCatalog } from '../src/catalog.js';
 
 const SECRET = 's3cret';
 const config = {
   mock: true, devPage: false, tokenSecret: SECRET, tokenTtl: 3600, allowedOrigins: ['https://ppoeesque.com'],
-  freeSearches: 3, memberSearches: 300, freeDeals: 6, memberDeals: 24, searchesPerHour: 100, ebay: {}
+  freeSearches: 3, memberSearches: 300, freeDeals: 6, memberDeals: 24, searchesPerHour: 100, buyerCountry: 'NL', shopCurrency: 'EUR'
 };
 const JPEG = '/9j/4AAQSkZJRgABAQAAAQABAAD';
 let server, base;
@@ -18,7 +18,15 @@ before(async () => {
   const db = openDb(':memory:');
   const vision = createMockVision();
   const catalog = createCatalog({ shopDomain: 'ppoeesque.com', currency: 'EUR', refreshMinutes: 60, fixture: new URL('./fixtures/products.json', import.meta.url).pathname, db, describeProducts: vision.describeProducts });
-  const app = createApp({ config, db, vision, ebay: createMockEbay('https://example.test'), catalog });
+  const lensCalls = [];
+  const sources = [
+    { name: 'Shopify stores', ...createMockShopCatalog('https://example.test') },
+    { name: 'eBay', ...createMockEbay('https://example.test') },
+    { name: 'Google Lens', forUser: u => u.member, async searchByImage(img, opts) { lensCalls.push(opts); return [{ id: 'lens:1', source: 'Farfetch', title: 'Lens find', price: 300, currency: 'EUR', was: null, off: 0, url: 'https://www.farfetch.com/x', image: null }]; } },
+    { name: 'Broken', async searchByImage() { throw new Error('down'); } }
+  ];
+  globalThis.__lensCalls = lensCalls;
+  const app = createApp({ config, db, vision, sources, catalog });
   await new Promise(r => { server = app.listen(0, r); });
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -62,15 +70,22 @@ test('bad images are refused before reaching Claude', async () => {
   assert.equal(s.left, 3, 'refused requests do not use a search');
 });
 
-test('search: shop matches first, 6 listings for free, 24 for members', async () => {
+test('search: shop matches first, sources mixed, 6 listings for free, 24 for members', async () => {
   const item = { category: 'blazer', color: 'black', hex: '#1d1d1f', pattern: 'solid', styles: ['evening'], gender: 'women' };
-  const free = await (await post('/api/search', { item, image: JPEG }, makeToken(901, false, SECRET))).json();
+  const free = await (await post('/api/search', { item, label: 'Black feather <b>blazer</b>', country: 'de', image: JPEG }, makeToken(901, false, SECRET))).json();
   assert.equal(free.own[0].vendor, 'Plein Sud');
   assert.equal(free.deals.length, 6);
   assert.equal(free.more, 18);
-  const member = await (await post('/api/search', { item, image: JPEG }, makeToken(902, true, SECRET))).json();
+  assert.equal(free.dealsError, false, 'one broken source does not hide the others');
+  assert.deepEqual(free.deals.slice(0, 2).map(d => d.id), ['shop:mock-1', 'ebay:mock-1'], 'sources take turns');
+  assert.equal(globalThis.__lensCalls.length, 0, 'Google Lens is for members only');
+  assert.ok(free.links.some(l => l.name === 'Vinted' && l.url.startsWith('https://www.vinted.de/catalog?search_text=Black%20feather%20b%20blazer%20b')), 'links use the shopper country and a cleaned name');
+  const member = await (await post('/api/search', { item, label: 'Black blazer', image: JPEG }, makeToken(902, true, SECRET))).json();
   assert.equal(member.deals.length, 24);
   assert.equal(member.more, 0);
+  assert.equal(member.deals[2].id, 'lens:1');
+  assert.deepEqual(globalThis.__lensCalls[0], { query: 'Black blazer', country: 'NL', currency: 'EUR', maxPrice: 0 });
+  assert.ok(member.links.some(l => l.url.includes('vinted.nl')), 'falls back to the shop country');
 });
 
 test('saved deals: add, list, remove', async () => {

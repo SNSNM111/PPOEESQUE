@@ -11,6 +11,7 @@
   const REGISTER = root.dataset.register || '/account/register';
   const MEMBERSHIP = root.dataset.membership || '';
   const CURRENCY = root.dataset.currency || 'EUR';
+  const COUNTRY = /^[A-Z]{2}$/.test(root.dataset.country || '') ? root.dataset.country : '';
   const LANG = document.documentElement.lang || 'en';
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,7 +19,7 @@
   const money = (v, c) => { try { return new Intl.NumberFormat(LANG, { style: 'currency', currency: c || CURRENCY }).format(v); } catch { return `${Number(v).toFixed(2)} ${c || CURRENCY}`; } };
   const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.4-4.5-9.3-9.1C1.3 8 3.4 4.8 6.6 4.8c2 0 3.4 1.1 4.4 2.5 1-1.4 2.4-2.5 4.4-2.5 3.2 0 5.3 3.2 3.9 6.6-1.9 4.6-9.3 9.1-9.3 9.1z"/></svg>';
 
-  const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, maxPrice: 0, t0: 0 };
+  const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, preOnly: false, maxPrice: 0, t0: 0 };
 
   root.innerHTML = `
   <div class="ppq">
@@ -188,23 +189,25 @@
     m.innerHTML = head + `
       <div class="ppq-own"><h3 class="ppq-sub">At PPOEESQUE</h3>${r.own.length ? `<div class="ppq-grid">${r.own.map(ownCard).join('')}</div>` : `<p class="ppq-hint">Nothing like this in the shop right now.${st.session.member ? '' : ' Members get early access to new drops.'}</p>`}</div>
       <h3 class="ppq-sub">Pre-loved and on sale elsewhere</h3>
-      ${r.dealsError ? '<div class="ppq-msg">We couldn\'t reach eBay just now. Try again in a minute.</div>' : `
+      ${r.dealsError ? '<div class="ppq-msg">We couldn\'t reach the other shops just now. Try again in a minute.</div>' : `
       <div class="ppq-filters">
         <label>Sort<select id="ppqSort"><option value="match">Best match</option><option value="off">Biggest discount</option><option value="low">Lowest price</option></select></label>
         <label>Price<select id="ppqMax"><option value="0">Any price</option><option value="100">Under ${esc(money(100))}</option><option value="250">Under ${esc(money(250))}</option><option value="500">Under ${esc(money(500))}</option></select></label>
         <label class="ppq-check"><input type="checkbox" id="ppqSale"> On sale only</label>
+        <label class="ppq-check"><input type="checkbox" id="ppqPre"> Pre-loved only</label>
       </div>
       <div id="ppqDeals"></div>
-      ${st.session.affiliate ? '<p class="ppq-hint ppq-small">PPOEESQUE may earn a commission from links to eBay.</p>' : ''}`}`;
+      ${st.session.affiliate ? '<p class="ppq-hint ppq-small">PPOEESQUE may earn a commission from some links.</p>' : ''}`}
+      ${(r.links || []).length ? `<p class="ppq-more"><span>Search more shops:</span> ${r.links.filter(l => safeUrl(l.url)).map(l => `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</p>` : ''}`;
     const sort = $('ppqSort');
-    if (sort) { sort.value = st.sort; $('ppqMax').value = String(st.maxPrice); $('ppqSale').checked = st.saleOnly; renderDeals(); }
+    if (sort) { sort.value = st.sort; $('ppqMax').value = String(st.maxPrice); $('ppqSale').checked = st.saleOnly; $('ppqPre').checked = st.preOnly; renderDeals(); }
   }
   function renderDeals() {
     const r = st.results[st.active], box = $('ppqDeals');
     if (!box || !r || r.status !== 'done') return;
-    let list = r.deals.filter(d => (!st.saleOnly || d.off > 0) && (!st.maxPrice || d.price <= st.maxPrice));
+    let list = r.deals.filter(d => (!st.saleOnly || d.off > 0) && (!st.preOnly || d.preloved === true) && (!st.maxPrice || (d.approx ?? d.price) <= st.maxPrice));
     if (st.sort === 'off') list = [...list].sort((a, b) => b.off - a.off);
-    if (st.sort === 'low') list = [...list].sort((a, b) => a.price - b.price);
+    if (st.sort === 'low') list = [...list].sort((a, b) => (a.approx ?? a.price) - (b.approx ?? b.price));
     const lock = r.more > 0 ? `<article class="ppq-card ppq-lock"><div class="ppq-pic"><div><b>+${esc(r.more)} more</b><span>listings for members</span>${MEMBERSHIP ? `<a class="ppq-btn ppq-accent" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}</div></div></article>` : '';
     box.innerHTML = list.length || lock ? `<div class="ppq-grid">${list.map(dealCard).join('')}${lock}</div>` : '<p class="ppq-hint">No listings match these filters.</p>';
   }
@@ -258,7 +261,7 @@
     if (i === st.active) renderMain();
     renderItems();
     try {
-      const data = await call('/api/search', { item: { category: it.category, color: it.color, hex: it.hex, pattern: it.pattern, styles: it.styles, gender: it.gender }, image: b64(crop(it.box, 800), 0.85) });
+      const data = await call('/api/search', { item: { category: it.category, color: it.color, hex: it.hex, pattern: it.pattern, styles: it.styles, gender: it.gender }, label: it.label, country: COUNTRY, image: b64(crop(it.box, 800), 0.85) });
       st.results[i] = { status: 'done', ...data };
     } catch (e) {
       st.results[i] = { status: 'error', msg: message(e) };
@@ -304,6 +307,7 @@
     else if (e.target.id === 'ppqSort') { st.sort = e.target.value; renderDeals(); }
     else if (e.target.id === 'ppqMax') { st.maxPrice = Number(e.target.value); renderDeals(); }
     else if (e.target.id === 'ppqSale') { st.saleOnly = e.target.checked; renderDeals(); }
+    else if (e.target.id === 'ppqPre') { st.preOnly = e.target.checked; renderDeals(); }
   });
   root.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ppqDrawer').hidden) closeSaved(); });
   const side = $('ppqSide');

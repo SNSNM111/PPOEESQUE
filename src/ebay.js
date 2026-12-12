@@ -74,6 +74,7 @@ export function mapListing(it) {
     was,
     off,
     condition: String(it.condition || ''),
+    preloved: Number.isFinite(Number(it.conditionId)) && it.conditionId != null ? Number(it.conditionId) >= 2000 : null,
     image: https(it.image?.imageUrl) || https(it.thumbnailImages?.[0]?.imageUrl),
     url
   };

@@ -13,6 +13,9 @@
 .ppq .ppq-sub{font-family:var(--ppq-head);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:24px 0 10px}
 .ppq-hint{color:var(--ppq-mut);font-size:14px}
 .ppq-small{font-size:13px;margin-top:14px}
+.ppq-more{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-top:22px;padding-top:14px;border-top:1px solid var(--ppq-line);font-size:15px}
+.ppq-more span{color:var(--ppq-mut);font-size:14px}
+.ppq-more a{min-height:44px;display:inline-flex;align-items:center;text-underline-offset:4px}
 .ppq-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border:1.5px solid var(--ppq-ink);background:var(--ppq-ink);color:#fff;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer;border-radius:0}
 .ppq .ppq-btn,.ppq a.ppq-btn{color:#fff}
 .ppq .ppq-btn.ppq-ghost,.ppq a.ppq-btn.ppq-ghost{background:transparent;color:var(--ppq-ink)}

@@ -42,10 +42,11 @@
       const item = cleanAttrs(b.item);
       if (!item.category) return json(400, { error: 'item' });
       item.label = String((b.item && b.item.label) || '').slice(0, 60);
-      const all = sampleDeals(item, Math.max(0, Number(b.maxPrice) || 0));
-      const show = p.member ? 24 : 6;
+      const all = sampleDeals(item, Math.max(0, Number(b.maxPrice) || 0), p.member);
+      const show = p.member ? 36 : 6;
+      const country = /^[A-Za-z]{2}$/.test(String(b.country || '')) ? b.country.toUpperCase() : 'NL';
       await wait(450);
-      return json(200, { own: matchOwn(item, PRODUCTS), deals: all.slice(0, show), more: Math.max(0, Math.min(all.length, 24) - show), dealsError: false, member: p.member });
+      return json(200, { own: matchOwn(item, PRODUCTS), deals: all.slice(0, show), more: Math.max(0, Math.min(all.length, 36) - show), dealsError: false, links: searchLinks(item.label || item.category, country), member: p.member });
     }
     if (path === '/api/saved') {
       if (b.action === 'add' && b.deal && typeof b.deal.id === 'string' && !st.saved.some(d => d.id === b.deal.id)) st.saved.unshift(b.deal);
@@ -89,29 +90,36 @@ styles are from: ${STYLES.join(', ')}.`;
   /* ---------- sample eBay listings ---------- */
   SH.flats = SH.heels; SH.jewellery = SH.bag; SH.accessory = SH.bag;
   const BASE = { tops: 90, outer: 240, dress: 170, bottoms: 120, shoes: 150, bag: 300, accessory: 80 };
-  const COND = ['Pre-owned', 'New with tags', 'Pre-owned', 'New without tags'];
-  const WORDS = ['pre-loved', 'vintage', 'designer', 'archive', 'pre-loved', 'deadstock'];
+  const WORDS = { old: ['pre-loved', 'vintage', 'archive'], new: ['designer', 'deadstock', 'new season'], any: ['designer', 'vintage', 'similar'] };
   const svgUri = (cat, hex, pat) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -12 128 144"><rect x="-14" y="-12" width="128" height="144" fill="#f2f2f2"/>${garment(cat, hex, pat)}</svg>`);
   function vary(hex, t) {
     const k = (t - 0.5) * 0.36;
     return '#' + [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).map(c => Math.round(k > 0 ? c + (255 - c) * k : c * (1 + k))).map(c => c.toString(16).padStart(2, '0')).join('');
   }
-  function sampleDeals(item, max) {
+  // Sources take turns, as on the live server. Google Lens is for members.
+  const SOURCES = [
+    { source: 'Shopify store', cond: ['Pre-owned', 'Pre-owned', 'New'] },
+    { source: 'eBay', cond: ['Pre-owned', 'New with tags', 'Pre-owned', 'New without tags'] },
+    { source: 'Google Lens', cond: [''], member: true }
+  ];
+  function sampleDeals(item, max, member) {
     let seed = [...(item.category + item.color + item.label)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
     const noun = CATEGORY_LIST.find(c => c[0] === item.category)[1].split(' or ')[0].toLowerCase();
     const q = item.label || `${item.color} ${noun}`;
     const url = `https://www.ebay.de/sch/i.html?_nkw=${encodeURIComponent(q)}&_sacat=11450`;
     const out = [];
-    for (let i = 0; i < 24; i++) {
+    const src = SOURCES.filter(s => member || !s.member);
+    for (let i = 0; i < 36; i++) {
+      const s = src[i % src.length], cond = s.cond[Math.floor(i / src.length) % s.cond.length];
       const was = Math.round(BASE[GROUP[item.category]] * (0.5 + rnd() * 1.9));
       const off = rnd() < 0.72 ? Math.round(10 + rnd() * 55) : 0;
       const price = off ? Math.round(was * (100 - off)) / 100 : was;
       out.push({
-        id: `sample-${item.category}-${item.color.replace(/\s/g, '')}-${i}`, source: 'eBay', currency: 'EUR',
-        title: `Sample listing: ${WORDS[i % WORDS.length]} ${item.color} ${noun}`,
-        price, was: off ? was : null, off, condition: COND[i % COND.length],
+        id: `sample-${item.category}-${item.color.replace(/\s/g, '')}-${i}`, source: `${s.source} (sample)`, currency: 'EUR', approx: price,
+        title: `Sample listing: ${(w => w[i % w.length])(WORDS[!cond ? 'any' : cond === 'Pre-owned' ? 'old' : 'new'])} ${item.color} ${noun}`,
+        price, was: off ? was : null, off, condition: cond, preloved: cond ? cond === 'Pre-owned' : null,
         image: svgUri(item.category, vary(item.hex, rnd()), i % 4 === 3 ? 'solid' : item.pattern), url
       });
     }
@@ -119,11 +127,11 @@ styles are from: ${STYLES.join(', ')}.`;
   }
 
   /* ---------- preview controls ---------- */
-  const NOTE = { anon: 'Signed out: what a visitor sees before signing in.', free: 'Free account: 3 photo searches a month, top 6 lookalikes per piece.', member: 'Member: every lookalike and up to 300 searches a month.' };
+  const NOTE = { anon: 'Signed out: what a visitor sees before signing in.', free: 'Free account: 3 photo searches a month, top 6 lookalikes per piece.', member: 'Member: up to 36 lookalikes per piece, Google Lens results, up to 300 searches a month.' };
   function mount() {
     const old = $('ppq-finder'), el = document.createElement('div');
     el.id = 'ppq-finder';
-    Object.assign(el.dataset, { api: '', token: st.view, login: '/account/login', register: '/account/register', membership: '/pages/membership', currency: 'EUR' });
+    Object.assign(el.dataset, { api: '', token: st.view, login: '/account/login', register: '/account/register', membership: '/pages/membership', currency: 'EUR', country: 'NL' });
     old.replaceWith(el);
     window.ppqMount();
     for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === st.view));

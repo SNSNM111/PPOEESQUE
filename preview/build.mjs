@@ -32,6 +32,7 @@ const products = raw.filter(r => TAGS[r.handle]).map(r => {
 
 // match.js runs as-is in the browser once its exports are plain declarations.
 const matchSrc = read('src/match.js').replace(/^export /gm, '');
+const linksSrc = read('src/links.js').replace(/^export /gm, '');
 // The photo prompt and box handling, taken from vision.js so the preview asks Claude the same way.
 const vision = read('src/vision.js');
 const slice = (start, end) => { const a = vision.indexOf(start), b = vision.indexOf(end, a); if (a < 0 || b < 0) throw new Error('vision.js changed: ' + start); return vision.slice(a, b); };
@@ -123,7 +124,7 @@ ${css}
 </main>
 <footer>
   <p>Preview only. Photos are read by Claude for real. Your five pieces, photos and prices come from ppoeesque.com.</p>
-  <p>The eBay results are sample listings until your eBay keys are added; each one opens a real eBay search for that piece. Searches and saved deals here reset when you reload.</p>
+  <p>The listings from other shops are drawn samples, because a preview page can't reach other websites. On your live site they are real listings from Shopify stores, eBay and, for members, Google Lens. The "Search more shops" links are real. Searches and saved deals here reset when you reload.</p>
 </footer>
 <script>
 {
@@ -131,6 +132,7 @@ const PRODUCTS = ${JSON.stringify(products).replace(/</g, '\\u003c')};
 const SAMPLE_PHOTO = ${JSON.stringify(dataUri('sample-outfit.jpg'))};
 ${esc(matchSrc)}
 ${esc(visionSrc)}
+${esc(linksSrc)}
 ${esc(garmentSrc)}
 window.ppqMount = () => {
 ${esc(widget)}

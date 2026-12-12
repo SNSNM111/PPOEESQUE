@@ -19,12 +19,25 @@ export function loadConfig() {
     freeSearches: num(env.FREE_SEARCHES_PER_MONTH, 3),
     memberSearches: num(env.MEMBER_SEARCHES_PER_MONTH, 300),
     freeDeals: num(env.FREE_DEALS_PER_ITEM, 6),
-    memberDeals: num(env.MEMBER_DEALS_PER_ITEM, 24),
+    memberDeals: num(env.MEMBER_DEALS_PER_ITEM, 36),
     searchesPerHour: num(env.ITEM_SEARCHES_PER_HOUR, 60),
     dbPath: env.DB_PATH || './data/finder.db',
     catalogFixture: env.CATALOG_FIXTURE || '',
     catalogRefreshMinutes: num(env.CATALOG_REFRESH_MINUTES, 360),
     claudeModel: env.CLAUDE_MODEL || 'claude-opus-5-5',
+    // Used when the shop page doesn't say where the shopper is.
+    buyerCountry: (env.BUYER_COUNTRY || 'NL').toUpperCase(),
+    shopCatalog: {
+      enabled: env.SHOPIFY_CATALOG !== 'off',
+      clientId: env.SHOPIFY_CATALOG_CLIENT_ID || '',
+      clientSecret: env.SHOPIFY_CATALOG_CLIENT_SECRET || '',
+      conditions: list(env.SHOPIFY_CATALOG_CONDITIONS || 'secondhand,new').filter(c => c === 'secondhand' || c === 'new')
+    },
+    lens: {
+      apiKey: env.SERPAPI_KEY || '',
+      monthlyLimit: num(env.LENS_MONTHLY_LIMIT, 250),
+      forAll: env.LENS_FOR === 'all'
+    },
     ebay: {
       clientId: env.EBAY_CLIENT_ID || '',
       clientSecret: env.EBAY_CLIENT_SECRET || '',
@@ -36,14 +49,12 @@ export function loadConfig() {
   };
 }
 
-/** Names of settings the server can't work without. */
+/** Names of settings the server can't work without. Every outside shop source is optional. */
 export function missingSettings(config) {
   const missing = [];
   if (!config.tokenSecret) missing.push('TOKEN_SECRET');
   if (!config.mock) {
     if (!env.ANTHROPIC_API_KEY) missing.push('ANTHROPIC_API_KEY');
-    if (!config.ebay.clientId) missing.push('EBAY_CLIENT_ID');
-    if (!config.ebay.clientSecret) missing.push('EBAY_CLIENT_SECRET');
   }
   return missing;
 }

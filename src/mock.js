@@ -36,7 +36,27 @@ export function createMockEbay(baseUrl) {
         out.push({
           id: `ebay:mock-${i}`, source: 'eBay', title: `Sample listing ${i}: designer piece, similar cut and colour`,
           price, currency: 'EUR', was: discounted ? was : null, off: discounted ? Math.round((1 - price / was) * 100) : 0,
-          condition: COND[i % COND.length], image: `${baseUrl}/mock/listing-${i}.svg`, url: `https://www.ebay.com/`
+          condition: COND[i % COND.length], preloved: !/^New/.test(COND[i % COND.length]), image: `${baseUrl}/mock/listing-${i}.svg`, url: `https://www.ebay.com/itm/mock-${i}`
+        });
+      }
+      return out.filter(x => !maxPrice || x.price <= maxPrice);
+    }
+  };
+}
+
+export function createMockShopCatalog(baseUrl) {
+  const SHOPS = ['Sample resale shop', 'Sample vintage store', 'Sample designer boutique'];
+  return {
+    async searchByImage(_image, { maxPrice } = {}) {
+      const out = [];
+      for (let i = 1; i <= 20; i++) {
+        const was = 120 + ((i * 71) % 900);
+        const discounted = i % 2 === 0;
+        const price = discounted ? Math.round(was * (1 - (10 + (i * 11) % 50) / 100)) : was;
+        out.push({
+          id: `shop:mock-${i}`, source: SHOPS[i % SHOPS.length], title: `Sample store listing ${i}: similar piece`,
+          price, currency: 'EUR', was: discounted ? was : null, off: discounted ? Math.round((1 - price / was) * 100) : 0,
+          condition: i % 3 === 0 ? 'New' : 'Pre-owned', preloved: i % 3 !== 0, image: `${baseUrl}/mock/listing-${i + 30}.svg`, url: `https://example.com/products/sample-${i}`
         });
       }
       return out.filter(x => !maxPrice || x.price <= maxPrice);

@@ -1,0 +1,13 @@
+{
+  "type": "footer",
+  "name": "t:names.footer",
+  "sections": {
+    "ppq_footer": {
+      "type": "ppq-footer",
+      "settings": {}
+    }
+  },
+  "order": [
+    "ppq_footer"
+  ]
+}

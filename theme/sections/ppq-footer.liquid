@@ -1,0 +1,41 @@
+{% comment %}
+  Section contract.
+  The PPOEESQUE footer: one quiet line with the copyright and a few links.
+  @example
+  <!-- Footer group: "© 2026 PPOEESQUE" on the left, About, For designers and policies on the right -->
+{% endcomment %}
+<div class="ppq-footer ppq-label">
+  <div class="ppq-container ppq-footer__row">
+    <p style="margin: 0;">&copy; {{ 'now' | date: '%Y' }} {{ shop.name | escape }}</p>
+    <nav aria-label="Footer">
+      {%- if section.settings.menu != blank -%}
+        {%- for link in section.settings.menu.links -%}
+          <a href="{{ link.url }}">{{ link.title | escape }}</a>
+        {%- endfor -%}
+      {%- else -%}
+        {%- assign about = pages['about-us'] -%}
+        {%- if about.url != blank -%}<a href="{{ about.url }}">About</a>{%- endif -%}
+        {%- assign designers = pages['for-designers'] -%}
+        {%- if designers.url != blank -%}<a href="{{ designers.url }}">For designers</a>{%- endif -%}
+      {%- endif -%}
+      {%- if section.settings.instagram_url != blank -%}
+        <a href="{{ section.settings.instagram_url }}" target="_blank" rel="noopener">Instagram</a>
+      {%- endif -%}
+      {%- for policy in shop.policies -%}
+        {%- if policy != blank -%}<a href="{{ policy.url }}">{{ policy.title | escape }}</a>{%- endif -%}
+      {%- endfor -%}
+    </nav>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "PPOEESQUE footer",
+  "enabled_on": { "groups": ["footer"] },
+  "settings": [
+    { "type": "link_list", "id": "menu", "label": "Footer links", "info": "Optional. Without a menu, About and For designers are shown." },
+    { "type": "url", "id": "instagram_url", "label": "Instagram" }
+  ],
+  "presets": [{ "name": "PPOEESQUE footer" }]
+}
+{% endschema %}

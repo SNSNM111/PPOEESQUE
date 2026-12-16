@@ -1,0 +1,38 @@
+{% comment %}
+  Section contract.
+  The PPOEESQUE header: two links, the wordmark, then account and cart.
+  Account and cart reuse the theme's own header actions, so the cart drawer keeps working.
+  @example
+  <!-- Header group: wordmark centred, "Find the look" and "About" on the left -->
+{% endcomment %}
+{%- liquid
+  assign about_url = section.settings.about_page.url | default: '/pages/about-us'
+  assign home_label = section.settings.home_label | default: 'Find the look'
+  assign about_label = section.settings.about_label | default: 'About'
+-%}
+<div class="ppq-header">
+  <div class="ppq-container ppq-header__row">
+    <nav class="ppq-header__nav" aria-label="Main">
+      <a href="{{ routes.root_url }}"{% if template.name == 'index' %} aria-current="page"{% endif %}>{{ home_label | escape }}</a>
+      <a href="{{ about_url }}"{% if request.path == about_url %} aria-current="page"{% endif %}>{{ about_label | escape }}</a>
+    </nav>
+    <a class="ppq-wordmark" href="{{ routes.root_url }}" aria-label="{{ shop.name | escape }}, home">{{ shop.name | escape }}</a>
+    <div class="ppq-header__actions">
+      {% render 'header-actions', section: section, display_style: 'text' %}
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "PPOEESQUE header",
+  "enabled_on": { "groups": ["header"] },
+  "settings": [
+    { "type": "text", "id": "home_label", "label": "Homepage link", "default": "Find the look" },
+    { "type": "page", "id": "about_page", "label": "About page" },
+    { "type": "text", "id": "about_label", "label": "About link", "default": "About" },
+    { "type": "select", "id": "actions_font", "label": "Account and cart font", "default": "body", "options": [ { "value": "body", "label": "Body" }, { "value": "heading", "label": "Heading" } ] }
+  ],
+  "presets": [{ "name": "PPOEESQUE header" }]
+}
+{% endschema %}

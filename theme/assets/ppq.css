@@ -1,0 +1,347 @@
+/* PPOEESQUE: the minimal storefront layer (header, footer, homepage finder, text pages).
+   Black, white and hairlines. Type comes from the theme fonts. */
+:root {
+  --ppq-ink: #000;
+  --ppq-mut: #6f6f6f;
+  --ppq-line: #e4e4e4;
+  --ppq-gutter: clamp(20px, 3.4vw, 48px);
+  --ppq-max: 1600px;
+  --ppq-head-h: 64px;
+  --ppq-label: 11px;
+  --ppq-track: 0.16em;
+}
+
+.ppq-container {
+  width: 100%;
+  max-width: var(--ppq-max);
+  margin-inline: auto;
+  padding-inline: var(--ppq-gutter);
+}
+
+.ppq-label {
+  font-size: var(--ppq-label);
+  font-weight: 500;
+  letter-spacing: var(--ppq-track);
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+/* ---------- Header ---------- */
+#header-group:has(.ppq-header) {
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-sticky, 40);
+}
+
+.ppq-header {
+  background: #fff;
+  color: var(--ppq-ink);
+  border-bottom: 1px solid var(--ppq-line);
+  --header-actions-font-size: var(--ppq-label);
+  --header-actions-font-family: var(--font-body--family);
+  --header-actions-font-weight: 500;
+  --header-actions-text-case: uppercase;
+  --cart-bubble-background: transparent;
+  --cart-bubble-text: var(--ppq-ink);
+}
+
+.ppq-header a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ppq-header__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  min-height: var(--ppq-head-h);
+}
+
+.ppq-header__nav {
+  display: flex;
+  gap: 32px;
+}
+
+.ppq-header__nav a,
+.ppq-header .header-actions__text-style {
+  font-size: var(--ppq-label);
+  font-weight: 500;
+  letter-spacing: var(--ppq-track);
+  text-transform: uppercase;
+}
+
+.ppq-header__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  background: linear-gradient(currentColor, currentColor) left calc(50% + 0.95em) / 0 1px no-repeat;
+  transition: background-size 0.25s ease;
+}
+
+.ppq-header__nav a:hover,
+.ppq-header__nav a[aria-current] {
+  background-size: 100% 1px;
+}
+
+.ppq-wordmark {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  margin-right: -0.34em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ppq-header__actions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+}
+
+.ppq-header header-actions {
+  gap: 28px;
+}
+
+.ppq-header .header-actions__action {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Cart count as "Cart (2)" rather than a bubble */
+.ppq-header .cart-bubble__background {
+  display: none;
+}
+
+@media screen and (min-width: 750px) {
+  .ppq-header .header-actions__cart-icon--text {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .ppq-header .header-actions__cart-icon--text .cart-bubble {
+    width: auto;
+    position: static;
+  }
+
+  .ppq-header .header-actions__cart-icon--text .cart-bubble__text {
+    font-size: var(--ppq-label);
+    letter-spacing: var(--ppq-track);
+    color: var(--ppq-ink);
+  }
+
+  .ppq-header .cart-bubble__text-count:not(:empty)::before {
+    content: '(';
+  }
+
+  .ppq-header .cart-bubble__text-count:not(:empty)::after {
+    content: ')';
+  }
+}
+
+@media screen and (max-width: 749px) {
+  .ppq-header__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'logo actions' 'nav nav';
+    padding-top: 6px;
+  }
+
+  .ppq-wordmark {
+    grid-area: logo;
+    font-size: 14px;
+    justify-self: start;
+  }
+
+  .ppq-header__actions {
+    grid-area: actions;
+  }
+
+  .ppq-header header-actions {
+    gap: 6px;
+  }
+
+  .ppq-header__nav {
+    grid-area: nav;
+    gap: 24px;
+    border-top: 1px solid var(--ppq-line);
+  }
+
+  .ppq-header .cart-bubble {
+    --cart-bubble-background: var(--ppq-ink);
+    --cart-bubble-text: #fff;
+  }
+
+  .ppq-header .cart-bubble__background {
+    display: block;
+  }
+}
+
+/* ---------- Homepage: the finder ---------- */
+.ppq-home {
+  padding-block: clamp(28px, 4.6vw, 72px) 0;
+  --ppq-top: calc(var(--ppq-head-h) + 24px);
+}
+
+.ppq-home__head {
+  display: grid;
+  gap: 16px 48px;
+  align-items: end;
+  margin-bottom: clamp(28px, 3.6vw, 52px);
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-home__head {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 360px);
+  }
+}
+
+.ppq-display {
+  margin: 0;
+  font-family: var(--font-heading--family);
+  font-weight: 400;
+  font-size: clamp(46px, 8.2vw, 132px);
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  text-transform: none;
+  color: var(--ppq-ink);
+}
+
+.ppq-home__intro {
+  color: var(--ppq-mut);
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 42ch;
+}
+
+.ppq-home__intro p {
+  margin: 0;
+}
+
+@media screen and (max-width: 749px) {
+  .ppq-home {
+    --ppq-top: 24px;
+  }
+}
+
+/* ---------- Text pages (About, For designers) ---------- */
+.ppq-page {
+  padding-block: clamp(40px, 7vw, 112px) 0;
+  color: var(--ppq-ink);
+}
+
+.ppq-prose {
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.ppq-prose [style*='text-align'] {
+  text-align: left !important;
+}
+
+.ppq-prose > * {
+  margin: 0 0 1.1em;
+  max-width: 40rem;
+}
+
+.ppq-prose h1 {
+  font-family: var(--font-heading--family);
+  font-weight: 400;
+  font-size: clamp(40px, 5.4vw, 88px);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  text-transform: none;
+  max-width: 12ch;
+  margin: 0 0 0.6em;
+}
+
+.ppq-prose h1 + p {
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+}
+
+.ppq-prose :is(h2, h3, h4, h5, h6) {
+  font-family: var(--font-body--family);
+  font-size: var(--ppq-label);
+  font-weight: 500;
+  letter-spacing: var(--ppq-track);
+  text-transform: uppercase;
+  line-height: 1.4;
+  margin: 3.4em 0 1.3em;
+  padding-top: 14px;
+  border-top: 1px solid var(--ppq-ink);
+}
+
+.ppq-prose a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ppq-prose img {
+  max-width: 100%;
+  height: auto;
+}
+
+@media screen and (min-width: 990px) {
+  .ppq-prose {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: clamp(40px, 6vw, 120px);
+  }
+
+  .ppq-prose > * {
+    grid-column: 2;
+  }
+
+  .ppq-prose > h1:first-child {
+    grid-column: 1;
+    grid-row: 1 / span 80;
+    align-self: start;
+    position: sticky;
+    top: calc(var(--ppq-head-h) + 32px);
+  }
+}
+
+/* ---------- Footer ---------- */
+.ppq-footer {
+  margin-top: clamp(80px, 11vw, 160px);
+  border-top: 1px solid var(--ppq-line);
+  color: var(--ppq-mut);
+}
+
+.ppq-footer__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 32px;
+  padding-block: 18px 22px;
+}
+
+.ppq-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
+
+.ppq-footer a {
+  color: var(--ppq-ink);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.ppq-footer a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- Small touches on the theme's own pages ---------- */
+.button,
+.add-to-cart-button {
+  letter-spacing: 0.12em;
+}

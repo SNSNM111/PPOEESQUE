@@ -1,0 +1,18 @@
+{
+  "sections": {
+    "finder": {
+      "type": "ppq-find-the-look",
+      "settings": {
+        "heading": "Find the look",
+        "intro": "<p>Upload a photo of a look you love. We pick out every piece, show what we have at PPOEESQUE first, then find it pre-loved and on sale across the web.</p>",
+        "api_url": "",
+        "secret": "",
+        "member_tag": "member",
+        "membership_url": ""
+      }
+    }
+  },
+  "order": [
+    "finder"
+  ]
+}

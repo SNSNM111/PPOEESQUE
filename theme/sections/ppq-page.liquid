@@ -1,0 +1,26 @@
+{% comment %}
+  Section contract.
+  A text page laid out like an editorial: the first heading on the left, the text on the right.
+  Used for About and For designers.
+  @example
+  <!-- page.json: About PPOEESQUE, then short paragraphs with small section headings -->
+{% endcomment %}
+<div class="ppq-page">
+  <div class="ppq-container">
+    <div class="ppq-prose">
+      {%- unless page.content contains '<h1' -%}
+        <h1>{{ page.title | escape }}</h1>
+      {%- endunless -%}
+      {{ page.content }}
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "PPOEESQUE page",
+  "class": "section-wrapper",
+  "enabled_on": { "templates": ["page"] },
+  "presets": [{ "name": "PPOEESQUE page" }]
+}
+{% endschema %}

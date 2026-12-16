@@ -79,6 +79,13 @@ These are new files. Nothing on your existing pages changes.
    - **Membership page:** the page or product where people join
 3. Save. Add the page to your menu under **Online Store → Navigation**.
 
+### Optional: make the finder the whole site
+The `theme/` folder also holds a minimal, finder-first storefront: the homepage is the finder, the header has only *Find the look* and *About* (plus account and cart), text pages get an editorial layout, and the footer is one line. To use it on a copy of your theme:
+1. Add `theme/assets/ppq.css`, and the `ppq-header`, `ppq-footer`, `ppq-page` and `ppq-find-the-look` sections.
+2. Replace `templates/index.json`, `templates/page.json`, `sections/header-group.json` and `sections/footer-group.json` with the ones here, then fill in **App address** and **Secret** on the homepage section.
+3. In `layout/theme.liquid`, add `{{ 'ppq.css' | asset_url | stylesheet_tag }}` after `{%- render 'fonts' -%}`.
+4. Preview the copy, then publish it. Your old theme stays in the theme library.
+
 ### 5. Turn on memberships
 Install a membership or subscription app that **adds a customer tag** when someone joins and removes it when they cancel (Conjured Memberships, BOLD Memberships and others can do this; check before you choose). Set the tag to `member`, or change **Member customer tag** in the section to match.
 

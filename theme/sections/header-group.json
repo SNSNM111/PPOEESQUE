@@ -1,0 +1,18 @@
+{
+  "type": "header",
+  "name": "t:names.header",
+  "sections": {
+    "ppq_header": {
+      "type": "ppq-header",
+      "settings": {
+        "home_label": "Find the look",
+        "about_page": "about-us",
+        "about_label": "About",
+        "actions_font": "body"
+      }
+    }
+  },
+  "order": [
+    "ppq_header"
+  ]
+}

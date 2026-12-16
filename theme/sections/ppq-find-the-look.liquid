@@ -1,7 +1,7 @@
 {%- comment -%}
   PPOEESQUE "Find the look": shoppers upload a photo and get matching pieces from the shop,
   then pre-loved and discounted lookalikes from other shops. The app itself runs on your server
-  (App address). Laid out like the Ritual theme's own page section.
+  (App address). This is the homepage.
 
   This section signs who is viewing the page (customer id, member or not, time) with the
   secret below, so the server knows the visitor without any Shopify app or API key.
@@ -27,34 +27,36 @@
   assign payload = cid | append: '.' | append: mem | append: '.' | append: ts
   assign sig = payload | hmac_sha256: section.settings.secret
 -%}
-<div class="section page-width-normal">
-<div class="ppq-section" style="padding-block: 40px 64px;">
-  {%- if section.settings.heading != blank -%}
-    <h1 class="h1" style="margin: 0 0 8px;">{{ section.settings.heading | escape }}</h1>
-  {%- endif -%}
-  {%- if section.settings.intro != blank -%}
-    <div class="rte" style="max-width: 640px; margin-bottom: 20px;">{{ section.settings.intro }}</div>
-  {%- endif -%}
-
-  {%- if api == blank or section.settings.secret == blank -%}
-    <p>Find the look isn't set up yet. In the theme editor, add the app address and secret to this section.</p>
-  {%- else -%}
-    <div
-      id="ppq-finder"
-      data-api="{{ api | escape }}"
-      data-token="{{ payload }}.{{ sig }}"
-      data-login="{{ routes.account_login_url }}?return_url={{ request.path | url_encode }}"
-      data-register="{{ routes.account_register_url }}"
-      data-membership="{{ section.settings.membership_url }}"
-      data-currency="{{ cart.currency.iso_code }}"
-      data-country="{{ localization.country.iso_code }}"
-    >
-      <noscript>Find the look needs JavaScript turned on.</noscript>
+<div class="ppq-home">
+  <div class="ppq-container">
+    <div class="ppq-home__head">
+      {%- if section.settings.heading != blank -%}
+        <h1 class="ppq-display">{{ section.settings.heading | escape }}</h1>
+      {%- endif -%}
+      {%- if section.settings.intro != blank -%}
+        <div class="ppq-home__intro">{{ section.settings.intro }}</div>
+      {%- endif -%}
     </div>
-    <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=2">
-    <script src="{{ api | escape }}/widget.js?v=2" defer></script>
-  {%- endif -%}
-</div>
+
+    {%- if api == blank or section.settings.secret == blank -%}
+      <p>Find the look isn't set up yet. In the theme editor, add the app address and secret to this section.</p>
+    {%- else -%}
+      <div
+        id="ppq-finder"
+        data-api="{{ api | escape }}"
+        data-token="{{ payload }}.{{ sig }}"
+        data-login="{{ routes.account_login_url }}?return_url={{ request.path | url_encode }}"
+        data-register="{{ routes.account_register_url }}"
+        data-membership="{{ section.settings.membership_url }}"
+        data-currency="{{ cart.currency.iso_code }}"
+        data-country="{{ localization.country.iso_code }}"
+      >
+        <noscript>Find the look needs JavaScript turned on.</noscript>
+      </div>
+      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=3">
+      <script src="{{ api | escape }}/widget.js?v=3" defer></script>
+    {%- endif -%}
+  </div>
 </div>
 
 {% schema %}
@@ -64,7 +66,7 @@
   "class": "section-wrapper",
   "settings": [
     { "type": "text", "id": "heading", "label": "Heading", "default": "Find the look" },
-    { "type": "richtext", "id": "intro", "label": "Intro", "default": "<p>Upload a photo of a look you love. We pick out each piece, show what we have at PPOEESQUE, then find pre-loved and discounted lookalikes across the web.</p>" },
+    { "type": "richtext", "id": "intro", "label": "Intro", "default": "<p>Upload a photo of a look you love. We pick out every piece, show what we have at PPOEESQUE first, then find it pre-loved and on sale across the web.</p>" },
     { "type": "header", "content": "App connection" },
     { "type": "text", "id": "api_url", "label": "App address", "info": "The address of your Find the look server, for example https://ppoeesque.your-name.workers.dev" },
     { "type": "text", "id": "secret", "label": "Secret", "info": "Must match TOKEN_SECRET on the server. Keep it private." },

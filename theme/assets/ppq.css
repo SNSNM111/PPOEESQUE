@@ -643,6 +643,124 @@
   }
 }
 
+/* Photo cards: a real photo fills the card, the title sits in white over a soft shadow at the bottom,
+   and opening a card darkens the photo so its text reads clearly. With "tinted", the card's colour shows
+   through the photo's white or grey backdrop, like a coloured studio wall. */
+.ppq-promises li.has-img {
+  justify-content: flex-end;
+  min-height: 0;
+  aspect-ratio: 4 / 5;
+  background: #1c1b19;
+  color: #fff;
+}
+
+.ppq-promise__img {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 1.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ppq-promises.is-tinted li.has-img {
+  background: var(--c);
+}
+
+.ppq-promises.is-tinted .ppq-promise__img {
+  mix-blend-mode: multiply;
+}
+
+.ppq-promises li.has-img::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background: rgba(12, 10, 8, 0.5);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.ppq-promises li.has-img::after {
+  opacity: 1;
+  mix-blend-mode: normal;
+  background: linear-gradient(to top, rgba(10, 8, 6, 0.7) 0%, rgba(10, 8, 6, 0.5) 18%, rgba(10, 8, 6, 0.28) 36%, rgba(10, 8, 6, 0.1) 52%, rgba(10, 8, 6, 0) 66%);
+}
+
+.ppq-promises li.has-img .ppq-promise {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  color: #fff;
+}
+
+.ppq-promises li.has-img b {
+  padding-right: 0;
+  text-shadow: 0 1px 24px rgba(0, 0, 0, 0.3);
+}
+
+.ppq-promises li.has-img .ppq-promise__more span {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.ppq-promises li.has-img .ppq-promise__plus {
+  border-color: #fff;
+  background: #fff;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.14);
+}
+
+.ppq-promises li.has-img .ppq-promise__plus::before,
+.ppq-promises li.has-img .ppq-promise__plus::after {
+  background: #000;
+}
+
+.ppq-promises li.has-img.is-open::before {
+  opacity: 1;
+}
+
+.ppq-promises li.has-img.is-open .ppq-promise__plus {
+  background: #fff;
+}
+
+@media (hover: hover) {
+  .ppq-promises li.has-img:hover,
+  .ppq-promises li.has-img:nth-child(even):hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .ppq-promises li.has-img:hover::before {
+    opacity: 1;
+  }
+
+  .ppq-promises li.has-img:hover .ppq-promise__img {
+    transform: scale(1.05);
+  }
+
+  .ppq-promises li.has-img:hover .ppq-promise__plus {
+    background: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ppq-promise__img,
+  .ppq-promises li.has-img::before {
+    transition: none;
+  }
+
+  .ppq-promises li.has-img:hover .ppq-promise__img {
+    transform: none;
+  }
+}
+
+@media screen and (max-width: 699px) {
+  .ppq-promises li.has-img {
+    flex-basis: 76%;
+    min-height: 0;
+  }
+}
+
 /* ---------- Homepage: designer of the month ---------- */
 .ppq-feature {
   padding-block: clamp(56px, 7vw, 104px) 0;

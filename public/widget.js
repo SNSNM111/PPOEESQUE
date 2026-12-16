@@ -215,7 +215,12 @@
   /* ---------- rendering ---------- */
   function renderBar() {
     const s = st.session;
-    $('ppqPlan').textContent = !s ? 'Loading…' : !s.loggedIn ? `Free · ${s.limit || 3} searches a month` : usedUp() ? (s.member ? 'Member · no searches left this month' : 'Free plan · no searches left this month') : s.member ? 'Member' : `Free plan · ${s.left} of ${s.limit} photo searches left this month`;
+    const plan = !s ? 'Loading…' : !s.loggedIn ? `Free · ${s.limit || 3} searches a month` : usedUp() ? (s.member ? 'Member · no searches left this month' : 'Free plan · no searches left this month') : s.member ? 'Member' : `Free plan · ${s.left} of ${s.limit} photo searches left this month`;
+    // A small meter for the free plan: one square per search, filled while it's still left.
+    const lim = s && !s.member ? Number(s.limit || 3) : 0;
+    const left = s && s.loggedIn ? Math.max(0, Number(s.left) || 0) : lim;
+    const meter = lim > 0 && lim <= 10 ? `<span class="ppq-meter" aria-hidden="true">${Array.from({ length: lim }, (_, i) => `<i${i < left ? ' class="on"' : ''}></i>`).join('')}</span>` : '';
+    $('ppqPlan').innerHTML = meter + `<span>${esc(plan)}</span>`;
     $('ppqPlan').classList.toggle('ppq-plan--out', usedUp());
     // "Upload a photo" buttons elsewhere on the page say there are no searches left instead.
     document.querySelectorAll('[data-ppq-upload]').forEach(el => {
@@ -261,7 +266,7 @@
     } else if (out) {
       f.innerHTML = outPanel();
     } else {
-      f.innerHTML = '<button type="button" class="ppq-empty" data-act="upload"><b><span class="ppq-desk">Drop or paste a photo of a look</span><span class="ppq-touch">Add a photo of a look</span></b><span>A full outfit, a street-style shot or a single piece</span><span class="ppq-empty__cta">Upload a photo</span></button>';
+      f.innerHTML = '<button type="button" class="ppq-empty" data-act="upload"><span class="ppq-empty__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><b><span class="ppq-desk">Drop or paste a photo of a look</span><span class="ppq-touch">Add a photo of a look</span></b><span>A full outfit, a street-style shot or a single piece</span><span class="ppq-empty__cta">Upload a photo</span></button>';
     }
   }
   function renderItems() {

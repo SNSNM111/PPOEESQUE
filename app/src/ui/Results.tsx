@@ -203,7 +203,7 @@ export function PieceResults({ it, r, searchId, onRetry }: { it: Item; r?: Resul
 
       <View style={s.block}>
         <Label>Can't find it?</Label>
-        <Body style={{ marginTop: 10 }}>We'll source it for you. A real person, not a bot, searches resellers and archives, checks that it's genuine and emails you what we find.</Body>
+        <Body style={{ marginTop: 10 }}>We'll source it for you. We search resellers and archives by hand, not with a bot, check that it's genuine and email you what we find.</Body>
         <Button title="Source it for me" kind="ghost" onPress={source} style={{ marginTop: 16, alignSelf: 'flex-start' }} />
         <Small muted style={{ marginTop: 8 }}>Opens an email to us with the piece described. Your photo isn't sent.</Small>
       </View>

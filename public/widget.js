@@ -389,13 +389,13 @@
     if (SOURCE_FOR === 'off') return '';
     const s = st.session, i = st.active;
     let body;
-    if (st.sourced.includes(i)) body = `<p>Your request is sent. A real person will look for this piece and reply to the email on your account.</p>`;
-    else if (SOURCE_FOR === 'members' && !s.member) body = `<p>Members can ask us to find any piece. A real person, not a bot, searches resellers and archives, checks that it's genuine and emails you what we find.</p>${MEMBERSHIP ? `<a class="ppq-btn" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}`;
+    if (st.sourced.includes(i)) body = `<p>Your request is sent. We'll look for this piece and reply to the email on your account.</p>`;
+    else if (SOURCE_FOR === 'members' && !s.member) body = `<p>Members can ask us to find any piece. We search resellers and archives by hand, not with a bot, check that it's genuine and email you what we find.</p>${MEMBERSHIP ? `<a class="ppq-btn" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}`;
     else if (st.sourcing === i) body = `<p>Tell us anything that helps: your size, your budget, the colour you'd like.</p>
       <label class="ppq-field"><span>Your note (optional)</span><textarea id="ppqSourceNote" rows="3" maxlength="600"></textarea></label>
       <div class="ppq-row"><button type="button" class="ppq-btn" data-act="source-send">Send request</button><button type="button" class="ppq-btn ppq-ghost" data-act="source-close">Cancel</button></div>
       <p class="ppq-hint">We'll reply to the email on your account. Your photo isn't sent, only the description of the piece.</p>`;
-    else body = `<p>We'll source it for you. A real person, not a bot, searches resellers and archives, checks that it's genuine and emails you what we find.</p><button type="button" class="ppq-btn" data-act="source-open">Source it for me</button>`;
+    else body = `<p>We'll source it for you. We search resellers and archives by hand, not with a bot, check that it's genuine and email you what we find.</p><button type="button" class="ppq-btn" data-act="source-open">Source it for me</button>`;
     return `<div class="ppq-source"><h3 class="ppq-sub">Can't find it?</h3>${body}</div>`;
   }
   // "How was this search?": one 1 to 5 rating per photo, with an optional note after.

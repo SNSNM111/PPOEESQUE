@@ -22,10 +22,10 @@ const STEPS = [
   ['Upload the photo', 'Any photo works: a runway image, a screenshot or your own outfit.'],
   ['We read every piece', 'Each piece is picked out, with the likely designer and era when we recognise it.'],
   ['Pre-owned and new, side by side', 'Originals from resale shops and new pieces from designers. Never fast-fashion copies.'],
-  ['Save it, buy it, or ask us', 'Keep your finds, buy from the shop, or ask a real person to source it for you.']
+  ['Save it, buy it, or ask us', 'Keep your finds, buy from the shop, or ask us to source it for you.']
 ];
 
-const FACTS = [['0', 'fast-fashion copies, ever'], ['11', 'resale shops, worldwide'], ['30+', 'currencies, wherever you are'], ['1', 'real person behind it']];
+const FACTS = [['0', 'fast-fashion copies, ever'], ['11', 'resale shops, worldwide'], ['30+', 'currencies, wherever you are'], ['3', 'free photo searches, every month']];
 
 export default function About() {
   const width = useWidth();

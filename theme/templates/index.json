@@ -18,7 +18,8 @@
         "promise_4_caption": "Marché Vernaison, Paris",
         "promise_credits": "<p>Photos from Wikimedia Commons, cropped and tinted: <a href=\"https://commons.wikimedia.org/wiki/File:Flonflon_MET_2005.191_label1.jpg\">Paul Poiret label</a>, The Metropolitan Museum of Art, <a href=\"https://creativecommons.org/publicdomain/zero/1.0/\">CC0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Jacket_(AM_2001.42.6-3).jpg\">jacket labels</a>, Auckland Museum, <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Cov_PreLoved-106.jpg\">pre-loved sale</a> by Cole Procter / Charlotte Doran Davies, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Saint-Ouen-sur-Seine_(93)_March%C3%A9_aux_puces_978.jpg\">Marché Vernaison</a> by GFreihalter, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>.</p>",
         "promise_4_title": "Wherever you are",
-        "promise_4_text": "Resale shops near you and around the world. Only listings that ship to you, with rough prices in your currency."
+        "promise_4_text": "Resale shops near you and around the world. Only listings that ship to you, with rough prices in your currency.",
+        "promise_3_title": "Sourced for you"
       }
     },
     "designer": {
@@ -100,7 +101,7 @@
           "type": "benefit",
           "settings": {
             "title": "Source it for me, first",
-            "text": "Your requests come first. A real person hunts down what you can't find."
+            "text": "Your requests come first. We hunt down what you can't find."
           }
         },
         "b2": {
@@ -171,7 +172,7 @@
           "type": "qa",
           "settings": {
             "question": "Can you find something I can't?",
-            "answer": "<p>Ask us with Source it for me, under any piece. A real person searches resellers and archives, checks that the piece is genuine and emails you what we find.</p>"
+            "answer": "<p>Ask us with Source it for me, under any piece. We search resellers and archives by hand, check that the piece is genuine and email you what we find.</p>"
           }
         },
         "q6": {

@@ -2348,7 +2348,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-news) .ppq-foote
   animation: ppq-box 0.45s calc(0.3s + var(--d)) both;
 }
 
-/* 5. Saved, or sourced by a real person */
+/* 5. Saved, or sourced for you */
 .ppq-scr__hero {
   position: relative;
   flex: 1;

@@ -3,7 +3,8 @@
   The membership page: joining, not shopping. Shows the monthly price from the product's
   subscription plan and one button that goes straight to checkout with that plan, so there is
   no cart, quantity or gallery. Members see that they're a member and where to manage it.
-  Until the product has a subscription plan the button stays off, so nobody pays once by mistake.
+  Until the product has a subscription plan and Open to new members is on, the button stays off
+  (so nobody pays once by mistake, or reaches a checkout that can't take payment).
   @example
   <!-- product.membership.json: Membership. / €7,99 a month, an intro, the join button,
        then short parts with small headings (what you get, how it works, cancel anytime) -->
@@ -40,7 +41,7 @@
         {%- if is_member -%}
           <p class="ppq-join__status">{{ section.settings.member_text | escape }}</p>
           <a class="ppq-join__btn ppq-join__btn--ghost" href="{{ routes.account_url }}">{{ section.settings.manage_label | escape }}</a>
-        {%- elsif plan and variant.available -%}
+        {%- elsif plan and variant.available and section.settings.open -%}
           {%- form 'product', product, class: 'ppq-join__form' -%}
             <input type="hidden" name="id" value="{{ variant.id }}">
             <input type="hidden" name="quantity" value="1">
@@ -74,6 +75,7 @@
     { "type": "text", "id": "heading", "label": "Heading", "default": "Membership." },
     { "type": "text", "id": "per_period", "label": "After the price", "default": "a month" },
     { "type": "textarea", "id": "lead", "label": "Intro" },
+    { "type": "checkbox", "id": "open", "label": "Open to new members", "info": "Turn on once the store can take card payments, so the button goes to checkout.", "default": false },
     { "type": "text", "id": "button_label", "label": "Button", "default": "Become a member" },
     { "type": "text", "id": "soon_label", "label": "Button before the monthly plan exists", "default": "Opening soon" },
     { "type": "textarea", "id": "terms", "label": "Small print under the button" },

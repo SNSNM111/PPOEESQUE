@@ -168,7 +168,7 @@
     if (st.view === 'limit') {
       m.innerHTML = s.member
         ? `<div class="ppq-gate"><h2 class="ppq-h">You've used this month's searches</h2><p>Members get ${esc(s.limit)} photo searches a month, and they reset on the 1st. Your saved finds are still here.</p></div>`
-        : `<div class="ppq-gate"><h2 class="ppq-h">You've used your free searches this month</h2><p>Free accounts get ${esc(s.limit)} photo searches a month, and they reset on the 1st. Members get ${esc(s.memberLimit || 100)} a month, see every match and get early access to new pieces.</p>
+        : `<div class="ppq-gate"><h2 class="ppq-h">You've used your free searches this month</h2><p>Free accounts get ${esc(s.limit)} photo searches a month, and they reset on the 1st. ${MEMBERSHIP ? `Members get ${esc(s.memberLimit || 100)} a month, see every match and get early access to new pieces.` : `Membership opens soon, with ${esc(s.memberLimit || 100)} searches a month, every match and early access to new pieces.`}</p>
         ${MEMBERSHIP ? `<a class="ppq-btn ppq-accent" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member${PRICE ? ` · ${esc(PRICE)} a month` : ''}</a>` : ''}</div>`;
       return;
     }

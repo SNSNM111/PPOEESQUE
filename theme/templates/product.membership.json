@@ -27,6 +27,7 @@
       },
       "block_order": ["get", "how", "cancel"],
       "settings": {
+        "open": false,
         "heading": "Membership.",
         "per_period": "a month",
         "lead": "For people who search often: more photo searches, every match, and a first look at new pieces.",

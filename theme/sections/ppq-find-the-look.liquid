@@ -32,7 +32,7 @@
   endcomment
   assign membership_url = section.settings.membership_url
   assign membership_price = ''
-  if section.settings.membership_handle != blank
+  if section.settings.membership_handle != blank and section.settings.membership_open
     assign membership_product = all_products[section.settings.membership_handle]
     if membership_product.id != blank and membership_product.available
       if membership_url == blank
@@ -111,6 +111,7 @@
     { "type": "header", "content": "Membership" },
     { "type": "text", "id": "member_tag", "label": "Member customer tag", "default": "member", "info": "Customers with this tag are members (more searches, every match). Shopify Flow should add it when someone subscribes." },
     { "type": "url", "id": "membership_url", "label": "Membership page", "info": "Where the Become a member button goes. Leave empty to use the membership product below." },
+    { "type": "checkbox", "id": "membership_open", "label": "Membership open to new members", "info": "Turn on once the store can take card payments. Off: no Become a member button.", "default": false },
     { "type": "text", "id": "membership_handle", "label": "Membership product handle", "default": "ppoeesque-membership", "info": "When a product with this handle is for sale, the Become a member button links to it and shows its price. A product called PPOEESQUE Membership gets this handle." },
     { "type": "header", "content": "Source it for me" },
     {

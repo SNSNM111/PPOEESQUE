@@ -36,7 +36,7 @@
     assign membership_product = all_products[section.settings.membership_handle]
     if membership_product.id != blank and membership_product.available
       if membership_url == blank
-        assign membership_url = membership_product.url
+        assign membership_url = membership_product.url | append: '?view=membership'
       endif
       assign membership_price = membership_product.price | money
     endif

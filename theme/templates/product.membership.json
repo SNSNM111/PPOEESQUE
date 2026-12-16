@@ -1,0 +1,43 @@
+{
+  "sections": {
+    "main": {
+      "type": "ppq-membership",
+      "blocks": {
+        "get": {
+          "type": "part",
+          "settings": {
+            "heading": "What you get",
+            "text": "<p><strong>100 photo searches a month.</strong> Free accounts get 3.</p><p><strong>Every match.</strong> Free accounts see only the first few.</p><p><strong>Early access.</strong> New pieces in our own selection, before anyone else.</p>"
+          }
+        },
+        "how": {
+          "type": "part",
+          "settings": {
+            "heading": "How it works",
+            "text": "<p>Join at checkout. Then sign in to PPOEESQUE with the same email, and your searches are unlocked within a minute or two.</p>"
+          }
+        },
+        "cancel": {
+          "type": "part",
+          "settings": {
+            "heading": "Cancel anytime",
+            "text": "<p>No commitment. Cancel in your account under Subscriptions, and you won't be charged again.</p>"
+          }
+        }
+      },
+      "block_order": ["get", "how", "cancel"],
+      "settings": {
+        "heading": "Membership.",
+        "per_period": "a month",
+        "lead": "For people who search often: more photo searches, every match, and a first look at new pieces.",
+        "button_label": "Become a member",
+        "soon_label": "Opening soon",
+        "terms": "Renews every month until you cancel. Use the same email you sign in with.",
+        "member_tag": "member",
+        "member_text": "You're a member.",
+        "manage_label": "Manage membership"
+      }
+    }
+  },
+  "order": ["main"]
+}

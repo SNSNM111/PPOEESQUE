@@ -97,9 +97,10 @@ Under each piece's results, shoppers can ask you to find it: "Can't find it? We'
 
 ### 5. Turn on memberships
 Members are customers with the tag `member` (change **Member customer tag** in the section to use another). Shopify's own free apps can sell the membership and keep the tag up to date:
-1. Create a product called **PPOEESQUE Membership** (handle `ppoeesque-membership`), not a physical product. The **Become a member** button links to it and shows its price as soon as it's for sale.
+1. Create a product called **PPOEESQUE Membership** (handle `ppoeesque-membership`), not a physical product and without inventory tracking. The **Become a member** button links to its membership page and shows its price as soon as it's for sale.
 2. In **Shopify Subscriptions**, make a monthly plan for it, subscription only.
-3. In **Shopify Flow**, add two workflows: *Subscription contract created* → **Add customer tags** `member`; *Subscription contract updated*, status is not Active → **Remove customer tags** `member`.
+3. Give the product the theme template **membership** (`theme/templates/product.membership.json`). That page is about joining, not shopping: the monthly price, one button that goes straight to checkout with the monthly plan (no cart), and what members get. Until the product has a plan, the button reads *Opening soon*. Members see *You're a member* and a link to their account. The finder links to `?view=membership`, so it works before the template is assigned too.
+4. In **Shopify Flow**, add two workflows: *Subscription contract created* → **Add customer tags** `member`; *Subscription contract updated* → if status is Active, **Add customer tags** `member`, otherwise **Remove customer tags** `member`.
 
 Members get `MEMBER_SEARCHES_PER_MONTH` searches (100 by default). Raise `CLAUDE_MONTHLY_BUDGET_USD` as members join (about $2 a member), and keep enough prepaid Anthropic credit.
 

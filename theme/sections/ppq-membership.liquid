@@ -1,0 +1,95 @@
+{% comment %}
+  Section contract.
+  The membership page: joining, not shopping. Shows the monthly price from the product's
+  subscription plan and one button that goes straight to checkout with that plan, so there is
+  no cart, quantity or gallery. Members see that they're a member and where to manage it.
+  Until the product has a subscription plan the button stays off, so nobody pays once by mistake.
+  @example
+  <!-- product.membership.json: Membership. / €7,99 a month, an intro, the join button,
+       then short parts with small headings (what you get, how it works, cancel anytime) -->
+{% endcomment %}
+{%- liquid
+  assign variant = product.selected_or_first_available_variant
+  assign plan = nil
+  assign price = variant.price
+  for allocation in variant.selling_plan_allocations
+    assign plan = allocation.selling_plan
+    assign price = allocation.price
+    break
+  endfor
+  assign price_text = price | money | append: ' ' | append: section.settings.per_period
+  assign is_member = false
+  if customer and section.settings.member_tag != blank
+    if customer.tags contains section.settings.member_tag
+      assign is_member = true
+    endif
+  endif
+-%}
+<div class="ppq-page ppq-member">
+  <div class="ppq-container">
+    <div class="ppq-prose">
+      <h1>
+        {{- section.settings.heading | escape -}}
+        <span class="ppq-display__mute">{{ price_text | escape }}</span>
+      </h1>
+      {%- if section.settings.lead != blank -%}
+        <p>{{ section.settings.lead | escape }}</p>
+      {%- endif -%}
+
+      <div class="ppq-join">
+        {%- if is_member -%}
+          <p class="ppq-join__status">{{ section.settings.member_text | escape }}</p>
+          <a class="ppq-join__btn ppq-join__btn--ghost" href="{{ routes.account_url }}">{{ section.settings.manage_label | escape }}</a>
+        {%- elsif plan and variant.available -%}
+          {%- form 'product', product, class: 'ppq-join__form' -%}
+            <input type="hidden" name="id" value="{{ variant.id }}">
+            <input type="hidden" name="quantity" value="1">
+            <input type="hidden" name="selling_plan" value="{{ plan.id }}">
+            <input type="hidden" name="return_to" value="/checkout">
+            <button type="submit" class="ppq-join__btn">{{ section.settings.button_label | escape }}</button>
+          {%- endform -%}
+        {%- else -%}
+          <button type="button" class="ppq-join__btn" disabled>{{ section.settings.soon_label | escape }}</button>
+        {%- endif -%}
+        {%- if section.settings.terms != blank and is_member == false -%}
+          <p class="ppq-join__terms">{{ section.settings.terms | escape }}</p>
+        {%- endif -%}
+      </div>
+
+      {%- for block in section.blocks -%}
+        {%- if block.settings.heading != blank -%}
+          <h2 {{ block.shopify_attributes }}>{{ block.settings.heading | escape }}</h2>
+        {%- endif -%}
+        {{ block.settings.text }}
+      {%- endfor -%}
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Membership",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Membership." },
+    { "type": "text", "id": "per_period", "label": "After the price", "default": "a month" },
+    { "type": "textarea", "id": "lead", "label": "Intro" },
+    { "type": "text", "id": "button_label", "label": "Button", "default": "Become a member" },
+    { "type": "text", "id": "soon_label", "label": "Button before the monthly plan exists", "default": "Opening soon" },
+    { "type": "textarea", "id": "terms", "label": "Small print under the button" },
+    { "type": "text", "id": "member_tag", "label": "Customer tag for members", "default": "member" },
+    { "type": "text", "id": "member_text", "label": "Text for members", "default": "You're a member." },
+    { "type": "text", "id": "manage_label", "label": "Manage button for members", "default": "Manage membership" }
+  ],
+  "blocks": [
+    {
+      "type": "part",
+      "name": "Part",
+      "settings": [
+        { "type": "text", "id": "heading", "label": "Small heading" },
+        { "type": "richtext", "id": "text", "label": "Text" }
+      ]
+    }
+  ]
+}
+{% endschema %}

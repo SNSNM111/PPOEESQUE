@@ -360,3 +360,81 @@
 .add-to-cart-button {
   letter-spacing: 0.12em;
 }
+
+/* ---------- Membership: joining, not shopping ---------- */
+.ppq-join {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  margin-top: 2em;
+}
+
+.ppq-join__form {
+  display: contents;
+}
+
+.ppq-join__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  min-width: min(100%, 320px);
+  padding: 0 36px;
+  border: 1px solid var(--ppq-ink);
+  border-radius: 0;
+  background: var(--ppq-ink);
+  color: #fff;
+  font-family: var(--font-body--family);
+  font-size: var(--ppq-label);
+  font-weight: 500;
+  letter-spacing: var(--ppq-track);
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.ppq-prose .ppq-join__btn {
+  text-decoration: none;
+}
+
+.ppq-join__btn:hover,
+.ppq-join__btn--ghost {
+  background: #fff;
+  color: var(--ppq-ink);
+}
+
+.ppq-join__btn--ghost:hover {
+  background: var(--ppq-ink);
+  color: #fff;
+}
+
+.ppq-join__btn:disabled {
+  cursor: default;
+  background: var(--ppq-line);
+  border-color: var(--ppq-line);
+  color: var(--ppq-mut);
+}
+
+.ppq-join__status {
+  margin: 0;
+  font-size: clamp(18px, 1.6vw, 22px);
+}
+
+.ppq-join__terms {
+  margin: 0;
+  color: var(--ppq-mut);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ppq-member .ppq-prose strong {
+  font-weight: 500;
+}
+
+@media screen and (max-width: 749px) {
+  .ppq-join,
+  .ppq-join__btn {
+    width: 100%;
+  }
+}

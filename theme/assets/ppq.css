@@ -3184,3 +3184,8 @@ body:has(.ppq-page > .ppq-endcta:last-child) .ppq-footer {
     gap: clamp(40px, 5vw, 88px);
   }
 }
+
+/* The customer journey on the homepage, between the finder and the promises (same look as About). */
+.ppq-home > .ppq-journey {
+  margin-top: clamp(48px, 7vw, 104px);
+}

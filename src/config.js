@@ -38,12 +38,15 @@ export function loadConfig(env = process.env) {
     independentDesigners: list(env.INDEPENDENT_DESIGNERS),
     // More brands to leave out, on top of the built-in fast-fashion list: names or web addresses.
     blockedBrands: list(env.BLOCKED_BRANDS),
+    // last (default): fast-fashion brands are shown after everything else, tagged High street. hide: left out.
+    fastFashion: env.FAST_FASHION === 'hide' ? 'hide' : 'last',
     // Used when the shop page doesn't say where the shopper is.
     buyerCountry: (env.BUYER_COUNTRY || 'NL').toUpperCase(),
     shopCatalog: {
       enabled: env.SHOPIFY_CATALOG !== 'off',
       clientId: env.SHOPIFY_CATALOG_CLIENT_ID || '',
       clientSecret: env.SHOPIFY_CATALOG_CLIENT_SECRET || '',
+      catalogId: (env.SHOPIFY_CATALOG_ID || '').trim(),
       conditions: list(env.SHOPIFY_CATALOG_CONDITIONS || 'secondhand,new').filter(c => c === 'secondhand' || c === 'new')
     },
     lens: {

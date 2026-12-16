@@ -90,7 +90,7 @@ test('bad images are refused before reaching Claude', async () => {
   assert.equal(s.left, 3, 'refused requests do not use a search');
 });
 
-test('search: shop matches first, then pre-owned and new as separate sections; never fast fashion', async () => {
+test('search: shop matches first, then pre-owned and new as separate sections; fast fashion last', async () => {
   const item = { category: 'blazer', color: 'black', hex: '#1d1d1f', pattern: 'solid', styles: ['evening'], gender: 'women' };
   const free = await (await post('/api/search', { item, label: 'Black feather <b>blazer</b>', country: 'de', image: JPEG }, makeToken(901, false, SECRET))).json();
   assert.equal(free.own[0].vendor, 'Plein Sud');
@@ -101,7 +101,9 @@ test('search: shop matches first, then pre-owned and new as separate sections; n
   assert.equal(free.more, 34);
   assert.equal(free.dealsError, false, 'one broken source does not hide the others');
   assert.equal(free.deals.find(d => d.group !== 'original').source, 'Sample independent label', 'new starts with independent designers');
-  assert.equal(free.blocked, 1, 'the fast-fashion listing is counted');
+  assert.equal(free.blocked, 0, 'nothing is left out by default');
+  assert.equal(free.highStreet, free.deals.filter(d => d.highStreet).length, 'only fast fashion that is shown is counted');
+  assert.equal(free.fastFashion, 'last');
   assert.equal(globalThis.__lensCalls.length, 0, 'Google Lens is for members only');
   assert.ok(free.links.some(l => l.name === 'Vinted' && l.url.startsWith('https://www.vinted.de/catalog?search_text=Black%20feather%20b%20blazer%20b')), 'links use the shopper country and a cleaned name');
   const member = await (await post('/api/search', { item, label: 'Black blazer', designer: 'Plein Sud', image: JPEG }, makeToken(902, true, SECRET))).json();
@@ -111,7 +113,9 @@ test('search: shop matches first, then pre-owned and new as separate sections; n
   const order = ['original', 'independent', 'new', 'more'];
   assert.ok(member.deals.every((d, i, a) => i === 0 || order.indexOf(a[i - 1].group) <= order.indexOf(d.group)), 'groups in order');
   assert.ok(member.deals.some(d => d.id.startsWith('shop:')) && member.deals.some(d => d.id.startsWith('ebay:')), 'sources mixed');
-  assert.ok(!member.deals.some(d => /zara/i.test(d.title)), 'no fast fashion');
+  // Fast fashion comes after everything else in its section, so a full section leaves it out.
+  assert.ok(member.deals.every((d, i, a) => !d.highStreet || a.slice(i + 1).every(x => x.group !== d.group || x.highStreet)), 'fast fashion last in its section');
+  assert.equal(member.highStreet, member.deals.filter(d => d.highStreet).length);
   const fresh = member.deals.filter(d => d.group === 'new');
   assert.ok(fresh.every((d, i) => i === 0 || !(d.off > 0) || fresh[i - 1].off > 0), 'new pieces on sale come before full price');
   assert.ok(!member.deals.some(d => 'domain' in d));

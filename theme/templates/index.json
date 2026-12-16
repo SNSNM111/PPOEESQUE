@@ -4,7 +4,7 @@
       "type": "ppq-find-the-look",
       "settings": {
         "heading": "Find the look.",
-        "intro": "<p>Upload a photo of a look you love. We find the original, new or pre-loved, and the independent designer who does it better. Never fast fashion.</p>",
+        "intro": "<p>Upload a photo of a look you love. We find the original, new or pre-loved, and the independent designer who does it better. Designers always come first.</p>",
         "api_url": "https://ppoeesque.nullarchive111.workers.dev",
         "secret": "",
         "member_tag": "member",
@@ -17,6 +17,8 @@
         "promise_3_caption": "Pre-loved sale",
         "promise_4_caption": "Marché Vernaison, Paris",
         "promise_credits": "<p>Photos from Wikimedia Commons, cropped and tinted: <a href=\"https://commons.wikimedia.org/wiki/File:Flonflon_MET_2005.191_label1.jpg\">Paul Poiret label</a>, The Metropolitan Museum of Art, <a href=\"https://creativecommons.org/publicdomain/zero/1.0/\">CC0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Jacket_(AM_2001.42.6-3).jpg\">jacket labels</a>, Auckland Museum, <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Cov_PreLoved-106.jpg\">pre-loved sale</a> by Cole Procter / Charlotte Doran Davies, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Saint-Ouen-sur-Seine_(93)_March%C3%A9_aux_puces_978.jpg\">Marché Vernaison</a> by GFreihalter, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>.</p>",
+        "promise_1_title": "Designers first",
+        "promise_1_text": "Originals and independent designers always come first. High-street brands only show up after them, marked High street, and you can hide them with one tap.",
         "promise_4_title": "Wherever you are",
         "promise_4_text": "Resale shops near you and around the world. Only listings that ship to you, with rough prices in your currency.",
         "promise_3_title": "Sourced for you",
@@ -31,7 +33,7 @@
         "journey_step_3_title": "We read every piece",
         "journey_step_3_text": "Each piece is picked out, with the likely designer and era when we recognise it.",
         "journey_step_4_title": "Pre-owned and new, side by side",
-        "journey_step_4_text": "Originals from resale shops and new pieces from designers. Never fast-fashion copies.",
+        "journey_step_4_text": "Originals from resale shops and new pieces from designers come first. High-street brands come last.",
         "journey_step_5_title": "Save it, buy it, or ask us",
         "journey_step_5_text": "Keep your finds, buy from the shop, or ask us to source it for you."
       }
@@ -82,7 +84,7 @@
           "settings": {
             "label": "Layered tulle skirt",
             "likely": "",
-            "text": "Pre-owned and new, each in its own section, from shops around the world that ship to you. Never a fast-fashion copy.",
+            "text": "Pre-owned and new, each in its own section, from shops around the world that ship to you. Designers always come first.",
             "tags": "New, Pre-loved",
             "x": 2,
             "y": 84,
@@ -178,8 +180,8 @@
         "q4": {
           "type": "qa",
           "settings": {
-            "question": "Why no fast fashion?",
-            "answer": "<p>Because it copies designers and is made to be thrown away. We leave out fast-fashion brands completely, new or second-hand, and tell you how many listings we left out.</p>"
+            "question": "Do you show fast fashion?",
+            "answer": "<p>Yes, but always last. Originals, pre-loved pieces and designers come first. High-street brands only show up after them, marked High street, and you can hide them with one tap.</p>"
           }
         },
         "q5": {

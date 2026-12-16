@@ -35,6 +35,10 @@ export type Deal = {
   group?: 'original' | 'independent' | 'new' | 'more';
   preloved?: boolean;
   approx?: number;
+  /** A fast-fashion brand: shown after everything else in its section. */
+  highStreet?: boolean;
+  /** A paid placement from Shopify's catalog. */
+  sponsored?: boolean;
 };
 
 export type Own = { title: string; vendor?: string; url: string; image?: string | null; price?: number | null; currency?: string };
@@ -44,6 +48,8 @@ export type Results = {
   deals: Deal[];
   more: number;
   blocked: number;
+  highStreet?: number;
+  fastFashion?: 'last' | 'hide';
   dealsError?: boolean;
   links: { name: string; url: string }[];
   shipsTo?: string;

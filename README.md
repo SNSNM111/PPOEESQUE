@@ -1,6 +1,6 @@
 # PPOEESQUE: Find the look
 
-*Find the look. Not the copy.* Shoppers upload a photo of an outfit. The app picks out each piece and, when it recognises it, tells the piece's story: likely designer, collection and era, why it matters, what to check before buying, and a rough pre-loved price next to the price range of the listings found. It shows matching pieces from the PPOEESQUE shop first. Then come independent designers, pre-loved and archive pieces, and new pieces from the designer (on sale first) from other shops, using only free sources. Fast fashion is never shown. If nothing fits, the shopper can ask PPOEESQUE to source the piece.
+*Find the look. Not the copy.* Shoppers upload a photo of an outfit. The app picks out each piece and, when it recognises it, tells the piece's story: likely designer, collection and era, why it matters, what to check before buying, and a rough pre-loved price next to the price range of the listings found. It shows matching pieces from the PPOEESQUE shop first. Then come independent designers, pre-loved and archive pieces, and new pieces from the designer (on sale first) from other shops, using only free sources. Designers always come first; fast fashion comes last, marked High street (or is left out with `FAST_FASHION=hide`). If nothing fits, the shopper can ask PPOEESQUE to source the piece.
 
 - **Free account:** 3 photo searches a month; per piece, the top 6 pre-owned and top 6 new lookalikes.
 - **Member:** up to 100 searches a month (a fair-use cap), up to 36 pre-owned and 36 new lookalikes per piece, Google Lens results, saved deals.
@@ -31,7 +31,7 @@ Shopper's browser ──photo──▶ your server ──▶ Claude (what's in t
 
 Results from the sources take turns in the list and repeats are removed. Then PPOEESQUE's point of view is applied (`src/curate.js`):
 
-1. **Fast fashion is left out**, new or second-hand: a built-in list of brands (Shein, Temu, Zara, H&M, Primark, Boohoo and others), matched in the title, the seller's name and the web address. Add more with `BLOCKED_BRANDS`. The finder says how many listings it left out.
+1. **Designers first, fast fashion last**: within each section, pieces by the designer recognised in the photo come first, then known designer labels, then everything else, and fast-fashion brands last, marked High street, with a Hide high street switch. Fast fashion is found with a built-in list of brands (Shein, Temu, Zara, H&M, Primark, Boohoo and others), matched in the title, the seller's name and the web address; add more with `BLOCKED_BRANDS`. Set `FAST_FASHION=hide` to leave it out completely, as before.
 2. **Pre-owned and new are separate sections**, each with its own places (`FREE_DEALS_PER_ITEM` / `MEMBER_DEALS_PER_ITEM` per section), so one never crowds out the other. A switch above the listings shows *All*, *Pre-owned* or *New*, with how many of each.
    - **Pre-owned:** anything a source marks as second-hand, or from a resale shop.
    - **New:** independent designers first (brands or shops listed in `INDEPENDENT_DESIGNERS`, names or web addresses, comma-separated; add each designer you work with), then new pieces on sale, then full price.
@@ -47,7 +47,8 @@ Not used, and why: Google Lens has no free official API (SerpApi's free plan is 
 | Anthropic API key | console.anthropic.com → API keys (add billing first) | about $0.02–0.05 per photo, capped at $100 a month (`CLAUDE_MONTHLY_BUDGET_USD`) |
 | Shopify Catalog key (optional, recommended) | dev.shopify.com/dashboard → Catalogs → Get an API key | free |
 | eBay developer keys (optional) | developer.ebay.com → Application keys | free, 5,000 calls a day by default |
-| eBay Partner Network campaign id (optional) | partnernetwork.ebay.com | free; earns commission on clicks |
+| eBay Partner Network campaign id (optional) | partnernetwork.ebay.com | free; earns commission on eBay purchases |
+| Shopify saved catalog id (optional) | Shopify promoted placements (invite-only, join the waitlist), then dev.shopify.com/dashboard → Catalogs → a saved catalog with Earn commission on | free; earns commission (0.3% and up) on purchases from Shopify stores |
 | SerpApi key (optional) | serpapi.com → sign up for the free plan | free, 250 searches a month |
 | A host for the server | Cloudflare Workers, free plan | free: 100,000 requests a day |
 | A GitHub account | github.com | free |
@@ -66,7 +67,7 @@ Create a free account on github.com and a new **private** repository, then uploa
 3. Open the new Worker's **Settings → Variables and Secrets** and add these as **secrets**:
    - `TOKEN_SECRET`: a long random password you make up (32 or more letters and numbers). You'll paste the same one into the theme in step 4.
    - `ANTHROPIC_API_KEY`: your Anthropic key.
-   - Optional, leave out any you don't have: `SHOPIFY_CATALOG_CLIENT_ID` and `SHOPIFY_CATALOG_CLIENT_SECRET`, `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET`, `EBAY_CAMPAIGN_ID`, `SERPAPI_KEY`.
+   - Optional, leave out any you don't have: `SHOPIFY_CATALOG_CLIENT_ID` and `SHOPIFY_CATALOG_CLIENT_SECRET`, `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET`, `EBAY_CAMPAIGN_ID`, `SHOPIFY_CATALOG_ID`, `SERPAPI_KEY`.
 4. Open `https://ppoeesque.<your-subdomain>.workers.dev/health`. You should see `"ok":true` and `"missingSettings":[]`.
 
 The free plan includes 100,000 requests a day and the built-in storage the app uses for search counts and saved deals. Each request may use 10 ms of processor time (waiting for Claude or other shops doesn't count). If the Worker's logs ever show "Exceeded CPU", the Workers Paid plan ($5 a month) lifts that limit.
@@ -210,7 +211,7 @@ All settings are listed in `.env.example`.
 - `src/shopcat.js`: Shopify Catalog photo search
 - `src/ebay.js`: eBay token and image search
 - `src/lens.js`: Google Lens through SerpApi, capped at the free plan
-- `src/curate.js`: leaves out fast fashion and puts outside results in PPOEESQUE's order
+- `src/curate.js`: puts outside results in PPOEESQUE's order: designers first, fast fashion last
 - `src/links.js`: search links to resale shops
 - `src/fx.js`: rough exchange rates for sorting
 - `src/catalog.js`: reads and tags shop products

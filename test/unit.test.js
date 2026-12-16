@@ -169,6 +169,29 @@ test('Shopify Catalog: photo search request, pre-loved first, own shop left out'
   const anon = createShopCatalog({ fetchImpl });
   await anon.searchByImage('/9j/abc', { conditions: ['new'] });
   assert.equal(calls.at(-1).auth, undefined, 'works without a key');
+  assert.equal(calls.at(-1).catalog.catalog_id, undefined, 'no saved catalog: no commission');
+  assert.equal(anon.affiliate, false);
+});
+
+test('Shopify Catalog: commission links stay exactly as returned, promoted ones are marked', async () => {
+  const { createShopCatalog } = await import('../src/shopcat.js');
+  const sent = [];
+  const attr = 'shcgid=cat123&shclid=clk_1';
+  const v = (id, extra) => ({ id: `gid://shopify/ProductVariant/${id}?${attr}`, price: { amount: 10000, currency: 'EUR' }, condition: ['new'],
+    url: `https://shop.example/products/${id}?variant=${id}&_gsid=clk_1&utm_source=shopify&utm_medium=catalog&${attr}`, seller: { name: 'Shop', domain: 'shop.example' }, ...extra });
+  const fetchImpl = async (url, opts) => {
+    sent.push(JSON.parse(opts.body).params.arguments.catalog);
+    const products = [{ id: 'gid://shopify/p/1', title: 'Coat', variants: [v(1, { placement: { type: 'affiliate', commission: { percentage: { value: 1.5 } } } })] }, { id: 'gid://shopify/p/2', title: 'Skirt', variants: [v(2)] }];
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { structuredContent: { products } } }));
+  };
+  const cat = createShopCatalog({ catalogId: 'cat123', fetchImpl });
+  assert.equal(cat.affiliate, true);
+  const out = await cat.searchByImage('/9j/abc', { conditions: ['new'] });
+  assert.equal(sent[0].catalog_id, 'cat123');
+  assert.deepEqual(out.map(d => d.id), ['shop:ProductVariant/1', 'shop:ProductVariant/2'], 'ids without the per-search attribution');
+  assert.ok(out.every(d => d.url.endsWith(attr)), 'urls keep the attribution');
+  assert.equal(out[0].sponsored, true);
+  assert.equal(out[1].sponsored, undefined);
 });
 
 test('Google Lens: stays inside the free monthly limit, keeps priced shop results', async () => {
@@ -256,9 +279,9 @@ test('Claude budget: used-up Anthropic credit pauses photo search', async () => 
   await assert.rejects(vision.detect('/9j/AAAA', 800, 1000), e => e.code === 'paused');
 });
 
-test('curate: fast fashion left out, independent first, then pre-loved, then new (on sale first)', async () => {
+test('curate (hide): fast fashion left out, independent first, then pre-loved, then new (on sale first)', async () => {
   const { createCurator } = await import('../src/curate.js');
-  const { curate, isFastFashion } = createCurator({ independent: ['Atelier Nord', 'studio-ana.com'], blocked: ['copyshop.example'] });
+  const { curate, isFastFashion } = createCurator({ independent: ['Atelier Nord', 'studio-ana.com'], blocked: ['copyshop.example'], fastFashion: 'hide' });
   const d = (id, o) => ({ id, source: 'Shop', title: 'Black blazer', price: 100, currency: 'EUR', was: null, off: 0, condition: '', preloved: null, url: `https://shop.example/${id}`, ...o });
   const out = curate([
     d('new-full', { preloved: false }),
@@ -287,6 +310,30 @@ test('curate: fast fashion left out, independent first, then pre-loved, then new
   assert.equal(isFastFashion(d('b', { title: 'Mango yellow silk dress', source: 'The Vintage House' })), false);
   assert.equal(isFastFashion(d('c', { title: 'Zarafa print scarf' })), false);
   assert.equal(isFastFashion(d('d', { source: 'New Look' })), true);
+});
+
+test('curate (default): designers first, fast fashion last in its section and tagged High street', async () => {
+  const { createCurator } = await import('../src/curate.js');
+  const { curate, isDesigner } = createCurator({ independent: ['Atelier Nord'] });
+  const d = (id, o) => ({ id, source: 'Shop', title: 'Black blazer', price: 100, currency: 'EUR', was: null, off: 0, condition: '', preloved: true, url: `https://shop.example/${id}`, ...o });
+  const out = curate([
+    d('zara', { title: 'ZARA Woman black blazer' }),
+    d('plain'),
+    d('cdg', { title: 'Comme des Garçons black blazer' }),
+    d('likely', { title: 'Plein Sud feather jacket' }),
+    d('new-ff-sale', { source: 'SHEIN', preloved: false, off: 50, was: 40, price: 20 }),
+    d('new-plain', { preloved: false }),
+    d('new-prada', { title: 'Prada blazer', preloved: false }),
+    d('new-sale', { preloved: false, off: 20, was: 125 }),
+    d('indie', { source: 'Atelier Nord', preloved: false })
+  ], { designer: 'Plein Sud' });
+  assert.deepEqual(out.deals.map(x => x.id), ['indie', 'likely', 'cdg', 'plain', 'zara', 'new-prada', 'new-sale', 'new-plain', 'new-ff-sale']);
+  assert.deepEqual(out.deals.filter(x => x.highStreet).map(x => x.id), ['zara', 'new-ff-sale']);
+  assert.equal(out.blocked, 0);
+  assert.equal(out.highStreet, 2);
+  assert.ok(!out.deals.some(x => '_tier' in x || 'domain' in x));
+  assert.equal(isDesigner(d('a', { title: 'Vintage Comme des Garcons Homme Plus jacket' })), true);
+  assert.equal(isDesigner(d('b', { title: 'Black wool blazer' })), false);
 });
 
 test('normalizeItems keeps a likely designer and era, cleaned', () => {

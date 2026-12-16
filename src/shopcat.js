@@ -4,6 +4,10 @@
 // (Catalogs > Get an API key) gives 5 searches a second and is what Shopify asks for in production.
 // Usage rules: results are for showing products to shoppers; product URLs are used exactly as
 // returned (they carry Shopify's attribution); prices are not kept longer than 10 minutes.
+// Commission: with SHOPIFY_CATALOG_ID set to a saved catalog that has "Earn commission" on
+// (Shopify's promoted placements, invite-only for now), purchases through these links earn a
+// commission. Promoted listings come back with a `placement` object and are labelled Sponsored.
+// Docs: https://shopify.dev/docs/agents/catalog/promoted-placement
 
 const ENDPOINT = 'https://catalog.shopify.com/api/ucp/mcp';
 const TOKEN_URL = 'https://api.shopify.com/auth/access_token';
@@ -12,7 +16,7 @@ const PROFILE = 'https://shopify.dev/ucp/agent-profiles/examples/2026-08-25/vali
 const https = u => (typeof u === 'string' && u.startsWith('https://') ? u : null);
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
-export function createShopCatalog({ clientId = '', clientSecret = '', excludeDomains = [], limit = 24, fetchImpl = fetch, now = () => Date.now() } = {}) {
+export function createShopCatalog({ clientId = '', clientSecret = '', catalogId = '', excludeDomains = [], limit = 24, fetchImpl = fetch, now = () => Date.now() } = {}) {
   let token = null, tokenExp = 0;
   const excluded = new Set(excludeDomains.map(d => d.replace(/^www\./, '').toLowerCase()));
 
@@ -53,6 +57,7 @@ export function createShopCatalog({ clientId = '', clientSecret = '', excludeDom
   /** Finds products that look like the photo. condition: 'secondhand', 'new' or both. */
   async function searchByImage(image, { query = '', country = 'NL', currency = 'EUR', maxPrice = 0, conditions = ['secondhand', 'new'] } = {}) {
     const base = {
+      ...(catalogId ? { catalog_id: catalogId } : {}),
       ...(query ? { query } : {}),
       like: [{ image: { content_type: 'image/jpeg', data: image } }],
       view: 'compact',
@@ -70,7 +75,7 @@ export function createShopCatalog({ clientId = '', clientSecret = '', excludeDom
   }
 
   // Results are filtered to listings that ship to the shopper's country.
-  return { searchByImage, keyed: !!(clientId && clientSecret), shipsTo: true };
+  return { searchByImage, keyed: !!(clientId && clientSecret), shipsTo: true, affiliate: !!catalogId };
 }
 
 export function mapProduct(p, condition) {
@@ -83,7 +88,8 @@ export function mapProduct(p, condition) {
   const cond = Array.isArray(v.condition) ? v.condition[0] : condition;
   const pic = https(v.media?.[0]?.url) || https(p.media?.[0]?.url);
   return {
-    id: `shop:${String(v.id || p.id).replace(/^gid:\/\/[^/]+\//, '').slice(0, 100)}`,
+    // Attributed ids carry ?shcgid=…&shclid=… for each search; the plain id identifies the piece.
+    id: `shop:${String(v.id || p.id).replace(/^gid:\/\/[^/]+\//, '').replace(/\?.*$/, '').slice(0, 100)}`,
     source: String(v.seller?.name || 'Shopify store').slice(0, 60),
     domain: (v.seller?.domain || host(v.seller?.url || v.url) || '').replace(/^www\./, '').toLowerCase(),
     title: String(p.title || v.title || '').slice(0, 160),
@@ -94,6 +100,8 @@ export function mapProduct(p, condition) {
     condition: cond === 'secondhand' ? 'Pre-owned' : cond === 'new' ? 'New' : '',
     preloved: cond === 'secondhand',
     image: pic ? pic + (pic.includes('?') ? '&' : '?') + 'width=600' : null,
-    url: v.url
+    // Used exactly as returned, so the purchase stays attributed.
+    url: v.url,
+    ...(v.placement ? { sponsored: true } : {})
   };
 }

@@ -21,11 +21,11 @@ const STEPS = [
   ['You see a look', 'On Instagram, on the runway, on the street. Screenshot it.'],
   ['Upload the photo', 'Any photo works: a runway image, a screenshot or your own outfit.'],
   ['We read every piece', 'Each piece is picked out, with the likely designer and era when we recognise it.'],
-  ['Pre-owned and new, side by side', 'Originals from resale shops and new pieces from designers. Never fast-fashion copies.'],
+  ['Pre-owned and new, side by side', 'Originals from resale shops and new pieces from designers come first. High-street brands come last.'],
   ['Save it, buy it, or ask us', 'Keep your finds, buy from the shop, or ask us to source it for you.']
 ];
 
-const FACTS = [['0', 'fast-fashion copies, ever'], ['11', 'resale shops, worldwide'], ['30+', 'currencies, wherever you are'], ['3', 'free photo searches, every month']];
+const FACTS = [['1st', 'place for designers, in every search'], ['11', 'resale shops, worldwide'], ['30+', 'currencies, wherever you are'], ['3', 'free photo searches, every month']];
 
 export default function About() {
   const width = useWidth();
@@ -69,11 +69,11 @@ export default function About() {
 
       <View style={[s.section, s.wrap]}>
         <Label muted>What we believe</Label>
-        {['Find the look.', 'Not the copy.', 'Never fast fashion.', 'Always the original.'].map((l, i) => (
+        {['Find the look.', 'Not the copy.', 'Designers first.', 'Always the original.'].map((l, i) => (
           <Title key={l} size={Math.min(46, width * 0.105)} style={{ marginTop: i ? 0 : 16, paddingLeft: i % 2 ? 28 : 0 }}>{l}</Title>
         ))}
         <Body style={{ marginTop: 22 }}>Most of what fashion copies is made fast and thrown away fast. We'd rather help you find the real thing: the archive piece, the second-hand original, or something new from a designer who works with care.</Body>
-        <Body style={{ marginTop: 12 }}>That's why we never show fast fashion. Not new, not second-hand.</Body>
+        <Body style={{ marginTop: 12 }}>That's why designers always come first. High-street brands only show up after them, clearly marked.</Body>
       </View>
 
       <View style={[s.section, { backgroundColor: C.soft, paddingBottom: 40 }]}>

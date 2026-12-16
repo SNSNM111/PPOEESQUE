@@ -39,7 +39,8 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
     return { loggedIn: !!user.customerId, member: user.member, used, limit, left: Math.max(0, limit - used), memberLimit: config.memberSearches };
   }
   const badImage = b => typeof b?.image !== 'string' || b.image.length > MAX_IMAGE_CHARS || !JPEG_B64.test(b.image);
-  const curator = createCurator({ blocked: config.blockedBrands, independent: config.independentDesigners });
+  const fastFashion = config.fastFashion === 'hide' ? 'hide' : 'last';
+  const curator = createCurator({ blocked: config.blockedBrands, independent: config.independentDesigners, fastFashion });
   // Where the shopper is, for listings that ship to them, local resale links and prices in their
   // currency. The page says, when the shop lets shoppers pick a country; otherwise Cloudflare's
   // guess from the shopper's connection; otherwise the shop's own country.
@@ -126,7 +127,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         catalog.list(ctx?.waitUntil?.bind(ctx)).then(ps => matchOwn(item, ps)).catch(err => { console.error(`[search] shop products: ${err.message}`); return []; }),
         ...active.map(s => cached(s, body.image, opts).catch(err => { console.error(`[search] ${s.name}: ${err.message} ${err.detail || ''}`); return FAILED; }))
       ]);
-      const { deals: all, blocked } = curator.curate(mix(lists.filter(l => Array.isArray(l))));
+      const { deals: all, blocked } = curator.curate(mix(lists.filter(l => Array.isArray(l))), { designer });
       // approx: the price in the shopper's currency, roughly, for sorting, filtering and showing "≈".
       for (const d of all) d.approx = d.currency === currency ? d.price : approx(d.price, d.currency, currency);
       // Pre-owned and new are separate sections, each with its own places, so one never crowds out
@@ -144,6 +145,9 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         deals,
         more,
         blocked,
+        // How many of the listings shown are fast fashion (always last), and whether it is shown at all.
+        highStreet: deals.filter(d => d.highStreet).length,
+        fastFashion,
         dealsError: lists.length > 0 && lists.every(l => l === FAILED),
         links: searchLinks(query || item.category, country),
         // Set when every source searched only shows listings that ship to the shopper's country.
@@ -238,7 +242,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         ctx?.waitUntil?.(loading);
         return json(200, { ok: true, mock: config.mock, shopProducts: catalog.size(), shopProductsError: catalog.lastError?.() || undefined, photoSearch, missingSettings: missingSettings(config),
           // Which outside shops are switched on (their keys are set), and who gets each.
-          sources: await Promise.all(sources.map(async s => ({ name: s.name, for: s.forUser ? (config.lens.forAll ? 'everyone' : 'members') : 'everyone', ...(s.left ? { leftThisMonth: await s.left().catch(() => undefined) } : {}) }))) });
+          sources: await Promise.all(sources.map(async s => ({ name: s.name, for: s.forUser ? (config.lens.forAll ? 'everyone' : 'members') : 'everyone', ...(s.affiliate ? { commission: true } : {}), ...(s.left ? { leftThisMonth: await s.left().catch(() => undefined) } : {}) }))) });
       }
       if (config.mock && /^\/mock\/listing-\d+\.svg$/.test(pathname)) {
         return new Response(mockListingSvg(Number(pathname.match(/\d+/)[0]) || 0), { headers: { 'Content-Type': 'image/svg+xml' } });

@@ -41,7 +41,7 @@
   const money = (v, c) => { try { return new Intl.NumberFormat(LANG, { style: 'currency', currency: c || CURRENCY }).format(v); } catch { return `${Number(v).toFixed(2)} ${c || CURRENCY}`; } };
   const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.4-4.5-9.3-9.1C1.3 8 3.4 4.8 6.6 4.8c2 0 3.4 1.1 4.4 2.5 1-1.4 2.4-2.5 4.4-2.5 3.2 0 5.3 3.2 3.9 6.6-1.9 4.6-9.3 9.1-9.3 9.1z"/></svg>';
 
-  const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, cond: 'all', maxPrice: 0, t0: 0, sourcing: -1, sourced: [], searchId: '', rating: 0, rateNote: '', rateDraft: '', rated: null };
+  const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, hideHigh: false, cond: 'all', maxPrice: 0, t0: 0, sourcing: -1, sourced: [], searchId: '', rating: 0, rateNote: '', rateDraft: '', rated: null };
 
   root.innerHTML = `
   <div class="ppq">
@@ -274,7 +274,7 @@
   const HOW = [
     ['Upload a photo', 'Any look you love: a runway image, a street-style shot or your own outfit.'],
     ['We read every piece', 'Each piece, one by one. When we recognise it, we name the likely designer and era, what to check before you buy and a fair price.'],
-    ['Find the original', 'New from the designer, pre-loved and archive, and independent designers who do it their way. Never fast fashion.']
+    ['Find the original', 'New from the designer, pre-loved and archive, and independent designers who do it their way. Designers always come first.']
   ];
   // Shopify gives image addresses without the scheme (//shop.com/cdn/...).
   const DEMO = safeUrl(String(root.dataset.demo || '').replace(/^\/\/(?=[^/])/, 'https://'));
@@ -359,7 +359,7 @@
     const on = st.saved.has(d.id), img = safeUrl(d.image), url = esc(safeUrl(d.url));
     return `<article class="ppq-card"><a class="ppq-pic" href="${url}" target="_blank" rel="noopener sponsored">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}${d.off > 0 ? `<span class="ppq-off">-${esc(d.off)}%</span>` : ''}</a>
       <button type="button" class="ppq-save" data-act="save" data-id="${esc(d.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove from saved' : 'Save'}">${heart}</button>
-      <p class="ppq-meta">${esc([d.group === 'independent' ? 'Independent designer' : d.condition, d.source].filter(Boolean).join(' · '))}</p>
+      <p class="ppq-meta">${esc([d.sponsored ? 'Sponsored' : '', d.highStreet ? 'High street' : '', d.group === 'independent' ? 'Independent designer' : d.condition, d.source].filter(Boolean).join(' · '))}</p>
       <h4><a href="${url}" target="_blank" rel="noopener sponsored">${esc(d.title)}</a></h4>
       <p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}${d.currency && d.currency !== SHOW && d.approx ? ` <small>≈ ${esc(money0(d.approx, SHOW))}</small>` : ''}</p></article>`;
   }
@@ -435,29 +435,34 @@
     m.innerHTML = head + `
       <div class="ppq-own"><h3 class="ppq-sub">At PPOEESQUE</h3>${r.own.length ? `<div class="ppq-grid">${r.own.map(ownCard).join('')}</div>` : `<p class="ppq-hint">Nothing like this in the shop right now.</p>`}</div>
       <h3 class="ppq-sub">Across the web</h3>
-      <p class="ppq-orig">Originals only. Never fast-fashion copies${r.blocked > 0 ? `: we left out ${esc(r.blocked)} listing${r.blocked === 1 ? '' : 's'} from fast-fashion brands` : ''}.${r.shipsTo && place(r.shipsTo) ? ` Every listing here ships to ${esc(place(r.shipsTo))}.` : ''}</p>
+      <p class="ppq-orig">${r.fastFashion === 'hide'
+        ? `Originals only. Never fast-fashion copies${r.blocked > 0 ? `: we left out ${esc(r.blocked)} listing${r.blocked === 1 ? '' : 's'} from fast-fashion brands` : ''}.`
+        : `Designers first. High-street brands come last${r.highStreet > 0 ? ', marked High street' : ''}.`}${r.shipsTo && place(r.shipsTo) ? ` Every listing here ships to ${esc(place(r.shipsTo))}.` : ''}</p>
       ${r.dealsError ? '<div class="ppq-msg">We couldn\'t reach the other shops just now. Try again in a minute.</div>' : `
+      ${st.session.affiliate ? '<p class="ppq-hint ppq-small">We may earn a commission when you buy through some of these links.</p>' : ''}
       <div class="ppq-seg" id="ppqSeg" role="group" aria-label="Show"></div>
       <div class="ppq-filters">
         <label>Sort<select id="ppqSort"><option value="match">Best match</option><option value="off">Biggest discount</option><option value="low">Lowest price</option></select></label>
         <label>Price<select id="ppqMax"><option value="0">Any price</option>${priceSteps().map(v => `<option value="${v}">Under ${esc(money0(v, SHOW))}</option>`).join('')}</select></label>
         <label class="ppq-check"><input type="checkbox" id="ppqSale"> On sale only</label>
+        ${r.highStreet > 0 && r.fastFashion !== 'hide' ? '<label class="ppq-check"><input type="checkbox" id="ppqHigh"> Hide high street</label>' : ''}
       </div>
-      <div id="ppqDeals"></div>
-      ${st.session.affiliate ? '<p class="ppq-hint ppq-small">PPOEESQUE may earn a commission from some links.</p>' : ''}`}
+      <div id="ppqDeals"></div>`}
       ${(r.links || []).length ? `<p class="ppq-more"><span>Search resale shops</span> ${r.links.filter(l => safeUrl(l.url)).map(l => `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</p>` : ''}
       ${rateBlock()}
       ${sourceBlock()}`;
     const sort = $('ppqSort');
-    if (sort) { sort.value = st.sort; $('ppqMax').value = String(st.maxPrice); $('ppqSale').checked = st.saleOnly; renderDeals(); }
+    if (sort) { sort.value = st.sort; $('ppqMax').value = String(st.maxPrice); $('ppqSale').checked = st.saleOnly; if ($('ppqHigh')) $('ppqHigh').checked = st.hideHigh; renderDeals(); }
   }
   function renderDeals() {
     const r = st.results[st.active], box = $('ppqDeals');
     if (!box || !r || r.status !== 'done') return;
-    let list = r.deals.filter(d => (!st.saleOnly || d.off > 0) && (!st.maxPrice || (d.approx ?? d.price) <= st.maxPrice));
+    let list = r.deals.filter(d => (!st.saleOnly || d.off > 0) && (!st.hideHigh || !d.highStreet) && (!st.maxPrice || (d.approx ?? d.price) <= st.maxPrice));
     if (st.sort === 'off') list = [...list].sort((a, b) => b.off - a.off);
     if (st.sort === 'low') list = [...list].sort((a, b) => (a.approx ?? a.price) - (b.approx ?? b.price));
-    const filtered = st.saleOnly || st.maxPrice > 0;
+    // Whatever the sort, high-street brands stay after the designers.
+    list = [...list.filter(d => !d.highStreet), ...list.filter(d => d.highStreet)];
+    const filtered = st.saleOnly || st.hideHigh || st.maxPrice > 0;
     const parts = SECTIONS.map(([k, title, groups]) => ({ k, title, ds: list.filter(d => groups.includes(d.group || 'more')) }));
     // The switch above the listings: All, Pre-owned or New, with how many of each.
     const seg = $('ppqSeg');
@@ -647,6 +652,7 @@
     else if (e.target.id === 'ppqSort') { st.sort = e.target.value; renderDeals(); }
     else if (e.target.id === 'ppqMax') { st.maxPrice = Number(e.target.value); renderDeals(); }
     else if (e.target.id === 'ppqSale') { st.saleOnly = e.target.checked; renderDeals(); }
+    else if (e.target.id === 'ppqHigh') { st.hideHigh = e.target.checked; renderDeals(); }
   });
   root.addEventListener('input', e => { if (e.target.id === 'ppqRateNote') st.rateDraft = e.target.value; });
   root.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ppqDrawer').hidden) closeSaved(); });

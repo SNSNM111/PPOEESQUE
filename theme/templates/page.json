@@ -70,7 +70,7 @@
           "type": "intro",
           "settings": {
             "title": "For designers",
-            "lead": "When someone uploads a look they love, we show them independent designers right after our own edit: before pre-loved pieces, before new pieces from the big labels, and never next to fast fashion."
+            "lead": "When someone uploads a look they love, we show them independent designers right after our own edit: before pre-loved pieces, before new pieces from the big labels, and always ahead of high-street brands."
           }
         },
         "d_part_1": {
@@ -142,8 +142,8 @@
           "type": "manifesto",
           "settings": {
             "kicker": "What we believe",
-            "lines": "Find the look.\nNot the copy.\nNever fast fashion.\nAlways the original.",
-            "text": "<p>Most of what fashion copies is made fast and thrown away fast. We'd rather help you find the real thing: the archive piece, the second-hand original, or something new from a designer who works with care.</p><p>That's why we never show fast fashion. Not new, not second-hand.</p>"
+            "lines": "Find the look.\nNot the copy.\nDesigners first.\nAlways the original.",
+            "text": "<p>Most of what fashion copies is made fast and thrown away fast. We'd rather help you find the real thing: the archive piece, the second-hand original, or something new from a designer who works with care.</p><p>That's why designers always come first. High-street brands only show up after them, clearly marked.</p>"
           }
         },
         "journey": {
@@ -159,7 +159,7 @@
             "step_3_title": "We read every piece",
             "step_3_text": "Each piece is picked out, with the likely designer and era when we recognise it.",
             "step_4_title": "Pre-owned and new, side by side",
-            "step_4_text": "Originals from resale shops and new pieces from designers. Never fast-fashion copies.",
+            "step_4_text": "Originals from resale shops and new pieces from designers come first. High-street brands come last.",
             "step_5_title": "Save it, buy it, or ask us",
             "step_5_text": "Keep your finds, buy from the shop, or ask us to source it for you."
           }
@@ -167,8 +167,8 @@
         "facts": {
           "type": "facts",
           "settings": {
-            "fact_1_number": "0",
-            "fact_1_label": "fast-fashion copies, ever",
+            "fact_1_number": "1st",
+            "fact_1_label": "place for designers, in every search",
             "fact_2_number": "11",
             "fact_2_label": "resale shops, worldwide",
             "fact_3_number": "30+",

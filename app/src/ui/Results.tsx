@@ -100,16 +100,18 @@ export function PieceResults({ it, r, searchId, onRetry }: { it: Item; r?: Resul
   const { session, saved, toggleSave, api, showToast } = useSession();
   const [cond, setCond] = useState<'all' | 'pre' | 'new'>('all');
   const [sort, setSort] = useState<'match' | 'off' | 'low'>('match');
+  const [hideHigh, setHideHigh] = useState(false);
   const w = useCardWidth();
   const show = session.currency || SHOP_CURRENCY;
   const data = r?.data;
 
   const list = useMemo(() => {
-    let l: Deal[] = data?.deals || [];
+    let l: Deal[] = (data?.deals || []).filter(d => !hideHigh || !d.highStreet);
     if (sort === 'off') l = [...l].sort((a, b) => (b.off || 0) - (a.off || 0));
     if (sort === 'low') l = [...l].sort((a, b) => (a.approx ?? a.price) - (b.approx ?? b.price));
-    return l;
-  }, [data, sort]);
+    // Whatever the sort, high-street brands stay after the designers.
+    return [...l.filter(d => !d.highStreet), ...l.filter(d => d.highStreet)];
+  }, [data, sort, hideHigh]);
   const parts = SECTIONS.map(p => ({ ...p, ds: list.filter(d => p.groups.includes(d.group || 'more')) }));
   const shown = parts.filter(p => (cond === 'all' ? p.k !== 'more' || p.ds.length : p.k === cond));
 
@@ -155,8 +157,11 @@ export function PieceResults({ it, r, searchId, onRetry }: { it: Item; r?: Resul
           <View style={s.block}>
             <Label>Across the web</Label>
             <Body muted style={{ marginTop: 10 }}>
-              Originals only. Never fast-fashion copies{data.blocked > 0 ? `: we left out ${data.blocked} listing${data.blocked === 1 ? '' : 's'} from fast-fashion brands` : ''}.
+              {data.fastFashion === 'hide'
+                ? `Originals only. Never fast-fashion copies${data.blocked > 0 ? `: we left out ${data.blocked} listing${data.blocked === 1 ? '' : 's'} from fast-fashion brands` : ''}.`
+                : `Designers first. High-street brands come last${(data.highStreet || 0) > 0 ? ', marked High street' : ''}.`}
             </Body>
+            {session.affiliate ? <Small muted>We may earn a commission when you buy through some of these links.</Small> : null}
             {data.dealsError ? (
               <Body style={{ marginTop: 12 }}>We couldn't reach the other shops just now. Try again in a minute.</Body>
             ) : (
@@ -172,6 +177,7 @@ export function PieceResults({ it, r, searchId, onRetry }: { it: Item; r?: Resul
                   <Chip title="Best match" on={sort === 'match'} onPress={() => setSort('match')} />
                   <Chip title="Biggest discount" on={sort === 'off'} onPress={() => setSort('off')} />
                   <Chip title="Lowest price" on={sort === 'low'} onPress={() => setSort('low')} />
+                  {(data.highStreet || 0) > 0 && data.fastFashion !== 'hide' ? <Chip title="Hide high street" on={hideHigh} onPress={() => setHideHigh(v => !v)} /> : null}
                 </View>
                 {shown.map((p, n) => (
                   <View key={p.k} style={{ marginTop: 20 }}>
@@ -183,7 +189,6 @@ export function PieceResults({ it, r, searchId, onRetry }: { it: Item; r?: Resul
                     </Grid>
                   </View>
                 ))}
-                {session.affiliate ? <Small muted>PPOEESQUE may earn a commission from some links.</Small> : null}
               </View>
             )}
           </View>

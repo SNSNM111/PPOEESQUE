@@ -29,7 +29,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
   async function plan(user) {
     const used = user.customerId ? await db.usage(user.customerId, month()) : 0;
     const limit = user.member ? config.memberSearches : config.freeSearches;
-    return { loggedIn: !!user.customerId, member: user.member, used, limit, left: Math.max(0, limit - used) };
+    return { loggedIn: !!user.customerId, member: user.member, used, limit, left: Math.max(0, limit - used), memberLimit: config.memberSearches };
   }
   const badImage = b => typeof b?.image !== 'string' || b.image.length > MAX_IMAGE_CHARS || !JPEG_B64.test(b.image);
   const curator = createCurator({ blocked: config.blockedBrands, independent: config.independentDesigners });

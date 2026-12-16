@@ -27,6 +27,20 @@
       assign mem = '1'
     endif
   endif
+  comment
+    The Become a member button: the Membership page setting, or else the membership product once it exists.
+  endcomment
+  assign membership_url = section.settings.membership_url
+  assign membership_price = ''
+  if section.settings.membership_handle != blank
+    assign membership_product = all_products[section.settings.membership_handle]
+    if membership_product.id != blank and membership_product.available
+      if membership_url == blank
+        assign membership_url = membership_product.url
+      endif
+      assign membership_price = membership_product.price | money
+    endif
+  endif
   assign payload = cid | append: '.' | append: mem | append: '.' | append: ts
   assign sig = payload | hmac_sha256: section.settings.secret
 -%}
@@ -55,7 +69,8 @@
         data-token="{{ payload }}.{{ sig }}"
         data-login="{{ routes.account_login_url }}?return_url={{ request.path | url_encode }}"
         data-register="{{ routes.account_register_url }}"
-        data-membership="{{ section.settings.membership_url }}"
+        data-membership="{{ membership_url | escape }}"
+        data-membership-price="{{ membership_price | strip_html | escape }}"
         data-currency="{{ cart.currency.iso_code }}"
         data-country="{{ localization.country.iso_code }}"
         data-source="{{ section.settings.source_requests }}"
@@ -75,8 +90,8 @@
         {%- endform -%}
         </div>
       {%- endif -%}
-      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=4">
-      <script src="{{ api | escape }}/widget.js?v=4" defer></script>
+      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=5">
+      <script src="{{ api | escape }}/widget.js?v=5" defer></script>
     {%- endif -%}
   </div>
 </div>
@@ -94,8 +109,9 @@
     { "type": "text", "id": "api_url", "label": "App address", "info": "The address of your Find the look server, for example https://ppoeesque.your-name.workers.dev" },
     { "type": "text", "id": "secret", "label": "Secret", "info": "Must match TOKEN_SECRET on the server. Keep it private." },
     { "type": "header", "content": "Membership" },
-    { "type": "text", "id": "member_tag", "label": "Member customer tag", "default": "member", "info": "Customers with this tag get unlimited searches. Your membership app should add it." },
-    { "type": "url", "id": "membership_url", "label": "Membership page", "info": "Where the Become a member button goes, for example your membership product." },
+    { "type": "text", "id": "member_tag", "label": "Member customer tag", "default": "member", "info": "Customers with this tag are members (more searches, every match). Shopify Flow should add it when someone subscribes." },
+    { "type": "url", "id": "membership_url", "label": "Membership page", "info": "Where the Become a member button goes. Leave empty to use the membership product below." },
+    { "type": "text", "id": "membership_handle", "label": "Membership product handle", "default": "ppoeesque-membership", "info": "When a product with this handle is for sale, the Become a member button links to it and shows its price. A product called PPOEESQUE Membership gets this handle." },
     { "type": "header", "content": "Source it for me" },
     {
       "type": "select", "id": "source_requests", "label": "Who can ask you to find a piece",

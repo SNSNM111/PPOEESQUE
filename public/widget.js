@@ -10,6 +10,8 @@
   const LOGIN = root.dataset.login || '/account/login';
   const REGISTER = root.dataset.register || '/account/register';
   const MEMBERSHIP = root.dataset.membership || '';
+  // The membership's price, such as "€7,99", shown on the Become a member button when the theme knows it.
+  const PRICE = (root.dataset.membershipPrice || '').trim().slice(0, 20);
   const CURRENCY = root.dataset.currency || 'EUR';
   const COUNTRY = /^[A-Z]{2}$/.test(root.dataset.country || '') ? root.dataset.country : '';
   const LANG = document.documentElement.lang || 'en';
@@ -159,13 +161,15 @@
     if (st.view === 'loading') { m.innerHTML = '<p class="ppq-hint">Loading…</p>'; return; }
     if (st.view === 'error') { m.innerHTML = `<div class="ppq-msg">${esc(st.err)}</div>`; return; }
     if (st.view === 'login') {
-      m.innerHTML = `<div class="ppq-gate"><h2 class="ppq-h">Sign in to find the look</h2><p>Create a free account to start. Free accounts get ${esc(s ? s.limit : 3)} photo searches a month, and members search as much as they like.</p>
+      m.innerHTML = `<div class="ppq-gate"><h2 class="ppq-h">Sign in to find the look</h2><p>Create a free account to start. Free accounts get ${esc(s ? s.limit : 3)} photo searches a month, and members get ${esc(s && s.memberLimit || 100)}.</p>
         <div class="ppq-row"><a class="ppq-btn" href="${esc(safeUrl(LOGIN) || '/account/login')}">Sign in</a><a class="ppq-btn ppq-ghost" href="${esc(safeUrl(REGISTER) || '/account/register')}">Create a free account</a></div></div>` + steps();
       return;
     }
     if (st.view === 'limit') {
-      m.innerHTML = `<div class="ppq-gate"><h2 class="ppq-h">You've used your free searches this month</h2><p>Free accounts get ${esc(s.limit)} photo searches a month, and they reset on the 1st. Members search as much as they like, see every match and get early access to new drops.</p>
-        ${MEMBERSHIP ? `<a class="ppq-btn ppq-accent" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}</div>`;
+      m.innerHTML = s.member
+        ? `<div class="ppq-gate"><h2 class="ppq-h">You've used this month's searches</h2><p>Members get ${esc(s.limit)} photo searches a month, and they reset on the 1st. Your saved finds are still here.</p></div>`
+        : `<div class="ppq-gate"><h2 class="ppq-h">You've used your free searches this month</h2><p>Free accounts get ${esc(s.limit)} photo searches a month, and they reset on the 1st. Members get ${esc(s.memberLimit || 100)} a month, see every match and get early access to new pieces.</p>
+        ${MEMBERSHIP ? `<a class="ppq-btn ppq-accent" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member${PRICE ? ` · ${esc(PRICE)} a month` : ''}</a>` : ''}</div>`;
       return;
     }
     if (st.view === 'detecting') {

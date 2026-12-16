@@ -19,7 +19,7 @@ export function loadConfig(env = process.env) {
     shopCurrency: env.SHOP_CURRENCY || 'EUR',
     allowedOrigins: list(env.ALLOWED_ORIGINS || 'https://ppoeesque.com,https://www.ppoeesque.com,https://1smwvb-gh.myshopify.com'),
     freeSearches: num(env.FREE_SEARCHES_PER_MONTH, 3),
-    memberSearches: num(env.MEMBER_SEARCHES_PER_MONTH, 300),
+    memberSearches: num(env.MEMBER_SEARCHES_PER_MONTH, 100),
     freeDeals: num(env.FREE_DEALS_PER_ITEM, 6),
     memberDeals: num(env.MEMBER_DEALS_PER_ITEM, 36),
     searchesPerHour: num(env.ITEM_SEARCHES_PER_HOUR, 60),

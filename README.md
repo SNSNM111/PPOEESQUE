@@ -3,7 +3,7 @@
 *Find the look. Not the copy.* Shoppers upload a photo of an outfit. The app picks out each piece, names its likely designer and era when it recognises it, and shows matching pieces from the PPOEESQUE shop first. Then come independent designers, pre-loved and archive pieces, and new pieces on sale from other shops, using only free sources. Fast fashion is never shown. If nothing fits, the shopper can ask PPOEESQUE to source the piece.
 
 - **Free account:** 3 photo searches a month, top 6 lookalikes per piece.
-- **Member:** up to 300 searches a month (a fair-use cap), up to 36 lookalikes per piece, Google Lens results, saved deals.
+- **Member:** up to 100 searches a month (a fair-use cap), up to 36 lookalikes per piece, Google Lens results, saved deals.
 
 It has two parts:
 
@@ -96,7 +96,12 @@ The `theme/` folder also holds a minimal, finder-first storefront: the homepage 
 Under each piece's results, shoppers can ask you to find it: "Can't find it? We'll source it." The request is sent through your shop's contact form (rendered hidden on the homepage), so it arrives by email like any contact message, with Shopify's spam check. It holds the piece's description, the likely designer and era, the shopper's note and the closest finds so far. The photo isn't sent. The shopper's results are kept while the page reloads. Choose who can ask under **Source it for me** in the homepage section: everyone signed in, members only, or nobody.
 
 ### 5. Turn on memberships
-Install a membership or subscription app that **adds a customer tag** when someone joins and removes it when they cancel (Conjured Memberships, BOLD Memberships and others can do this; check before you choose). Set the tag to `member`, or change **Member customer tag** in the section to match.
+Members are customers with the tag `member` (change **Member customer tag** in the section to use another). Shopify's own free apps can sell the membership and keep the tag up to date:
+1. Create a product called **PPOEESQUE Membership** (handle `ppoeesque-membership`), not a physical product. The **Become a member** button links to it and shows its price as soon as it's for sale.
+2. In **Shopify Subscriptions**, make a monthly plan for it, subscription only.
+3. In **Shopify Flow**, add two workflows: *Subscription contract created* → **Add customer tags** `member`; *Subscription contract updated*, status is not Active → **Remove customer tags** `member`.
+
+Members get `MEMBER_SEARCHES_PER_MONTH` searches (100 by default). Raise `CLAUDE_MONTHLY_BUDGET_USD` as members join (about $2 a member), and keep enough prepaid Anthropic credit.
 
 Shoppers must have a customer account to search, so make sure customer accounts are turned on (**Settings → Customer accounts**).
 

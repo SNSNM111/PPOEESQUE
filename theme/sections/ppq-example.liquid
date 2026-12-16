@@ -27,7 +27,7 @@
           {%- if section.settings.image -%}
             {{ section.settings.image | image_url: width: 1600 | image_tag: loading: 'lazy', sizes: '(min-width: 900px) 50vw, 100vw', alt: section.settings.image_alt }}
           {%- else -%}
-            <img src="{{ 'ppq-example-outfit.jpg' | asset_url }}" alt="{{ section.settings.image_alt | escape }}" loading="lazy" width="1520" height="1600">
+            <img src="{{ 'ppq-example-look.jpg' | asset_url }}" alt="{{ section.settings.image_alt | escape }}" loading="lazy" width="1100" height="1467">
           {%- endif -%}
           {%- for block in section.blocks -%}
             {%- if block.settings.w > 0 and block.settings.h > 0 -%}
@@ -68,7 +68,7 @@
     { "type": "text", "id": "heading", "label": "Heading", "default": "One photo." },
     { "type": "text", "id": "heading_2", "label": "Second line, in grey", "default": "Every piece, found." },
     { "type": "image_picker", "id": "image", "label": "Photo", "info": "Optional. Without one, the outfit photo in the theme is used. Move the boxes with each piece's position settings." },
-    { "type": "text", "id": "image_alt", "label": "Photo description", "default": "A black feather trim jacket, fringed flare jeans and a red python shoulder bag" },
+    { "type": "text", "id": "image_alt", "label": "Photo description", "default": "A model in a printed mesh top and a black tulle skirt, carrying a leather bag with an antler handle" },
     { "type": "text", "id": "caption", "label": "Caption", "default": "One photo, three pieces" },
     { "type": "select", "id": "background", "label": "Background", "default": "art", "options": [
       { "value": "art", "label": "Painted texture" },

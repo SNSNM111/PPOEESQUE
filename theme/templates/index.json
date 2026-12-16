@@ -29,56 +29,56 @@
     "example": {
       "type": "ppq-example",
       "blocks": {
-        "jacket": {
+        "top": {
           "type": "piece",
           "settings": {
-            "label": "Feather trim tailored jacket",
-            "likely": "Plein Sud",
+            "label": "Printed mesh top",
+            "likely": "",
             "text": "Its story, what to check before you buy, and pre-loved listings with a fair price range.",
             "tags": "Pre-loved, Archive",
-            "x": 8,
-            "y": 6,
-            "w": 38,
-            "h": 50
-          }
-        },
-        "jeans": {
-          "type": "piece",
-          "settings": {
-            "label": "Fringed flare jeans",
-            "likely": "",
-            "text": "Not sure of the designer? We show the closest originals, and independent designers who do it their own way.",
-            "tags": "Independent designers, Pre-loved",
-            "x": 56,
-            "y": 6,
-            "w": 38,
-            "h": 50
+            "x": 13,
+            "y": 22,
+            "w": 36,
+            "h": 22
           }
         },
         "bag": {
           "type": "piece",
           "settings": {
-            "label": "Red python shoulder bag",
-            "likely": "Miu Miu",
-            "text": "Pre-loved and archive listings from shops across Europe, and new from the designer. Never a fast-fashion copy.",
-            "tags": "Pre-loved, New",
-            "x": 9,
-            "y": 64,
-            "w": 36,
-            "h": 35
+            "label": "Antler handle bag",
+            "likely": "",
+            "text": "Made by an independent designer. We show their own shop first, before anything else.",
+            "tags": "Independent designers",
+            "x": 30,
+            "y": 47,
+            "w": 62,
+            "h": 36
+          }
+        },
+        "skirt": {
+          "type": "piece",
+          "settings": {
+            "label": "Layered tulle skirt",
+            "likely": "",
+            "text": "New from the designer, with pieces on sale first, and pre-loved listings from shops across Europe. Never a fast-fashion copy.",
+            "tags": "New, Pre-loved",
+            "x": 2,
+            "y": 84,
+            "w": 92,
+            "h": 15
           }
         }
       },
       "block_order": [
-        "jacket",
-        "jeans",
-        "bag"
+        "top",
+        "bag",
+        "skirt"
       ],
       "settings": {
         "kicker": "Example",
         "heading": "One photo.",
         "heading_2": "Every piece, found.",
-        "image_alt": "A black feather trim jacket, fringed flare jeans and a red python shoulder bag",
+        "image_alt": "A model in a printed mesh top and a black tulle skirt, carrying a leather bag with an antler handle",
         "caption": "One photo, three pieces"
       }
     },

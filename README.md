@@ -1,6 +1,6 @@
 # PPOEESQUE: Find the look
 
-*Find the look. Not the copy.* Shoppers upload a photo of an outfit. The app picks out each piece and, when it recognises it, tells the piece's story: likely designer, collection and era, why it matters, what to check before buying, and a rough pre-loved price next to the price range of the listings found. It shows matching pieces from the PPOEESQUE shop first. Then come independent designers, pre-loved and archive pieces, and new pieces on sale from other shops, using only free sources. Fast fashion is never shown. If nothing fits, the shopper can ask PPOEESQUE to source the piece.
+*Find the look. Not the copy.* Shoppers upload a photo of an outfit. The app picks out each piece and, when it recognises it, tells the piece's story: likely designer, collection and era, why it matters, what to check before buying, and a rough pre-loved price next to the price range of the listings found. It shows matching pieces from the PPOEESQUE shop first. Then come independent designers, pre-loved and archive pieces, and new pieces from the designer (on sale first) from other shops, using only free sources. Fast fashion is never shown. If nothing fits, the shopper can ask PPOEESQUE to source the piece.
 
 - **Free account:** 3 photo searches a month, top 6 lookalikes per piece.
 - **Member:** up to 100 searches a month (a fair-use cap), up to 36 lookalikes per piece, Google Lens results, saved deals.
@@ -32,7 +32,7 @@ Results from the sources take turns in the list and repeats are removed. Then PP
 1. **Fast fashion is left out**, new or second-hand: a built-in list of brands (Shein, Temu, Zara, H&M, Primark, Boohoo and others), matched in the title, the seller's name and the web address. Add more with `BLOCKED_BRANDS`. The finder says how many listings it left out.
 2. **Independent designers** come first: brands or shops listed in `INDEPENDENT_DESIGNERS` (names or web addresses, comma-separated). Add each designer you work with.
 3. **Pre-loved and archive** next: anything a source marks as second-hand, or from a resale shop.
-4. **New, on sale** last. New pieces at full price are left out, unless they're from an independent designer. Listings whose condition is unknown (some Google Lens results) come at the very end.
+4. **New from the designer** last, pieces on sale first, then full price. Listings whose condition is unknown (some Google Lens results) come at the very end.
  Shops price in their own currency; "Lowest price" and the price filter compare them with rough exchange rates. Vinted and eBay links, and the shipping filter, follow the shopper's country from your shop (Netherlands if unknown).
 
 Not used, and why: Google Lens has no free official API (SerpApi's free plan is the free route); Bing's image search API closed in August 2025; Google Cloud Vision needs a billing account and returns web pages, not listings with prices; Vinted, Depop, Vestiaire and Zalando offer no public access, and copying their listings automatically breaks their terms.
@@ -98,7 +98,9 @@ The homepage headline sits over a full-width photo (the frosted shoe by default)
 
 Visitors who aren't signed in and try to upload (the button on the photo, the upload box, or dropping a photo) get a popup asking them to create a free account or sign in. A separate **Large photo** section is also available to add further down.
 
-Under the finder, the homepage shows four short promises (originals not copies, know what you're buying, a real person behind it, made for Europe). Change or hide them in the homepage section under **What makes PPOEESQUE different**.
+*How it works* is three steps that open one at a time, next to a small animated example: the outfit photo drops in, a line scans it, boxes mark each piece and labels show what each turns out to be. It moves on by itself while on screen (not for visitors who turn off motion), and tapping a step jumps to it. Change the photo, the boxes and the labels under **How it works** in the homepage section.
+
+Under the finder, the homepage shows four short promises (originals not copies, know what you're buying, a real person behind it, made for Europe). They are coloured cards: tap one (or hover with a mouse) to read more. Change or hide them in the homepage section under **What makes PPOEESQUE different**.
 
 Further down, the homepage has an **Example search** (the outfit photo with each piece marked, on paper cards over a painted multicolour background; switch it to white or use your own background picture under **Background** in that section), a black **Statement** band, a **Membership teaser** (its button invites people to try the finder for free until you turn on *Membership is open*), **Questions** and an **Email sign-up** (people who sign up appear under Customers with the tag `newsletter`). All their text can be changed in the theme editor.
 

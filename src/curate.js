@@ -1,8 +1,7 @@
 // PPOEESQUE's point of view on outside results: "Find the look. Not the copy."
 //  - Fast-fashion brands are left out completely, new or second-hand.
-//  - What's left is shown in this order: independent designers, then pre-loved and archive pieces
-//    (the originals), then new pieces that are on sale. New pieces at full price are left out,
-//    unless they come from an independent designer. Listings whose condition is unknown come last.
+//  - What's left is shown in this order: independent designers, then pre-loved and archive pieces,
+//    then new pieces from the designer (those on sale first). Listings whose condition is unknown come last.
 
 // Names that are only ever a fast-fashion brand: matched in the title, the seller's name or the web address.
 const FAST_FASHION = [
@@ -52,15 +51,13 @@ export function createCurator({ blocked = [], independent = [] } = {}) {
     if (isIndependent(d)) return 'independent';
     const preloved = d.preloved ?? (RESALE.test(`${d.source} ${d.title} ${d.condition}`) ? true : null);
     if (preloved) return 'original';
-    if (d.off > 0) return 'sale';
-    // Known to be new and at full price: not what PPOEESQUE shows.
-    if (preloved === false) return null;
+    if (preloved === false || d.off > 0) return 'new';
     return 'more';
   }
 
-  /** Drops fast fashion and full-price new pieces, tags each listing with its group and puts the groups in order. */
+  /** Drops fast fashion, tags each listing with its group and puts the groups in order. */
   function curate(deals) {
-    const groups = { independent: [], original: [], sale: [], more: [] };
+    const groups = { independent: [], original: [], new: [], more: [] };
     let blockedCount = 0;
     for (const d of deals) {
       if (isFastFashion(d)) { blockedCount++; continue; }
@@ -69,10 +66,12 @@ export function createCurator({ blocked = [], independent = [] } = {}) {
       const { domain, ...rest } = d;
       groups[g].push({ ...rest, group: g });
     }
-    return { deals: [...groups.independent, ...groups.original, ...groups.sale, ...groups.more], blocked: blockedCount };
+    // New pieces on sale come before those at full price; otherwise the order stays as matched.
+    groups.new = [...groups.new.filter(d => d.off > 0), ...groups.new.filter(d => !(d.off > 0))];
+    return { deals: [...groups.independent, ...groups.original, ...groups.new, ...groups.more], blocked: blockedCount };
   }
 
   return { curate, isFastFashion, isIndependent };
 }
 
-export const GROUPS = ['independent', 'original', 'sale', 'more'];
+export const GROUPS = ['independent', 'original', 'new', 'more'];

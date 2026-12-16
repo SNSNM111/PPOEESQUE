@@ -7,7 +7,7 @@
           "type": "intro",
           "settings": {
             "title": "About PPOEESQUE",
-            "lead": "Find the look. Not the copy. PPOEESQUE is a fashion finder with a point of view: upload a photo of a look you love, and we find the original, the pre-loved piece and the independent designer who does it better."
+            "lead": "Find the look. Not the copy. PPOEESQUE is a fashion finder with a point of view: upload a photo of a look you love, and we find the original, new or pre-loved, and the independent designer who does it better."
           }
         },
         "part_1": {
@@ -28,7 +28,7 @@
           "type": "part",
           "settings": {
             "heading": "What you see, in this order",
-            "text": "<p><strong>At PPOEESQUE.</strong> Our own edit, chosen one by one, including independent designers we work with.</p><p><strong>Independent designers.</strong> Makers with a point of view of their own, rather than a copy of someone else's.</p><p><strong>Pre-loved and archive.</strong> The original, second-hand, from resale shops across the web.</p><p><strong>New, on sale.</strong> New pieces, only when they're reduced.</p>"
+            "text": "<p><strong>At PPOEESQUE.</strong> Our own edit, chosen one by one, including independent designers we work with.</p><p><strong>Independent designers.</strong> Makers with a point of view of their own, rather than a copy of someone else's.</p><p><strong>Pre-loved and archive.</strong> The original, second-hand, from resale shops across the web.</p><p><strong>New from the designer.</strong> The original, new, from the designer or the shops that stock them, with pieces on sale first.</p>"
           }
         },
         "part_4": {
@@ -69,7 +69,7 @@
           "type": "intro",
           "settings": {
             "title": "For designers",
-            "lead": "When someone uploads a look they love, we show them independent designers right after our own edit: before resale, before anything on sale, and never next to fast fashion."
+            "lead": "When someone uploads a look they love, we show them independent designers right after our own edit: before pre-loved pieces, before new pieces from the big labels, and never next to fast fashion."
           }
         },
         "d_part_1": {
@@ -83,7 +83,7 @@
           "type": "part",
           "settings": {
             "heading": "How the finder works for you",
-            "text": "<p>Shoppers come to PPOEESQUE with a photo of the look they want. We read every piece in it and show matches in a set order: our own edit first, then independent designers, then pre-loved pieces and pieces on sale.</p><p>Your work is seen by people looking for exactly that kind of piece, at the moment they're ready to buy it.</p>"
+            "text": "<p>Shoppers come to PPOEESQUE with a photo of the look they want. We read every piece in it and show matches in a set order: our own edit first, then independent designers, then pre-loved pieces and new pieces from the designer.</p><p>Your work is seen by people looking for exactly that kind of piece, at the moment they're ready to buy it.</p>"
           }
         },
         "d_part_3": {

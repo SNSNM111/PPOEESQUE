@@ -19,7 +19,7 @@
   const SOURCE_FORM = document.getElementById('ppq-source-form');
   const SOURCE_FOR = !SOURCE_FORM ? 'off' : ['all', 'members', 'off'].includes(root.dataset.source) ? root.dataset.source : 'all';
   const KEEP = 'ppq-finder-state';
-  const GROUPS = [['independent', 'Independent designers'], ['original', 'Pre-loved and archive'], ['sale', 'New, on sale'], ['more', 'More like this']];
+  const GROUPS = [['independent', 'Independent designers'], ['original', 'Pre-loved and archive'], ['new', 'New from the designer'], ['more', 'More like this']];
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeUrl = u => (typeof u === 'string' && (u.startsWith('https://') || (u.startsWith('/') && !u.startsWith('//')) || (API && u.startsWith(API + '/'))) ? u : '');
@@ -186,12 +186,54 @@
       return `<button type="button" class="ppq-chip" data-act="pick" data-i="${i}" aria-pressed="${i === st.active}"><img src="${it.thumb}" alt=""><span><b>${esc(it.label)}</b><small>${esc(note)}</small></span></button>`;
     }).join('') : '';
   }
+  // How it works: three steps that open one at a time, next to a small animated example when the
+  // theme gives a demo photo (data-demo, with the pieces' boxes in data-demo-boxes as x,y,w,h in %).
+  const HOW = [
+    ['Upload a photo', 'Any look you love: a runway image, a street-style shot or your own outfit.'],
+    ['We read every piece', 'Each piece, one by one. When we recognise it, we name the likely designer and era, what to check before you buy and a fair price.'],
+    ['Find the original', 'New from the designer, pre-loved and archive, and independent designers who do it their way. Never fast fashion.']
+  ];
+  const DEMO = safeUrl(root.dataset.demo || '');
+  const DEMO_BOXES = String(root.dataset.demoBoxes || '').split(';').map(b => b.split(',').map(Number))
+    .filter(b => b.length === 4 && b.every(n => Number.isFinite(n) && n >= 0 && n <= 100)).slice(0, 6);
+  const DEMO_LABELS = String(root.dataset.demoLabels || 'Pre-loved|Indie designer|New').split('|').map(s => s.trim().slice(0, 24));
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const HOW_MS = 3800;
+  st.how = 0;
   function steps() {
     const rated = st.rated && st.rated.avg ? `<p class="ppq-rated"><b>${esc(st.rated.avg.toFixed(1))}</b> out of 5 <span>from ${esc(st.rated.count)} rating${st.rated.count === 1 ? '' : 's'} by shoppers</span></p>` : '';
-    return `<div class="ppq-intro">${rated}<h2 class="ppq-sub">How it works</h2><ol class="ppq-steps">
-      <li><b>Upload a photo</b><span>Any look you love: a runway image, a street-style shot or your own outfit.</span></li>
-      <li><b>We read every piece</b><span>Each piece, one by one. When we recognise it, we name the likely designer and era, what to check before you buy and a fair price.</span></li>
-      <li><b>Find the original</b><span>Our own pieces first, then independent designers, pre-loved and archive, and new pieces on sale. Never fast fashion.</span></li></ol></div>`;
+    const stage = DEMO ? `<div class="ppq-how__stage" aria-hidden="true"><div class="ppq-how__pic"><img src="${esc(DEMO)}" alt="" loading="lazy">${DEMO_BOXES.map((b, i) =>
+      `<span class="ppq-how__box" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;--i:${i}"><b>0${i + 1}</b>${DEMO_LABELS[i] ? `<em>${esc(DEMO_LABELS[i])}</em>` : ''}</span>`).join('')}<span class="ppq-how__scan"></span></div></div>` : '';
+    const list = HOW.map(([t, x], i) => `<li class="${i === st.how ? 'ppq-on' : ''}"><button type="button" data-act="how" data-n="${i}" aria-expanded="${i === st.how}" aria-controls="ppqHow${i}"><span class="ppq-steps__n">0${i + 1}</span><b>${esc(t)}</b></button><div class="ppq-steps__panel" id="ppqHow${i}" aria-hidden="${i !== st.how}"><div><p>${esc(x)}</p></div></div>${REDUCED ? '' : '<span class="ppq-steps__bar"></span>'}</li>`).join('');
+    return `<div class="ppq-intro">${rated}<h2 class="ppq-sub">How it works</h2><div class="ppq-how${DEMO ? ' ppq-how--demo' : ''}" data-step="${st.how}">${stage}<ol class="ppq-steps">${list}</ol></div></div>`;
+  }
+  function setHow(n) {
+    st.how = n;
+    const how = root.querySelector('.ppq-how');
+    if (!how) return;
+    how.dataset.step = String(n);
+    how.querySelectorAll('.ppq-steps li').forEach((li, i) => {
+      const on = i === n;
+      li.classList.toggle('ppq-on', on);
+      li.querySelector('button').setAttribute('aria-expanded', String(on));
+      li.querySelector('.ppq-steps__panel').setAttribute('aria-hidden', String(!on));
+      const bar = li.querySelector('.ppq-steps__bar');
+      if (bar && on) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
+    });
+  }
+  // Moves to the next step every few seconds while the steps are on screen. Not with reduced motion.
+  let howTimer = 0;
+  function howTick() {
+    clearTimeout(howTimer);
+    if (REDUCED) return;
+    howTimer = setTimeout(() => {
+      const how = root.querySelector('.ppq-how');
+      if (how && !document.hidden) {
+        const r = how.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < innerHeight) setHow((st.how + 1) % HOW.length);
+      }
+      howTick();
+    }, HOW_MS);
   }
   function renderMain() {
     const m = $('ppqMain'), s = st.session;
@@ -475,6 +517,7 @@
     if (a === 'upload') { if (!st.session) toast('One moment, the finder is still loading.'); else if (!st.session.loggedIn) askToJoin(); else $('ppqFile').click(); }
     else if (a === 'pick') { st.active = Number(b.dataset.i); renderItems(); renderMain(); search(st.active); if (innerWidth < 900) $('ppqMain').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
     else if (a === 'join') askToJoin();
+    else if (a === 'how') { setHow(Number(b.dataset.n)); howTick(); }
     else if (a === 'retry') search(st.active, true);
     else if (a === 'source-open') { st.sourcing = st.active; renderMain(); const t = $('ppqSourceNote'); if (t) t.focus(); }
     else if (a === 'source-close') { st.sourcing = -1; renderMain(); }
@@ -516,6 +559,7 @@
 
   restoreState();
   render();
+  howTick();
   // The average rating, once enough shoppers have rated: shown above How it works.
   fetch(API + '/api/rating-summary').then(r => (r.ok ? r.json() : null)).then(d => {
     if (d && typeof d.avg === 'number' && d.count > 0) { st.rated = d; if (!st.items.length && st.view !== 'detecting') renderMain(); }

@@ -1,6 +1,6 @@
 {%- comment -%}
   PPOEESQUE "Find the look": shoppers upload a photo and get matching pieces from the shop,
-  then independent designers, pre-loved and archive pieces, and new pieces on sale from other
+  then independent designers, pre-loved and archive pieces, and new pieces from other
   shops. Never fast fashion. The app itself runs on your server (App address). This is the homepage.
 
   "Source it for me" requests are sent through the shop's contact form below (hidden), so they
@@ -128,6 +128,15 @@
         data-currency="{{ cart.currency.iso_code }}"
         data-country="{{ localization.country.iso_code }}"
         data-source="{{ section.settings.source_requests }}"
+        {%- if section.settings.demo_on %}
+          {%- if section.settings.demo_image %}
+            data-demo="{{ section.settings.demo_image | image_url: width: 900 }}"
+          {%- else %}
+            data-demo="{{ 'ppq-example-outfit.jpg' | asset_url }}"
+          {%- endif %}
+          data-demo-boxes="{{ section.settings.demo_boxes | escape }}"
+          data-demo-labels="{{ section.settings.demo_labels | escape }}"
+        {%- endif %}
       >
         <noscript>Find the look needs JavaScript turned on.</noscript>
       </div>
@@ -144,8 +153,8 @@
         {%- endform -%}
         </div>
       {%- endif -%}
-      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=11">
-      <script src="{{ api | escape }}/widget.js?v=11" defer></script>
+      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=12">
+      <script src="{{ api | escape }}/widget.js?v=12" defer></script>
     {%- endif -%}
 
     {%- comment -%} What makes PPOEESQUE different, under the finder. Empty promises are skipped. {%- endcomment -%}
@@ -159,11 +168,28 @@
           {%- assign t_key = 'promise_' | append: n | append: '_title' -%}
           {%- assign x_key = 'promise_' | append: n | append: '_text' -%}
           {%- if section.settings[t_key] != blank -%}
-            <li><b>{{ section.settings[t_key] | escape }}</b>{%- if section.settings[x_key] != blank -%}<span>{{ section.settings[x_key] | escape }}</span>{%- endif -%}</li>
+            <li>
+              <button type="button" class="ppq-promise" aria-expanded="false" aria-controls="ppq-promise-{{ n }}">
+                <b>{{ section.settings[t_key] | escape }}</b>
+                <i class="ppq-promise__plus" aria-hidden="true"></i>
+              </button>
+              {%- if section.settings[x_key] != blank -%}
+                <div class="ppq-promise__more" id="ppq-promise-{{ n }}"><div><span>{{ section.settings[x_key] | escape }}</span></div></div>
+              {%- endif -%}
+            </li>
           {%- endif -%}
         {%- endfor -%}
       </ul>
       </div>
+      <script>
+        document.querySelectorAll('.ppq-promise').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var open = b.getAttribute('aria-expanded') !== 'true';
+            b.setAttribute('aria-expanded', String(open));
+            b.parentNode.classList.toggle('is-open', open);
+          });
+        });
+      </script>
     {%- endif -%}
   </div>
 </div>
@@ -181,12 +207,17 @@
     { "type": "text", "id": "hero_image_alt", "label": "Photo description", "default": "A frosted, sculpted high-heel mule on a grey background" },
     { "type": "text", "id": "hero_link_label", "label": "Button on the photo", "default": "Upload a photo", "info": "Opens the photo picker. Visitors who aren't signed in are asked to create a free account." },
     { "type": "text", "id": "hero_note", "label": "Small text next to the button", "default": "Free to try" },
-    { "type": "richtext", "id": "intro", "label": "Intro", "default": "<p>Upload a photo of a look you love. We find the original, the pre-loved piece and the independent designer who does it better. Never fast fashion.</p>" },
+    { "type": "richtext", "id": "intro", "label": "Intro", "default": "<p>Upload a photo of a look you love. We find the original, new or pre-loved, and the independent designer who does it better. Never fast fashion.</p>" },
     { "type": "header", "content": "What makes PPOEESQUE different" },
+    { "type": "header", "content": "How it works" },
+    { "type": "checkbox", "id": "demo_on", "label": "Show the animated example next to the steps", "default": true },
+    { "type": "image_picker", "id": "demo_image", "label": "Example photo", "info": "Optional. Without one, the outfit photo in the theme is used." },
+    { "type": "text", "id": "demo_boxes", "label": "Boxes around the pieces", "default": "8,6,38,50;56,6,38,50;9,64,36,35", "info": "One box per piece, as left,top,width,height in % of the photo, separated by ;" },
+    { "type": "text", "id": "demo_labels", "label": "What each piece turns out to be", "default": "Pre-loved|Indie designer|New", "info": "Short labels, separated by |, in the same order as the boxes." },
     { "type": "checkbox", "id": "promises_on", "label": "Show under the finder", "default": true },
     { "type": "text", "id": "promises_heading", "label": "Small heading above them", "default": "Why PPOEESQUE" },
     { "type": "text", "id": "promise_1_title", "label": "1. Title", "default": "Originals, not copies" },
-    { "type": "textarea", "id": "promise_1_text", "label": "1. Text", "default": "We never show fast fashion, new or second-hand. Only the original, pre-loved, or independent designers." },
+    { "type": "textarea", "id": "promise_1_text", "label": "1. Text", "default": "We never show fast fashion, new or second-hand. Only the original, new or pre-loved, and independent designers." },
     { "type": "text", "id": "promise_2_title", "label": "2. Title", "default": "Know what you're buying" },
     { "type": "textarea", "id": "promise_2_text", "label": "2. Text", "default": "The likely designer and era, the piece's story, what to check before you buy, and a fair price." },
     { "type": "text", "id": "promise_3_title", "label": "3. Title", "default": "A real person behind it" },

@@ -85,11 +85,12 @@ test('search: shop matches first, then independent, pre-loved, on sale; never fa
   const member = await (await post('/api/search', { item, label: 'Black blazer', designer: 'Plein Sud', image: JPEG }, makeToken(902, true, SECRET))).json();
   assert.equal(member.deals.length, 24);
   assert.equal(member.more, 0);
-  const order = ['independent', 'original', 'sale', 'more'];
+  const order = ['independent', 'original', 'new', 'more'];
   assert.ok(member.deals.every((d, i, a) => i === 0 || order.indexOf(a[i - 1].group) <= order.indexOf(d.group)), 'groups in order');
   assert.ok(member.deals.some(d => d.id.startsWith('shop:')) && member.deals.some(d => d.id.startsWith('ebay:')), 'sources mixed');
   assert.ok(!member.deals.some(d => /zara/i.test(d.title)), 'no fast fashion');
-  assert.ok(member.deals.every(d => d.group === 'independent' || d.preloved !== false || d.off > 0), 'no full-price new pieces');
+  const fresh = member.deals.filter(d => d.group === 'new');
+  assert.ok(fresh.every((d, i) => i === 0 || !(d.off > 0) || fresh[i - 1].off > 0), 'new pieces on sale come before full price');
   assert.ok(!member.deals.some(d => 'domain' in d));
   assert.equal(member.deals.find(d => d.id === 'lens:1').group, 'original', 'a resale shop counts as pre-loved');
   assert.deepEqual(globalThis.__lensCalls[0], { query: 'Plein Sud Black blazer', country: 'NL', currency: 'EUR', maxPrice: 0 }, 'the likely designer is searched too');

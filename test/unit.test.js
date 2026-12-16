@@ -254,7 +254,7 @@ test('Claude budget: used-up Anthropic credit pauses photo search', async () => 
   await assert.rejects(vision.detect('/9j/AAAA', 800, 1000), e => e.code === 'paused');
 });
 
-test('curate: fast fashion left out, independent first, then pre-loved, then on sale', async () => {
+test('curate: fast fashion left out, independent first, then pre-loved, then new (on sale first)', async () => {
   const { createCurator } = await import('../src/curate.js');
   const { curate, isFastFashion } = createCurator({ independent: ['Atelier Nord', 'studio-ana.com'], blocked: ['copyshop.example'] });
   const d = (id, o) => ({ id, source: 'Shop', title: 'Black blazer', price: 100, currency: 'EUR', was: null, off: 0, condition: '', preloved: null, url: `https://shop.example/${id}`, ...o });
@@ -276,7 +276,7 @@ test('curate: fast fashion left out, independent first, then pre-loved, then on 
   assert.deepEqual(out.deals.map(x => [x.id, x.group]), [
     ['indie', 'independent'], ['indie-domain', 'independent'],
     ['vintage', 'original'], ['preloved', 'original'],
-    ['sale', 'sale'], ['unknown', 'more']
+    ['sale', 'new'], ['new-full', 'new'], ['unknown', 'more']
   ]);
   assert.equal(out.blocked, 6);
   assert.ok(!out.deals.some(x => 'domain' in x));

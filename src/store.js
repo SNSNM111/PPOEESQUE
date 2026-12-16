@@ -1,12 +1,14 @@
-// What the app keeps: searches used per customer per month, saved deals, and the tags Claude gave
-// each shop product. Runs on any SQLite that takes one statement at a time: node:sqlite when the app
+// What the app keeps: searches used per customer per month, saved deals, the tags Claude gave
+// each shop product, and shoppers' 1 to 5 ratings of their searches. Runs on any SQLite that takes one statement at a time: node:sqlite when the app
 // runs on Node, and a Durable Object's built-in SQLite on Cloudflare.
 //   sql: { get(query, ...args) -> row or undefined, all(query, ...args) -> rows, run(query, ...args) }
 
 const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS usage (customer TEXT NOT NULL, month TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (customer, month))',
   'CREATE TABLE IF NOT EXISTS saved (customer TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (customer, id))',
-  'CREATE TABLE IF NOT EXISTS product_attrs (id TEXT PRIMARY KEY, updated TEXT NOT NULL, data TEXT NOT NULL)'
+  'CREATE TABLE IF NOT EXISTS product_attrs (id TEXT PRIMARY KEY, updated TEXT NOT NULL, data TEXT NOT NULL)',
+  // One rating per photo search: rating the same search again replaces it.
+  'CREATE TABLE IF NOT EXISTS ratings (customer TEXT NOT NULL, search TEXT NOT NULL, stars INTEGER NOT NULL, note TEXT NOT NULL DEFAULT \'\', member INTEGER NOT NULL DEFAULT 0, found INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, PRIMARY KEY (customer, search))'
 ];
 
 export function createStore(sql) {
@@ -20,9 +22,22 @@ export function createStore(sql) {
     save: (customer, item) => { sql.run('INSERT OR REPLACE INTO saved (customer, id, data, created) VALUES (?, ?, ?, ?)', customer, item.id, JSON.stringify(item), Date.now()); },
     unsave: (customer, id) => { sql.run('DELETE FROM saved WHERE customer = ? AND id = ?', customer, id); },
     attrs: id => { const r = sql.get('SELECT updated, data FROM product_attrs WHERE id = ?', id); return r ? { updated: r.updated, data: JSON.parse(r.data) } : null; },
-    putAttrs: (id, updated, data) => { sql.run('INSERT OR REPLACE INTO product_attrs (id, updated, data) VALUES (?, ?, ?)', id, updated, JSON.stringify(data)); }
+    putAttrs: (id, updated, data) => { sql.run('INSERT OR REPLACE INTO product_attrs (id, updated, data) VALUES (?, ?, ?)', id, updated, JSON.stringify(data)); },
+    rate: (customer, search, stars, note, member, found) => {
+      sql.run('INSERT INTO ratings (customer, search, stars, note, member, found, created) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (customer, search) DO UPDATE SET stars = excluded.stars, note = CASE WHEN excluded.note <> \'\' THEN excluded.note ELSE ratings.note END, created = excluded.created',
+        customer, search, stars, note, member ? 1 : 0, found ? 1 : 0, Date.now());
+    },
+    /** Count, average and how many of each score, for ratings since a time in milliseconds (0: all). */
+    ratingSummary: (since = 0) => {
+      const rows = sql.all('SELECT stars, COUNT(*) AS n FROM ratings WHERE created >= ? GROUP BY stars', since);
+      const dist = [0, 0, 0, 0, 0];
+      for (const r of rows) if (r.stars >= 1 && r.stars <= 5) dist[r.stars - 1] = Number(r.n);
+      const count = dist.reduce((a, b) => a + b, 0);
+      return { count, avg: count ? dist.reduce((a, n, i) => a + n * (i + 1), 0) / count : 0, dist };
+    },
+    recentRatings: (limit = 100) => sql.all('SELECT stars, note, member, found, created FROM ratings ORDER BY created DESC LIMIT ?', limit)
   };
 }
 
 /** The store's method names, for calling it from outside a Durable Object. */
-export const STORE_METHODS = ['usage', 'addUsage', 'addUsageBy', 'saved', 'savedCount', 'save', 'unsave', 'attrs', 'putAttrs'];
+export const STORE_METHODS = ['usage', 'addUsage', 'addUsageBy', 'saved', 'savedCount', 'save', 'unsave', 'attrs', 'putAttrs', 'rate', 'ratingSummary', 'recentRatings'];

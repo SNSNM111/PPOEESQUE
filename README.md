@@ -100,6 +100,14 @@ Further down, the homepage has an **Example search** (the outfit photo with each
 
 **Designer of the month** is a homepage section under the finder. It stays hidden until you fill in a designer's name: open **Online Store → Themes → Customize**, click **Designer of the month** on the homepage, and add the name, a photo of their work (with their permission), two or three sentences and a link to their shop. Change it each month.
 
+### Ratings
+
+After a photo search, shoppers can rate it from 1 (not useful) to 5 (spot on) and add a note. Once 10 searches are rated (change with `RATINGS_SHOW_AFTER`), the average shows above *How it works* in the finder. Every rating and note is on a private page: `https://<your worker address>/ratings?key=<key>`. The key is made from TOKEN_SECRET; get it with:
+
+```bash
+node -e "import('./src/token.js').then(m => console.log(m.ratingsKey(process.argv[1])))" "<your TOKEN_SECRET>"
+```
+
 ### Source it for me
 Under each piece's results, shoppers can ask you to find it: "Can't find it? We'll source it." The request is sent through your shop's contact form (rendered hidden on the homepage), so it arrives by email like any contact message, with Shopify's spam check. It holds the piece's description, the likely designer and era, the shopper's note and the closest finds so far. The photo isn't sent. The shopper's results are kept while the page reloads. Choose who can ask under **Source it for me** in the homepage section: everyone signed in, members only, or nobody.
 

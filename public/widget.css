@@ -170,3 +170,16 @@
 .ppq-checks .ppq-hint{margin-bottom:14px}
 .ppq-story .ppq-small{margin-top:0}
 .ppq-promise{font-size:13px;margin:-6px 0 4px}
+
+/* How was this search? */
+.ppq-rate{display:grid;gap:12px;max-width:560px;margin-top:56px}
+.ppq .ppq-rate .ppq-sub{margin:0;padding-top:14px;border-top:1px solid var(--ppq-ink)}
+.ppq-rate__row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ppq-rate__n{min-height:52px;border:1px solid var(--ppq-line);background:#fff;font-size:17px;cursor:pointer;transition:border-color .15s,background-color .15s,color .15s}
+.ppq-rate__n:hover{border-color:var(--ppq-ink)}
+.ppq-rate__n[aria-pressed="true"]{background:var(--ppq-ink);border-color:var(--ppq-ink);color:#fff}
+.ppq-rate__ends{display:flex;justify-content:space-between;color:var(--ppq-mut);font-size:12px;margin-top:-4px}
+.ppq-rate .ppq-row{margin-top:0}
+.ppq-rated{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0 0 4px;font-size:14px}
+.ppq-rated b{font-size:28px;font-weight:400;letter-spacing:-.03em}
+.ppq-rated span{color:var(--ppq-mut);width:100%;font-size:12px}

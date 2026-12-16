@@ -118,3 +118,23 @@ test('widget files are served', async () => {
   assert.equal((await fetch(base + '/widget.js')).status, 200);
   assert.equal((await fetch(base + '/widget.css')).status, 200);
 });
+
+test('ratings: signed-in shoppers rate a search 1 to 5; the average shows after enough ratings', async () => {
+  const { ratingsKey } = await import('../src/token.js');
+  assert.equal((await post('/api/rate', { search: 'abcdef123456', stars: 5 }, makeToken(0, false, SECRET))).status, 401, 'needs sign-in');
+  const t = makeToken(4242, false, SECRET);
+  assert.equal((await post('/api/rate', { search: 'abcdef123456', stars: 6 }, t)).status, 400);
+  assert.equal((await post('/api/rate', { search: 'bad id!', stars: 4 }, t)).status, 400);
+  assert.equal((await post('/api/rate', { search: 'abcdef123456', stars: 2, found: true }, t)).status, 200);
+  // Rating the same search again replaces the score and adds the note.
+  assert.equal((await post('/api/rate', { search: 'abcdef123456', stars: 4, note: 'Great <b>finds</b>' }, t)).status, 200);
+  let s = await (await fetch(base + '/api/rating-summary')).json();
+  assert.deepEqual(s, { count: 1, avg: null }, 'average hidden below the threshold');
+  for (let i = 0; i < 9; i++) await post('/api/rate', { search: `search${i}xyz`, stars: 5 }, makeToken(5000 + i, true, SECRET));
+  s = await (await fetch(base + '/api/rating-summary')).json();
+  assert.equal(s.count, 10);
+  assert.equal(s.avg, 4.9);
+  assert.equal((await fetch(base + '/ratings?key=wrong')).status, 404);
+  const page = await (await fetch(base + `/ratings?key=${ratingsKey(SECRET)}`)).text();
+  assert.ok(page.includes('4.9') && page.includes('Great &lt;b&gt;finds&lt;/b&gt;'), 'owner page shows the average and escaped notes');
+});

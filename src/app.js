@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { missingSettings } from './config.js';
-import { verifyToken, makeToken } from './token.js';
+import { verifyToken, makeToken, checkRatingsKey } from './token.js';
 import { searchLinks } from './links.js';
 import { approx } from './fx.js';
 import { mockListingSvg } from './mock.js';
@@ -34,17 +34,31 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
   const badImage = b => typeof b?.image !== 'string' || b.image.length > MAX_IMAGE_CHARS || !JPEG_B64.test(b.image);
   const curator = createCurator({ blocked: config.blockedBrands, independent: config.independentDesigners });
 
-  // Per-customer cap on item searches, and a short cache so repeat clicks don't search again.
+  // Per-customer caps per hour, and a short cache so repeat clicks don't search again.
   // Prices are kept 10 minutes at most, as Shopify Catalog's rules ask.
-  const recent = new Map();
+  function hourlyLimit(max) {
+    const recent = new Map();
+    return id => {
+      const cutoff = Date.now() - 3_600_000;
+      const times = (recent.get(id) || []).filter(t => t > cutoff);
+      if (times.length >= max) { recent.set(id, times); return false; }
+      times.push(Date.now()); recent.set(id, times);
+      if (recent.size > 5000) recent.delete(recent.keys().next().value);
+      return true;
+    };
+  }
+  const allowSearch = hourlyLimit(config.searchesPerHour);
+  const allowRating = hourlyLimit(30);
   const cache = new Map();
-  function allowSearch(id) {
-    const cutoff = Date.now() - 3_600_000;
-    const times = (recent.get(id) || []).filter(t => t > cutoff);
-    if (times.length >= config.searchesPerHour) { recent.set(id, times); return false; }
-    times.push(Date.now()); recent.set(id, times);
-    if (recent.size > 5000) recent.delete(recent.keys().next().value);
-    return true;
+  // The public average, kept 5 minutes so every page view doesn't ask the store.
+  let summary = null;
+  async function publicSummary() {
+    if (!summary || Date.now() - summary.at > 300_000) {
+      const s = await db.ratingSummary(0);
+      const showAfter = config.ratingsShowAfter ?? 10;
+      summary = { at: Date.now(), data: { count: s.count, avg: s.count >= showAfter ? Math.round(s.avg * 10) / 10 : null } };
+    }
+    return summary.data;
   }
   async function cached(source, image, opts) {
     const key = source.name + ':' + crypto.createHash('sha1').update(image + JSON.stringify(opts)).digest('hex');
@@ -111,6 +125,17 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       });
     },
 
+    // A shopper's 1 to 5 rating of one photo search, with an optional note.
+    async '/api/rate'(user, body) {
+      const stars = Number(body.stars), search = String(body.search || '');
+      if (!Number.isInteger(stars) || stars < 1 || stars > 5 || !/^[a-z0-9]{8,40}$/.test(search)) return json(400, { error: 'rating' });
+      if (!allowRating(user.customerId)) return json(429, { error: 'slow_down' });
+      const note = String(body.note || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
+      await db.rate(user.customerId, search, stars, note, user.member, body.found === true);
+      summary = null;
+      return json(200, { ok: true });
+    },
+
     async '/api/saved'(user, body) {
       const { action, deal, id } = body;
       if (action === 'add') {
@@ -148,17 +173,27 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         // Only the shop's own pages may call the API from a browser.
         const origin = req.headers.get('origin');
         const cors = origin && config.allowedOrigins.includes(origin)
-          ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Max-Age': '600' }
+          ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '600' }
           : {};
         let res;
         try {
-          res = req.method === 'OPTIONS' ? new Response(null, { status: 204 }) : await api(req, pathname, ctx);
+          if (req.method === 'OPTIONS') res = new Response(null, { status: 204 });
+          // The average rating, for showing on the site: no sign-in needed.
+          else if (pathname === '/api/rating-summary' && req.method === 'GET') res = json(200, await publicSummary());
+          else res = await api(req, pathname, ctx);
         } catch (err) {
           console.error(`[api] ${pathname}: ${err.stack || err.message}`);
           res = json(500, { error: 'server' });
         }
         for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
         return res;
+      }
+      // The owner's private ratings page. Its link holds a key made from TOKEN_SECRET.
+      if (pathname === '/ratings') {
+        if (!checkRatingsKey(searchParams.get('key'), config.tokenSecret)) return json(404, { error: 'not_found' });
+        const month = new Date(now().getFullYear(), now().getMonth(), 1).getTime();
+        const [all, thisMonth, recent] = await Promise.all([db.ratingSummary(0), db.ratingSummary(month), db.recentRatings(200)]);
+        return new Response(ratingsPage(all, thisMonth, recent), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' } });
       }
       if (pathname === '/health') {
         const photoSearch = budget && await budget.paused() ? 'paused for this month' : 'on';
@@ -226,4 +261,29 @@ export function cleanDeal(d) {
     off: Math.max(0, Math.min(99, Math.round(Number(d.off) || 0))), condition: String(d.condition || '').slice(0, 60),
     image: https(d.image), url: https(d.url)
   };
+}
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** The owner's ratings page: averages, how many of each score, and the latest ratings with notes. */
+export function ratingsPage(all, month, recent) {
+  const avg = s => (s.count ? s.avg.toFixed(1) : '–');
+  const bars = s => [5, 4, 3, 2, 1].map(n => {
+    const c = s.dist[n - 1], pct = s.count ? Math.round((c / s.count) * 100) : 0;
+    return `<div class="bar"><span>${n}</span><i><b style="width:${pct}%"></b></i><span>${c}</span></div>`;
+  }).join('');
+  const date = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+  const rows = recent.map(r => `<tr><td>${esc(date(r.created))}</td><td class="n">${esc(r.stars)}</td><td>${r.note ? esc(r.note) : '<span class="m">No note</span>'}</td><td class="m">${r.member ? 'Member' : 'Free'}${r.found ? '' : ' · no results'}</td></tr>`).join('');
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Ratings · PPOEESQUE</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;color:#000;-webkit-font-smoothing:antialiased}main{max-width:1000px;margin:0 auto;padding:40px 20px 80px}
+header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #000;padding-bottom:14px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:40px;margin:40px 0 56px}.k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#6f6f6f;margin:0 0 8px}
+.big{font-size:72px;letter-spacing:-.04em;line-height:1;margin:0}.big small{font-size:22px;color:#6f6f6f;letter-spacing:0}.count{color:#6f6f6f;margin:8px 0 20px}
+.bar{display:grid;grid-template-columns:16px 1fr 36px;gap:10px;align-items:center;font-size:13px;margin:6px 0}.bar i{height:8px;background:#eee;display:block}.bar b{display:block;height:100%;background:#000}.bar span:last-child{text-align:right;color:#6f6f6f}
+h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:500;border-top:1px solid #000;padding-top:14px}table{width:100%;border-collapse:collapse;font-size:14px}td{border-bottom:1px solid #e4e4e4;padding:12px 8px 12px 0;vertical-align:top}td.n{font-weight:600;font-size:16px}.m{color:#6f6f6f;font-size:12px}td:first-child{white-space:nowrap;color:#6f6f6f;font-size:12px}</style></head>
+<body><main><header><span>PPOEESQUE · Ratings</span><span>Private page</span></header>
+<div class="grid"><section><p class="k">All time</p><p class="big">${avg(all)}<small> / 5</small></p><p class="count">${all.count} rating${all.count === 1 ? '' : 's'}</p>${bars(all)}</section>
+<section><p class="k">This month</p><p class="big">${avg(month)}<small> / 5</small></p><p class="count">${month.count} rating${month.count === 1 ? '' : 's'}</p>${bars(month)}</section></div>
+<h2>Latest ratings</h2>${recent.length ? `<table>${rows}</table>` : '<p class="m">No ratings yet. They appear here as soon as shoppers rate a search.</p>'}
+</main></body></html>`;
 }

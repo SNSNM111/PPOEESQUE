@@ -23,6 +23,8 @@ export function loadConfig(env = process.env) {
     freeDeals: num(env.FREE_DEALS_PER_ITEM, 6),
     memberDeals: num(env.MEMBER_DEALS_PER_ITEM, 36),
     searchesPerHour: num(env.ITEM_SEARCHES_PER_HOUR, 60),
+    // The average rating shows on the site once this many searches have been rated.
+    ratingsShowAfter: num(env.RATINGS_SHOW_AFTER, 10),
     dbPath: env.DB_PATH || './data/finder.db',
     catalogFixture: env.CATALOG_FIXTURE || '',
     catalogRefreshMinutes: num(env.CATALOG_REFRESH_MINUTES, 360),

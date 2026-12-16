@@ -30,7 +30,7 @@
   const money = (v, c) => { try { return new Intl.NumberFormat(LANG, { style: 'currency', currency: c || CURRENCY }).format(v); } catch { return `${Number(v).toFixed(2)} ${c || CURRENCY}`; } };
   const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.4-4.5-9.3-9.1C1.3 8 3.4 4.8 6.6 4.8c2 0 3.4 1.1 4.4 2.5 1-1.4 2.4-2.5 4.4-2.5 3.2 0 5.3 3.2 3.9 6.6-1.9 4.6-9.3 9.1-9.3 9.1z"/></svg>';
 
-  const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, preOnly: false, maxPrice: 0, t0: 0, sourcing: -1, sourced: [] };
+  const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, preOnly: false, maxPrice: 0, t0: 0, sourcing: -1, sourced: [], searchId: '', rating: 0, rateNote: '', rateDraft: '', rated: null };
 
   root.innerHTML = `
   <div class="ppq">
@@ -155,7 +155,8 @@
     }).join('') : '';
   }
   function steps() {
-    return `<div class="ppq-intro"><h2 class="ppq-sub">How it works</h2><ol class="ppq-steps">
+    const rated = st.rated && st.rated.avg ? `<p class="ppq-rated"><b>${esc(st.rated.avg.toFixed(1))}</b> out of 5 <span>from ${esc(st.rated.count)} rating${st.rated.count === 1 ? '' : 's'} by shoppers</span></p>` : '';
+    return `<div class="ppq-intro">${rated}<h2 class="ppq-sub">How it works</h2><ol class="ppq-steps">
       <li><b>Upload a photo</b><span>Any look you love: a runway image, a street-style shot or your own outfit.</span></li>
       <li><b>We read every piece</b><span>Each piece, one by one. When we recognise it, we name the likely designer and era, what to check before you buy and a fair price.</span></li>
       <li><b>Find the original</b><span>Our own pieces first, then independent designers, pre-loved and archive, and new pieces on sale. Never fast fashion.</span></li></ol></div>`;
@@ -237,6 +238,30 @@
     else body = `<p>We'll source it for you. A real person, not a bot, searches resellers and archives, checks that it's genuine and emails you what we find.</p><button type="button" class="ppq-btn" data-act="source-open">Source it for me</button>`;
     return `<div class="ppq-source"><h3 class="ppq-sub">Can't find it?</h3>${body}</div>`;
   }
+  // "How was this search?": one 1 to 5 rating per photo, with an optional note after.
+  function rateBlock() {
+    if (!st.searchId) return '';
+    const on = st.rating;
+    const nums = [1, 2, 3, 4, 5].map(n => `<button type="button" class="ppq-rate__n" data-act="rate" data-n="${n}" aria-pressed="${on === n}" aria-label="${n} out of 5">${n}</button>`).join('');
+    let after = '';
+    if (on && st.rateNote === 'sent') after = '<p class="ppq-hint">Thanks, that helps us get better.</p>';
+    else if (on) after = `<p class="ppq-hint">Thanks for rating this search ${esc(on)} out of 5.</p>
+      <label class="ppq-field"><span>${on <= 3 ? 'What could be better? (optional)' : 'Anything to add? (optional)'}</span><textarea id="ppqRateNote" rows="2" maxlength="500">${esc(st.rateDraft)}</textarea></label>
+      <div class="ppq-row"><button type="button" class="ppq-btn ppq-ghost" data-act="rate-note">Send</button></div>`;
+    return `<div class="ppq-rate"><h3 class="ppq-sub">How was this search?</h3>
+      <div class="ppq-rate__row" role="group" aria-label="Rate this search from 1, not useful, to 5, spot on">${nums}</div>
+      <p class="ppq-rate__ends" aria-hidden="true"><span>Not useful</span><span>Spot on</span></p>${after}</div>`;
+  }
+  const foundAny = () => Object.values(st.results).some(r => r.status === 'done' && ((r.own || []).length || (r.deals || []).length));
+  async function sendRating(note) {
+    try {
+      await call('/api/rate', { search: st.searchId, stars: st.rating, note: note || '', found: foundAny() });
+      if (note) { st.rateNote = 'sent'; st.rateDraft = ''; renderMain(); }
+    } catch (e) {
+      toast(e.message === 'slow_down' ? "You're rating very fast. Try again later." : "Couldn't save your rating. Try again.");
+    }
+  }
+
   function renderResults() {
     const it = st.items[st.active], r = st.results[st.active], m = $('ppqMain');
     const head = `<h2 class="ppq-h">${esc(it.label)}</h2>` + story(it, r);
@@ -256,6 +281,7 @@
       <div id="ppqDeals"></div>
       ${st.session.affiliate ? '<p class="ppq-hint ppq-small">PPOEESQUE may earn a commission from some links.</p>' : ''}`}
       ${(r.links || []).length ? `<p class="ppq-more"><span>Search resale shops in Europe</span> ${r.links.filter(l => safeUrl(l.url)).map(l => `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</p>` : ''}
+      ${rateBlock()}
       ${sourceBlock()}`;
     const sort = $('ppqSort');
     if (sort) { sort.value = st.sort; $('ppqMax').value = String(st.maxPrice); $('ppqSale').checked = st.saleOnly; $('ppqPre').checked = st.preOnly; renderDeals(); }
@@ -295,13 +321,14 @@
     st.photo = fit(img, w, h, 1280);
     st.photoUrl = st.photo.toDataURL('image/jpeg', 0.9);
     if (img.close) img.close();
-    Object.assign(st, { items: [], results: {}, active: 0, err: '', view: 'detecting', t0: Date.now(), sourcing: -1, sourced: [] });
+    Object.assign(st, { items: [], results: {}, active: 0, err: '', view: 'detecting', t0: Date.now(), sourcing: -1, sourced: [], searchId: '', rating: 0, rateNote: '', rateDraft: '' });
     render();
     tick = setInterval(() => { const el = $('ppqElapsed'); if (el) el.textContent = Math.round((Date.now() - st.t0) / 1000) + 's'; }, 1000);
     try {
       const data = await call('/api/detect', { image: b64(st.photo, 0.85), width: st.photo.width, height: st.photo.height });
       setSession(data);
       st.items = data.items.map(it => ({ ...it, thumb: crop(it.box, 120).toDataURL('image/jpeg', 0.8) }));
+      if (st.items.length) st.searchId = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
       if (!st.items.length) st.err = (data.note ? data.note + ' ' : '') + "We couldn't pick out any clothing, shoes or bags in this photo. Try a clearer photo of the outfit.";
       st.view = 'results';
     } catch (e) {
@@ -366,7 +393,7 @@
   function keepState() {
     const results = {};
     for (const [i, r] of Object.entries(st.results)) if (r.status === 'done') results[i] = r;
-    try { sessionStorage.setItem(KEEP, JSON.stringify({ at: Date.now(), photoUrl: st.photoUrl, items: st.items, results, active: st.active, sourcing: st.sourcing, sourced: st.sourced })); } catch { /* storage full or off: the request still goes */ }
+    try { sessionStorage.setItem(KEEP, JSON.stringify({ at: Date.now(), photoUrl: st.photoUrl, items: st.items, results, active: st.active, sourcing: st.sourcing, sourced: st.sourced, searchId: st.searchId, rating: st.rating, rateNote: st.rateNote })); } catch { /* storage full or off: the request still goes */ }
   }
   function sendSource() {
     const f = SOURCE_FORM, body = f && f.querySelector('[name="contact[body]"]');
@@ -391,7 +418,7 @@
       } catch { /* keep the address */ }
     }
     if (saved && Date.now() - saved.at < 30 * 60_000 && saved.photoUrl && Array.isArray(saved.items) && (sent || failed)) {
-      Object.assign(st, { photoUrl: saved.photoUrl, items: saved.items, results: saved.results || {}, active: saved.active || 0, sourced: saved.sourced || [], sourcing: saved.sourcing });
+      Object.assign(st, { photoUrl: saved.photoUrl, items: saved.items, results: saved.results || {}, active: saved.active || 0, sourced: saved.sourced || [], sourcing: saved.sourcing, searchId: saved.searchId || '', rating: saved.rating || 0, rateNote: saved.rateNote || '' });
       if (sent) { st.sourced.push(saved.sourcing); st.sourcing = -1; }
       const img = new Image();
       img.onload = () => { st.photo = fit(img, img.naturalWidth, img.naturalHeight, 1280); };
@@ -416,6 +443,8 @@
     else if (a === 'source-open') { st.sourcing = st.active; renderMain(); const t = $('ppqSourceNote'); if (t) t.focus(); }
     else if (a === 'source-close') { st.sourcing = -1; renderMain(); }
     else if (a === 'source-send') sendSource();
+    else if (a === 'rate') { st.rating = Number(b.dataset.n); if (st.rateNote !== 'sent') st.rateNote = 'open'; renderMain(); sendRating(''); const n = root.querySelector(`[data-act="rate"][data-n="${st.rating}"]`); if (n) n.focus(); }
+    else if (a === 'rate-note') { const note = String(($('ppqRateNote') || {}).value || '').trim().slice(0, 500); if (note) sendRating(note); else { st.rateNote = 'sent'; renderMain(); } }
     else if (a === 'save' || a === 'unsave') toggleSave(b.dataset.id);
     else if (a === 'saved') openSaved();
     else if (a === 'close') closeSaved();
@@ -427,6 +456,7 @@
     else if (e.target.id === 'ppqSale') { st.saleOnly = e.target.checked; renderDeals(); }
     else if (e.target.id === 'ppqPre') { st.preOnly = e.target.checked; renderDeals(); }
   });
+  root.addEventListener('input', e => { if (e.target.id === 'ppqRateNote') st.rateDraft = e.target.value; });
   root.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ppqDrawer').hidden) closeSaved(); });
   const side = $('ppqSide');
   side.addEventListener('dragover', e => { e.preventDefault(); side.classList.add('ppq-drag'); });
@@ -439,6 +469,10 @@
 
   restoreState();
   render();
+  // The average rating, once enough shoppers have rated: shown above How it works.
+  fetch(API + '/api/rating-summary').then(r => (r.ok ? r.json() : null)).then(d => {
+    if (d && typeof d.avg === 'number' && d.count > 0) { st.rated = d; if (!st.items.length && st.view !== 'detecting') renderMain(); }
+  }).catch(() => {});
   call('/api/session').then(data => {
     setSession(data);
     st.view = data.loggedIn ? (data.left > 0 || st.items.length ? 'results' : 'limit') : 'login';

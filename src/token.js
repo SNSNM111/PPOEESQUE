@@ -19,6 +19,16 @@ export function verifyToken(token, secret, ttlSeconds, nowSeconds = Date.now() /
   return { customerId: cid === '0' ? null : cid, member: mem === '1' };
 }
 
+/** The key in the link to the owner's private ratings page, made from the same secret. */
+export function ratingsKey(secret) {
+  return secret ? sign('ppoeesque-ratings-page', secret).slice(0, 32) : '';
+}
+export function checkRatingsKey(key, secret) {
+  const want = ratingsKey(secret);
+  if (!want || typeof key !== 'string' || key.length !== want.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(key), Buffer.from(want));
+}
+
 /** Same format as the theme section makes. Used by tests and the local dev page. */
 export function makeToken(customerId, member, secret, ts = Math.floor(Date.now() / 1000)) {
   const payload = `${customerId || 0}.${member ? 1 : 0}.${ts}`;

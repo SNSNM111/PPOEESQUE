@@ -157,9 +157,8 @@
   function steps() {
     return `<div class="ppq-intro"><h2 class="ppq-sub">How it works</h2><ol class="ppq-steps">
       <li><b>Upload a photo</b><span>Any look you love: a runway image, a street-style shot or your own outfit.</span></li>
-      <li><b>We read every piece</b><span>Each piece, one by one. When we recognise it, we name the likely designer and era.</span></li>
-      <li><b>Find the original</b><span>Our own pieces first, then independent designers, pre-loved and archive, and new pieces on sale. Never fast fashion.</span></li>
-      <li><b>Know what you're buying</b><span>The piece's story, what to check before you buy, and a fair price. Can't find it? A real person sources it for you.</span></li></ol></div>`;
+      <li><b>We read every piece</b><span>Each piece, one by one. When we recognise it, we name the likely designer and era, what to check before you buy and a fair price.</span></li>
+      <li><b>Find the original</b><span>Our own pieces first, then independent designers, pre-loved and archive, and new pieces on sale. Never fast fashion.</span></li></ol></div>`;
   }
   function renderMain() {
     const m = $('ppqMain'), s = st.session;

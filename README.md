@@ -24,8 +24,10 @@ Shopper's browser ──photo──▶ your server ──▶ Claude (what's in t
 | --- | --- | --- | --- |
 | Shopify Catalog | Photo search across products from Shopify stores worldwide, many of them resale and designer shops. Pre-loved first, then new; sale prices shown. | Free | Nothing to start. A free key (recommended for launch) raises the limit to 5 searches a second. |
 | eBay | Photo search on eBay | Free, 5,000 calls a day | eBay developer keys |
-| Google Lens (SerpApi) | Lookalikes from shops across the web | Free plan: 250 searches a month. The app stops at the limit, so it never costs anything. | A free SerpApi account |
+| Google Lens (SerpApi) | Lookalikes from shops across the web, including resale sites with no free access of their own | Free plan: 250 searches a month, shared by all shoppers (`LENS_FOR=all`; `members` keeps it for members). The app stops at the limit, so it never costs anything. | A free SerpApi account |
 | Search links | Under each piece, resale shops for where the shopper is: Vinted and Catawiki in Europe, Marktplaats (Netherlands) or 2dehands (Belgium), The RealReal, Poshmark and Mercari in the US, Poshmark in Canada, Mercari in Japan, and Vestiaire Collective, Depop, Grailed and eBay everywhere, opened with the search filled in (with the likely designer, when there is one) | Free | Nothing |
+
+`/health` lists the sources that are switched on (`sources`), who gets each, and how many Google Lens searches are left this month.
 
 Results from the sources take turns in the list and repeats are removed. Then PPOEESQUE's point of view is applied (`src/curate.js`):
 
@@ -42,7 +44,7 @@ Not used, and why: Google Lens has no free official API (SerpApi's free plan is 
 
 | What | Where | Cost |
 | --- | --- | --- |
-| Anthropic API key | console.anthropic.com → API keys (add billing first) | about $0.02–0.05 per photo, capped at $5 a month by default |
+| Anthropic API key | console.anthropic.com → API keys (add billing first) | about $0.02–0.05 per photo, capped at $100 a month (`CLAUDE_MONTHLY_BUDGET_USD`) |
 | Shopify Catalog key (optional, recommended) | dev.shopify.com/dashboard → Catalogs → Get an API key | free |
 | eBay developer keys (optional) | developer.ebay.com → Application keys | free, 5,000 calls a day by default |
 | eBay Partner Network campaign id (optional) | partnernetwork.ebay.com | free; earns commission on clicks |
@@ -153,10 +155,10 @@ npx eas-cli submit --platform all
 
 To update the web preview after changing the app, run `npm run build:app` in the main folder and push.
 
-## What Claude costs, and the $5 cap
+## What Claude costs, and the monthly cap
 Only reading the shopper's photo uses Claude, about $0.02–0.05 a photo. Searching other shops is free.
 The app adds up the real cost of every answer and pauses photo search just before
-`CLAUDE_MONTHLY_BUDGET_USD` (set to 5 in `wrangler.jsonc`) is reached in a calendar month; shoppers
+`CLAUDE_MONTHLY_BUDGET_USD` (set to 100 in `wrangler.jsonc`) is reached in a calendar month; shoppers
 then see "Photo search is taking a break" and everything else keeps working. It starts again on the
 1st. Anthropic's prepaid credit is a second cap: keep automatic top-up off and photo search also
 pauses when the credit runs out. `/health` shows `"photoSearch": "on"` or `"paused for this month"`.

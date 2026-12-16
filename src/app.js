@@ -236,7 +236,9 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         // Loads the shop's products in the background if they are missing or old.
         const loading = catalog.list(ctx?.waitUntil?.bind(ctx)).catch(() => {});
         ctx?.waitUntil?.(loading);
-        return json(200, { ok: true, mock: config.mock, shopProducts: catalog.size(), shopProductsError: catalog.lastError?.() || undefined, photoSearch, missingSettings: missingSettings(config) });
+        return json(200, { ok: true, mock: config.mock, shopProducts: catalog.size(), shopProductsError: catalog.lastError?.() || undefined, photoSearch, missingSettings: missingSettings(config),
+          // Which outside shops are switched on (their keys are set), and who gets each.
+          sources: await Promise.all(sources.map(async s => ({ name: s.name, for: s.forUser ? (config.lens.forAll ? 'everyone' : 'members') : 'everyone', ...(s.left ? { leftThisMonth: await s.left().catch(() => undefined) } : {}) }))) });
       }
       if (config.mock && /^\/mock\/listing-\d+\.svg$/.test(pathname)) {
         return new Response(mockListingSvg(Number(pathname.match(/\d+/)[0]) || 0), { headers: { 'Content-Type': 'image/svg+xml' } });

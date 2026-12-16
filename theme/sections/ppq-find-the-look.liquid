@@ -144,12 +144,16 @@
         {%- endform -%}
         </div>
       {%- endif -%}
-      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=10">
-      <script src="{{ api | escape }}/widget.js?v=10" defer></script>
+      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=11">
+      <script src="{{ api | escape }}/widget.js?v=11" defer></script>
     {%- endif -%}
 
     {%- comment -%} What makes PPOEESQUE different, under the finder. Empty promises are skipped. {%- endcomment -%}
     {%- if section.settings.promises_on -%}
+      <div class="ppq-why">
+      {%- if section.settings.promises_heading != blank -%}
+        <h2 class="ppq-label ppq-why__label">{{ section.settings.promises_heading | escape }}</h2>
+      {%- endif -%}
       <ul class="ppq-promises">
         {%- for n in (1..4) -%}
           {%- assign t_key = 'promise_' | append: n | append: '_title' -%}
@@ -159,6 +163,7 @@
           {%- endif -%}
         {%- endfor -%}
       </ul>
+      </div>
     {%- endif -%}
   </div>
 </div>
@@ -179,6 +184,7 @@
     { "type": "richtext", "id": "intro", "label": "Intro", "default": "<p>Upload a photo of a look you love. We find the original, the pre-loved piece and the independent designer who does it better. Never fast fashion.</p>" },
     { "type": "header", "content": "What makes PPOEESQUE different" },
     { "type": "checkbox", "id": "promises_on", "label": "Show under the finder", "default": true },
+    { "type": "text", "id": "promises_heading", "label": "Small heading above them", "default": "Why PPOEESQUE" },
     { "type": "text", "id": "promise_1_title", "label": "1. Title", "default": "Originals, not copies" },
     { "type": "textarea", "id": "promise_1_text", "label": "1. Text", "default": "We never show fast fashion, new or second-hand. Only the original, pre-loved, or independent designers." },
     { "type": "text", "id": "promise_2_title", "label": "2. Title", "default": "Know what you're buying" },

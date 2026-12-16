@@ -41,6 +41,17 @@
       assign membership_price = membership_product.price | money
     endif
   endif
+  comment
+    The sign-in link returns visitors to this page. With Shopify's customer accounts the login address
+    already has a query string, so the return address is added with & rather than a second ?.
+  endcomment
+  assign login_url = routes.account_login_url
+  assign return_path = request.path | url_encode
+  if login_url contains '?'
+    assign login_url = login_url | append: '&return_url=' | append: return_path
+  else
+    assign login_url = login_url | append: '?return_url=' | append: return_path
+  endif
   assign payload = cid | append: '.' | append: mem | append: '.' | append: ts
   assign sig = payload | hmac_sha256: section.settings.secret
 -%}
@@ -110,7 +121,7 @@
         id="ppq-finder"
         data-api="{{ api | escape }}"
         data-token="{{ payload }}.{{ sig }}"
-        data-login="{{ routes.account_login_url }}?return_url={{ request.path | url_encode }}"
+        data-login="{{ login_url | escape }}"
         data-register="{{ routes.account_register_url }}"
         data-membership="{{ membership_url | escape }}"
         data-membership-price="{{ membership_price | strip_html | escape }}"

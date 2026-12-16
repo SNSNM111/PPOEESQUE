@@ -10,7 +10,9 @@
     try { return new Intl.NumberFormat(lang, { style: 'currency', currency: cur, maximumFractionDigits: digits, minimumFractionDigits: digits === 0 ? 0 : undefined }).format(v); }
     catch { return `${cur} ${Math.round(v)}`; }
   };
-  const countryName = c => { try { return new Intl.DisplayNames([lang], { type: 'region' }).of(c) || c; } catch { return c; } };
+  // Country names, with "the" where English needs it (the Netherlands, the United States).
+  const THE = new Set('US GB NL AE PH BS DO GM KY MV MH SB VG VI TC FK FO CF CD CG SC'.split(' '));
+  const countryName = c => { try { const n = new Intl.DisplayNames([lang], { type: 'region' }).of(c) || c; return /^en/i.test(lang) && THE.has(c) ? `the ${n}` : n; } catch { return c; } };
 
   document.querySelectorAll('[data-ppq-sample]').forEach(root => {
     if (root.dataset.ready) return;

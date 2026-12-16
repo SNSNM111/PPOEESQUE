@@ -28,7 +28,9 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeUrl = u => (typeof u === 'string' && (u.startsWith('https://') || (u.startsWith('/') && !u.startsWith('//')) || (API && u.startsWith(API + '/'))) ? u : '');
   const money0 = (v, c) => { try { return new Intl.NumberFormat(LANG, { style: 'currency', currency: c || CURRENCY, maximumFractionDigits: 0 }).format(v); } catch { return `${Math.round(v)} ${c || CURRENCY}`; } };
-  const place = code => { try { return new Intl.DisplayNames([LANG], { type: 'region' }).of(code) || ''; } catch { return ''; } };
+  // Country names, with "the" where English needs it (the Netherlands, the United States).
+  const THE = new Set('US GB NL AE PH BS DO GM KY MV MH SB VG VI TC FK FO CF CD CG SC'.split(' '));
+  const place = code => { try { const n = new Intl.DisplayNames([LANG], { type: 'region' }).of(code) || ''; return n && /^en/i.test(LANG) && THE.has(code) ? `the ${n}` : n; } catch { return ''; } };
   // The server also gives each listing a rough price in the shopper's currency (approx).
   const SHOP_CURRENCY = 'EUR';
   // The shopper's own currency and its rough rate from euros, from the server (by where they are).

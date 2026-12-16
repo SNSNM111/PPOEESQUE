@@ -3203,6 +3203,10 @@ body:has(.ppq-page > .ppq-endcta:last-child) .ppq-footer {
   line-height: 1.5;
 }
 
+.ppq-sm__facts:not([hidden]) + .ppq-sm__live {
+  margin-top: -16px;
+}
+
 .ppq-sm__facts dd small {
   margin-left: 6px;
   color: var(--ppq-mut);

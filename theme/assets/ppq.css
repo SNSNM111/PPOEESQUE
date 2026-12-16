@@ -529,6 +529,7 @@
 }
 
 .ppq-promises b {
+  padding-right: 44px;
   font-family: var(--font-heading--family);
   font-weight: 400;
   font-size: clamp(24px, 2.1vw, 30px);
@@ -537,7 +538,9 @@
 }
 
 .ppq-promise__plus {
-  position: relative;
+  position: absolute;
+  top: clamp(18px, 1.8vw, 26px);
+  right: clamp(18px, 1.8vw, 26px);
   width: 34px;
   height: 34px;
   border: 1px solid var(--ppq-ink);

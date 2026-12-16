@@ -94,6 +94,8 @@ The `theme/` folder also holds a minimal, finder-first storefront: the homepage 
 
 ### What makes PPOEESQUE different, and Designer of the month
 
+Next to the headline, the homepage shows a large photo (the frosted shoe by default). To use another one, open the homepage section in the theme editor and pick a **Photo next to the heading**, or untick **Show a photo next to the heading** to hide it. A separate **Large photo** section is also available to add further down.
+
 Under the finder, the homepage shows four short promises (originals not copies, know what you're buying, a real person behind it, made for Europe). Change or hide them in the homepage section under **What makes PPOEESQUE different**.
 
 Further down, the homepage has an **Example search** (the outfit photo with each piece marked), a black **Statement** band, a **Membership teaser** (its button invites people to try the finder for free until you turn on *Membership is open*), **Questions** and an **Email sign-up** (people who sign up appear under Customers with the tag `newsletter`). All their text can be changed in the theme editor.

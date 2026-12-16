@@ -198,10 +198,15 @@
     "news": {
       "type": "ppq-newsletter",
       "settings": {}
+    },
+    "visual": {
+      "type": "ppq-visual",
+      "settings": {}
     }
   },
   "order": [
     "finder",
+    "visual",
     "example",
     "statement",
     "designer",

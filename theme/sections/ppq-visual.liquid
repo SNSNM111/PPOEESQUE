@@ -1,0 +1,44 @@
+{%- comment -%}
+  A large photo with a headline: on wide screens the photo fills the right half to the edge of the screen.
+  Uses the photo in the theme's assets unless another one is chosen.
+{%- endcomment -%}
+{%- assign s = section.settings -%}
+<div class="ppq-visual">
+  <div class="ppq-visual__grid">
+    <div class="ppq-visual__pic">
+      {%- if s.image -%}
+        {{ s.image | image_url: width: 1800 | image_tag: loading: 'lazy', widths: '600, 900, 1200, 1800', sizes: '(min-width: 900px) 50vw, 100vw', alt: s.image_alt }}
+      {%- else -%}
+        <img
+          src="{{ 'ppq-visual-1500.jpg' | asset_url }}"
+          srcset="{{ 'ppq-visual-900.jpg' | asset_url }} 900w, {{ 'ppq-visual-1500.jpg' | asset_url }} 1500w"
+          sizes="(min-width: 900px) 50vw, 100vw"
+          width="1500" height="2000" loading="lazy" alt="{{ s.image_alt | escape }}">
+      {%- endif -%}
+    </div>
+    <div class="ppq-visual__text ppq-reveal">
+      <p class="ppq-label ppq-kicker">{{ s.kicker | escape }}</p>
+      <h2 class="ppq-title">{{ s.heading | escape }}{% if s.heading_2 != blank %}<span>{{ s.heading_2 | escape }}</span>{% endif %}</h2>
+      {%- if s.text != blank -%}<p class="ppq-visual__body">{{ s.text | escape }}</p>{%- endif -%}
+      {%- if s.link_label != blank -%}<a class="ppq-arrow" href="#ppq-finder">{{ s.link_label | escape }}</a>{%- endif -%}
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Large photo",
+  "tag": "section",
+  "class": "section-wrapper",
+  "settings": [
+    { "type": "image_picker", "id": "image", "label": "Photo", "info": "Optional. Without one, the photo in the theme is used. A tall photo works best." },
+    { "type": "text", "id": "image_alt", "label": "Photo description", "default": "A frosted, sculpted high-heel mule on a grey background" },
+    { "type": "text", "id": "kicker", "label": "Small heading", "default": "Find the look" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Every piece" },
+    { "type": "text", "id": "heading_2", "label": "Second line, in grey", "default": "has an original." },
+    { "type": "textarea", "id": "text", "label": "Text", "default": "Saw it on Instagram, in a magazine or on someone in the street? Upload the photo. We find the original, never the copy." },
+    { "type": "text", "id": "link_label", "label": "Link back up to the finder", "default": "Upload a photo" }
+  ],
+  "presets": [{ "name": "Large photo" }]
+}
+{% endschema %}

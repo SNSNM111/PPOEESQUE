@@ -1075,3 +1075,63 @@
 body:has(.content-for-layout > .shopify-section:last-child .ppq-news) .ppq-footer {
   margin-top: 0;
 }
+
+/* ---------- Large photo ---------- */
+.ppq-visual {
+  margin-top: clamp(56px, 7vw, 104px);
+  color: var(--ppq-ink);
+}
+
+.ppq-visual__grid {
+  display: grid;
+}
+
+.ppq-visual__pic {
+  background: #6d6c64;
+  overflow: hidden;
+}
+
+.ppq-visual__pic img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: 50% 60%;
+}
+
+.ppq-visual__text {
+  padding: 40px var(--ppq-gutter) 0;
+}
+
+.ppq-visual__body {
+  margin: 28px 0 8px;
+  max-width: 40ch;
+  font-size: clamp(17px, 1.5vw, 21px);
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-visual__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'text pic';
+  }
+
+  .ppq-visual__pic {
+    grid-area: pic;
+  }
+
+  .ppq-visual__pic img {
+    height: 100%;
+    max-height: 1000px;
+    aspect-ratio: auto;
+    min-height: min(88vh, 900px);
+  }
+
+  .ppq-visual__text {
+    grid-area: text;
+    align-self: end;
+    padding: 64px clamp(40px, 6vw, 112px) 0 max(var(--ppq-gutter), calc((100vw - var(--ppq-max)) / 2 + var(--ppq-gutter)));
+  }
+}

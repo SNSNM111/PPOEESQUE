@@ -176,10 +176,10 @@
                 {%- if pimg != blank -%}
                   <img class="ppq-promise__img" src="{{ pimg | image_url: width: 1000 }}" srcset="{{ pimg | image_url: width: 640 }} 640w, {{ pimg | image_url: width: 1000 }} 1000w" sizes="(min-width: 1000px) 25vw, (min-width: 700px) 50vw, 72vw" width="1000" height="1250" alt="" loading="lazy" style="object-position: {{ pimg.presentation.focal_point | default: '50% 50%' }}">
                 {%- else -%}
-                  {%- comment -%} Freely licensed designer photos from Wikimedia Commons (credited under the cards); the 4th source photo is smaller, so its largest file is too. {%- endcomment -%}
+                  {%- comment -%} Freely licensed photos from Wikimedia Commons, credited under the cards. {%- endcomment -%}
                   {%- assign p_sm = 'ppq-promise-' | append: n | append: '-sm.jpg' -%}
                   {%- assign p_lg = 'ppq-promise-' | append: n | append: '-lg.jpg' -%}
-                  {%- assign p_w = '640,1000|640,1000|640,1000|640,848' | split: '|' -%}
+                  {%- assign p_w = '640,1000|640,1000|640,1000|640,1000' | split: '|' -%}
                   {%- assign p_w = p_w[forloop.index0] | split: ',' -%}
                   <img class="ppq-promise__img" src="{{ p_lg | asset_url }}" srcset="{{ p_sm | asset_url }} {{ p_w[0] }}w, {{ p_lg | asset_url }} {{ p_w[1] }}w" sizes="(min-width: 1000px) 25vw, (min-width: 700px) 50vw, 72vw" width="800" height="1000" alt="" loading="lazy">
                 {%- endif -%}
@@ -237,7 +237,7 @@
     { "type": "text", "id": "demo_labels", "label": "What each piece turns out to be", "default": "Pre-loved|Indie designer|New", "info": "Short labels, separated by |, in the same order as the boxes." },
     { "type": "checkbox", "id": "promises_on", "label": "Show under the finder", "default": true },
     { "type": "text", "id": "promises_heading", "label": "Small heading above them", "default": "Why PPOEESQUE" },
-    { "type": "checkbox", "id": "promise_photos_on", "label": "Show a photo behind each card", "default": true, "info": "Pick a photo for each card below. Without one, a card shows a designer photo from Wikimedia Commons." },
+    { "type": "checkbox", "id": "promise_photos_on", "label": "Show a photo behind each card", "default": true, "info": "Pick a photo for each card below. Without one, a card shows a photo from Wikimedia Commons that matches its title." },
     { "type": "richtext", "id": "promise_credits", "label": "Photo credits under the cards", "info": "Needed when you use photos with a Creative Commons licence: name the photographer and the licence, with a link." },
     { "type": "checkbox", "id": "promise_photos_tint", "label": "Tint the photos with the card colours", "default": true, "info": "White and grey backgrounds take on each card's colour, like a coloured studio wall." },
     { "type": "text", "id": "promise_1_title", "label": "1. Title", "default": "Originals, not copies" },

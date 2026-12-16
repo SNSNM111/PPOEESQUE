@@ -9,11 +9,20 @@
   assign about_url = section.settings.about_page.url | default: '/pages/about-us'
   assign home_label = section.settings.home_label | default: 'Find the look'
   assign about_label = section.settings.about_label | default: 'About'
+  comment
+    "Find the look" goes to its own page once a page with the handle find-the-look exists
+    (Online Store > Pages, template "find-the-look"). Until then it goes to the homepage.
+  endcomment
+  assign finder_url = routes.root_url
+  assign finder_page = pages['find-the-look']
+  if finder_page.url != blank
+    assign finder_url = finder_page.url
+  endif
 -%}
 <div class="ppq-header">
   <div class="ppq-container ppq-header__row">
     <nav class="ppq-header__nav" aria-label="Main">
-      <a href="{{ routes.root_url }}"{% if template.name == 'index' %} aria-current="page"{% endif %}>{{ home_label | escape }}</a>
+      <a href="{{ finder_url }}"{% if request.path == finder_url or template.name == 'index' and finder_url == routes.root_url %} aria-current="page"{% endif %}>{{ home_label | escape }}</a>
       <a href="{{ about_url }}"{% if request.path == about_url %} aria-current="page"{% endif %}>{{ about_label | escape }}</a>
     </nav>
     <a class="ppq-wordmark" href="{{ routes.root_url }}" aria-label="{{ shop.name | escape }}, home">{% render 'ppq-logo' %}</a>

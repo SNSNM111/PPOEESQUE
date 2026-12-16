@@ -89,6 +89,8 @@ These are new files. Nothing on your existing pages changes.
    - **Membership page:** the page or product where people join
 3. Save. Add the page to your menu under **Online Store → Navigation**.
 
+With the PPOEESQUE header (below), the *Find the look* link goes to this page as soon as it exists, and to the homepage until then. The homepage keeps the finder too, under its own heading (*The finder* settings in the section), with a floating *Upload a photo* button once it's out of sight.
+
 ### Optional: make the finder the whole site
 The `theme/` folder also holds a minimal, finder-first storefront: the homepage is the finder, the header has only *Find the look* and *About* (plus account and cart), text pages get an editorial layout, and the footer is one line. To use it on a copy of your theme:
 1. Add `theme/assets/ppq.css`, and the `ppq-header`, `ppq-footer`, `ppq-page` and `ppq-find-the-look` sections.

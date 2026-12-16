@@ -110,6 +110,14 @@
       </div>
     {%- endunless -%}
 
+    {%- comment -%} The finder's own heading, so it stands out as the main block of the page. {%- endcomment -%}
+    {%- if section.settings.stage_heading != blank -%}
+      <div class="ppq-stage__head">
+        {%- if section.settings.stage_kicker != blank -%}<p class="ppq-label ppq-kicker">{{ section.settings.stage_kicker | escape }}</p>{%- endif -%}
+        <h2 class="ppq-title">{{ section.settings.stage_heading | escape }}{% if section.settings.stage_heading_2 != blank %}<span>{{ section.settings.stage_heading_2 | escape }}</span>{% endif %}</h2>
+      </div>
+    {%- endif -%}
+
     {%- if api == blank or section.settings.secret == blank -%}
       <p>Find the look isn't set up yet. In the theme editor, add the app address and secret to this section.</p>
     {%- else -%}
@@ -152,8 +160,30 @@
         {%- endform -%}
         </div>
       {%- endif -%}
-      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=15">
-      <script src="{{ api | escape }}/widget.js?v=15" defer></script>
+      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=16">
+      <script src="{{ api | escape }}/widget.js?v=16" defer></script>
+      {%- comment -%}
+        A floating "Upload a photo" button, shown once the photo at the top and the finder are both
+        out of sight, so the finder is always one tap away. It works like the button on the photo.
+      {%- endcomment -%}
+      {%- if section.settings.float_label != blank -%}
+        <a class="ppq-float" href="#ppq-finder" data-ppq-upload hidden>{{ section.settings.float_label | escape }}</a>
+        <script>
+          (function () {
+            var btn = document.querySelector('.ppq-float');
+            var watch = [document.getElementById('ppq-finder'), document.querySelector('.ppq-hero'), document.querySelector('.ppq-footer')].filter(Boolean);
+            if (!btn || !('IntersectionObserver' in window)) return;
+            var seen = new Map();
+            var io = new IntersectionObserver(function (list) {
+              list.forEach(function (e) { seen.set(e.target, e.isIntersecting); });
+              var any = false; seen.forEach(function (v) { if (v) any = true; });
+              btn.hidden = false;
+              btn.classList.toggle('is-on', !any);
+            }, { rootMargin: '0px 0px -10% 0px' });
+            watch.forEach(function (el) { io.observe(el); });
+          })();
+        </script>
+      {%- endif -%}
     {%- endif -%}
   {%- comment -%} How it works: the same customer journey as the About page, full width, between the finder and the promises. {%- endcomment -%}
   {%- if section.settings.journey_on -%}
@@ -282,6 +312,35 @@
       "id": "intro",
       "label": "Intro",
       "default": "<p>Upload a photo of a look you love. We find the original, new or pre-loved, and the independent designer who does it better. Designers always come first.</p>"
+    },
+    {
+      "type": "header",
+      "content": "The finder"
+    },
+    {
+      "type": "text",
+      "id": "stage_kicker",
+      "label": "Small heading",
+      "default": "The finder"
+    },
+    {
+      "type": "text",
+      "id": "stage_heading",
+      "label": "Heading",
+      "default": "Start with a photo.",
+      "info": "Shown above the upload box. Leave empty to hide."
+    },
+    {
+      "type": "text",
+      "id": "stage_heading_2",
+      "label": "Second line, in grey"
+    },
+    {
+      "type": "text",
+      "id": "float_label",
+      "label": "Floating button",
+      "default": "Upload a photo",
+      "info": "A button at the bottom of the screen once the finder is out of sight. Leave empty to hide."
     },
     {
       "type": "header",

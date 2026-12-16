@@ -193,7 +193,8 @@
     ['We read every piece', 'Each piece, one by one. When we recognise it, we name the likely designer and era, what to check before you buy and a fair price.'],
     ['Find the original', 'New from the designer, pre-loved and archive, and independent designers who do it their way. Never fast fashion.']
   ];
-  const DEMO = safeUrl(root.dataset.demo || '');
+  // Shopify gives image addresses without the scheme (//shop.com/cdn/...).
+  const DEMO = safeUrl(String(root.dataset.demo || '').replace(/^\/\/(?=[^/])/, 'https://'));
   const DEMO_BOXES = String(root.dataset.demoBoxes || '').split(';').map(b => b.split(',').map(Number))
     .filter(b => b.length === 4 && b.every(n => Number.isFinite(n) && n >= 0 && n <= 100)).slice(0, 6);
   const DEMO_LABELS = String(root.dataset.demoLabels || 'Pre-loved|Indie designer|New').split('|').map(s => s.trim().slice(0, 24));

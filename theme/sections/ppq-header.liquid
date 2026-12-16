@@ -16,7 +16,7 @@
       <a href="{{ routes.root_url }}"{% if template.name == 'index' %} aria-current="page"{% endif %}>{{ home_label | escape }}</a>
       <a href="{{ about_url }}"{% if request.path == about_url %} aria-current="page"{% endif %}>{{ about_label | escape }}</a>
     </nav>
-    <a class="ppq-wordmark" href="{{ routes.root_url }}" aria-label="{{ shop.name | escape }}, home">{{ shop.name | escape }}</a>
+    <a class="ppq-wordmark" href="{{ routes.root_url }}" aria-label="{{ shop.name | escape }}, home">{% render 'ppq-logo' %}</a>
     <div class="ppq-header__actions">
       {% render 'header-actions', section: section, display_style: 'text' %}
     </div>

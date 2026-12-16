@@ -14,13 +14,9 @@
     {%- if template.name == 'product' and template.suffix == blank and product.handle == 'ppoeesque-membership' -%}
       <script>location.replace(location.pathname + '?view=membership' + location.hash);</script>
     {%- endif -%}
-    {%- if settings.favicon != blank -%}
-      <link
-        rel="icon"
-        type="image/png"
-        href="{{ settings.favicon | image_url: width: 32, height: 32 }}"
-      >
-    {%- endif -%}
+    {%- comment -%} The PPOEESQUE logo as the browser tab icon and the home-screen icon. {%- endcomment -%}
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ 'ppq-favicon-192.png' | asset_url }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ 'ppq-apple-touch-icon.png' | asset_url }}">
 
     {% comment %}
       Opt into cross-document (MPA) view transitions and hold first paint until #MainContent

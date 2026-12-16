@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
-import { Label, Title } from '../ui/Text';
+import { Title } from '../ui/Text';
+import { Logo } from '../ui/Chrome';
 import { GUTTER } from '../ui/theme';
 import { tokenIn, useSession } from '../lib/session';
 
@@ -25,7 +26,7 @@ export default function Login() {
   }, [url, finishSignIn]);
   return (
     <View style={s.page}>
-      <Label muted>PPOEESQUE</Label>
+      <Logo size={13} />
       <Title size={36} style={{ marginTop: 12 }}>Signing you in…</Title>
     </View>
   );

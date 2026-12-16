@@ -3,6 +3,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F, GUTTER, MAX, em } from './theme';
 import { useSession } from '../lib/session';
 
+/** The PPOEESQUE logo: Geist Regular, letter-spaced 0.3em, the same as the website's logo. */
+export function Logo({ size = 15, color = C.ink, style }: { size?: number; color?: string; style?: object }) {
+  return (
+    <Text accessibilityRole="header" accessibilityLabel="PPOEESQUE"
+      style={[s.logoText, { fontSize: size, letterSpacing: em(size, 0.3), paddingLeft: em(size, 0.3), color }, style]}>PPOEESQUE</Text>
+  );
+}
+
 /** The top bar: the spaced PPOEESQUE wordmark, like the website's header. */
 export function TopBar({ right }: { right?: React.ReactNode }) {
   const insets = useSafeAreaInsets();
@@ -10,7 +18,7 @@ export function TopBar({ right }: { right?: React.ReactNode }) {
     <View style={[s.bar, { paddingTop: insets.top }]}>
       <View style={s.barIn}>
         <View style={s.side} />
-        <Text style={s.logo} accessibilityRole="header">PPOEESQUE</Text>
+        <Logo style={s.logo} />
         <View style={[s.side, { alignItems: 'flex-end' }]}>{right}</View>
       </View>
     </View>
@@ -57,7 +65,8 @@ const s = StyleSheet.create({
   bar: { backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line },
   barIn: { height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: GUTTER },
   side: { width: 64 },
-  logo: { flex: 1, textAlign: 'center', fontFamily: F.regular, fontSize: 15, letterSpacing: em(15, 0.3), color: C.ink, paddingLeft: em(15, 0.3) },
+  logoText: { fontFamily: F.regular, textTransform: 'uppercase' },
+  logo: { flex: 1, textAlign: 'center' },
   content: { paddingBottom: 48 },
   inner: { width: '100%', maxWidth: MAX, alignSelf: 'center' },
   toastWrap: { position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center' },

@@ -2,11 +2,14 @@
   Section contract.
   The PPOEESQUE footer: one quiet line with the copyright and a few links.
   @example
-  <!-- Footer group: "© 2026 PPOEESQUE" on the left, About, For designers and policies on the right -->
+  <!-- Footer group: the logo and "© 2026" on the left, About, For designers and policies on the right -->
 {% endcomment %}
 <div class="ppq-footer ppq-label">
   <div class="ppq-container ppq-footer__row">
-    <p style="margin: 0;">&copy; {{ 'now' | date: '%Y' }} {{ shop.name | escape }}</p>
+    <div class="ppq-footer__brand">
+      <a class="ppq-footer__logo" href="{{ routes.root_url }}" aria-label="{{ shop.name | escape }}, home">{% render 'ppq-logo' %}</a>
+      <p style="margin: 0;">&copy; {{ 'now' | date: '%Y' }}</p>
+    </div>
     <nav aria-label="Footer">
       {%- if section.settings.menu != blank -%}
         {%- for link in section.settings.menu.links -%}

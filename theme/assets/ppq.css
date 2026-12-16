@@ -84,13 +84,17 @@
 }
 
 .ppq-wordmark {
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: 0.34em;
-  margin-right: -0.34em;
-  text-transform: uppercase;
-  line-height: 1;
-  white-space: nowrap;
+  display: block;
+  line-height: 0;
+  color: var(--ppq-ink);
+}
+
+/* The logo (snippets/ppq-logo.liquid): sized by its height, the width follows. */
+.ppq-logo {
+  display: block;
+  height: 13px;
+  width: auto;
+  overflow: visible;
 }
 
 .ppq-header__actions {
@@ -150,8 +154,11 @@
 
   .ppq-wordmark {
     grid-area: logo;
-    font-size: 14px;
     justify-self: start;
+  }
+
+  .ppq-wordmark .ppq-logo {
+    height: 11px;
   }
 
   .ppq-header__actions {
@@ -334,6 +341,21 @@
   align-items: center;
   gap: 8px 32px;
   padding-block: 18px 22px;
+}
+
+.ppq-footer__brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+
+.ppq-footer__logo {
+  color: var(--ppq-ink);
+}
+
+.ppq-footer__logo .ppq-logo {
+  height: 11px;
 }
 
 .ppq-footer nav {
@@ -2056,6 +2078,10 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-news) .ppq-foote
   object-fit: cover;
 }
 
+.ppq-scr__brand .ppq-logo {
+  height: 7px;
+  margin: 0 auto;
+}
 .ppq-scr__brand {
   margin: 0 0 12px;
   font-size: 10px;

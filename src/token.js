@@ -19,6 +19,27 @@ export function verifyToken(token, secret, ttlSeconds, nowSeconds = Date.now() /
   return { customerId: cid === '0' ? null : cid, member: mem === '1' };
 }
 
+// The phone app signs in once through the shop (see theme/sections/ppq-app-login.liquid), then swaps
+// that short-lived shop token for an app token that lasts longer:
+//   "app.<customer id>.<1 if member else 0>.<unix seconds>.<hex HMAC-SHA256 of the first four parts>"
+export function makeAppToken(customerId, member, secret, ts = Math.floor(Date.now() / 1000)) {
+  const payload = `app.${customerId}.${member ? 1 : 0}.${ts}`;
+  return `${payload}.${sign(payload, secret)}`;
+}
+
+export function verifyAppToken(token, secret, ttlSeconds, nowSeconds = Date.now() / 1000) {
+  if (typeof token !== 'string' || !secret || token.length > 200) return null;
+  const parts = token.split('.');
+  if (parts.length !== 5 || parts[0] !== 'app') return null;
+  const [, cid, mem, ts, sig] = parts;
+  if (!/^[1-9]\d{0,19}$/.test(cid) || !/^[01]$/.test(mem) || !/^\d{1,12}$/.test(ts) || !/^[0-9a-f]{64}$/.test(sig)) return null;
+  const want = Buffer.from(sign(`app.${cid}.${mem}.${ts}`, secret));
+  if (!crypto.timingSafeEqual(want, Buffer.from(sig))) return null;
+  const age = nowSeconds - Number(ts);
+  if (age > ttlSeconds || age < -300) return null;
+  return { customerId: cid, member: mem === '1', app: true };
+}
+
 /** The key in the link to the owner's private ratings page, made from the same secret. */
 export function ratingsKey(secret) {
   return secret ? sign('ppoeesque-ratings-page', secret).slice(0, 32) : '';

@@ -135,6 +135,24 @@ Shoppers must have a customer account to search, so make sure customer accounts 
 
 **EU VAT:** a membership sold to shoppers in the EU is charged VAT at each shopper's country rate. Set up taxes in Shopify before you launch.
 
+## The phone app
+
+The `app/` folder is the PPOEESQUE app for iPhone and Android, built with Expo. It has the website's look (black on white, Geist, the shoe photo) and four tabs: **Find** (upload or take a photo, then the same results as the website), **Saved**, **About** and **Account**. It uses the same server, the same account and the same monthly searches as the website.
+
+**Try it now:** open `https://<your-worker>.workers.dev/app` on your phone. On iPhone, tap Share → *Add to Home Screen* to get it as an icon.
+
+**Signing in:** the app opens `ppoeesque.com/?view=app-login`. That page (theme section `ppq-app-login`, template `index.app-login`) needs the same secret as the finder section: paste it in **Online Store → Themes → Customize**, template *index.app-login*. After the shop sign-in the page sends the customer back to the app, which swaps the shop's short sign-in for a 60-day app sign-in (`APP_TOKEN_DAYS`).
+
+**Putting it in the App Store and Google Play** needs an Apple Developer account ($99 a year), a Google Play developer account ($25 once) and a free Expo account. Then, in `app/`:
+
+```bash
+npm install
+npx eas-cli build --platform all
+npx eas-cli submit --platform all
+```
+
+To update the web preview after changing the app, run `npm run build:app` in the main folder and push.
+
 ## What Claude costs, and the $5 cap
 Only reading the shopper's photo uses Claude, about $0.02–0.05 a photo. Searching other shops is free.
 The app adds up the real cost of every answer and pauses photo search just before
@@ -176,6 +194,7 @@ Every `/api` call sends the page's token as `Authorization: Bearer <token>`.
 | `POST /api/detect` | `{image, width, height}` (JPEG, base64) → pieces with boxes, and a likely `designer` and `era` when recognised. Counts one search. |
 | `POST /api/search` | `{item, label, designer, country, image, maxPrice}` (image = crop of the piece) → `{own, deals, more, blocked, links, dealsError}` for one piece. Each deal has a `group`: independent, original, sale or more. |
 | `POST /api/saved` | `{action: add\|remove, deal\|id}` |
+| `POST /api/app-token` | With a shop sign-in → a longer sign-in for the phone app |
 
 All settings are listed in `.env.example`.
 

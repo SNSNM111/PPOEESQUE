@@ -1,0 +1,30 @@
+import { useEffect } from 'react';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
+import { useFonts } from 'expo-font';
+import { Geist_400Regular } from '@expo-google-fonts/geist/400Regular';
+import { Geist_500Medium } from '@expo-google-fonts/geist/500Medium';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SessionProvider } from '../lib/session';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+export default function Root() {
+  const [loaded, error] = useFonts({ Geist_400Regular, Geist_500Medium });
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hideAsync().catch(() => {});
+  }, [loaded, error]);
+  if (!loaded && !error) return null;
+  return (
+    <SafeAreaProvider>
+      <SessionProvider>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#fff' } }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="login" options={{ animation: 'fade' }} />
+        </Stack>
+      </SessionProvider>
+    </SafeAreaProvider>
+  );
+}

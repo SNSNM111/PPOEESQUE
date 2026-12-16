@@ -9,7 +9,8 @@
     "test": "node --test test/*.test.js",
     "dev:live": "MOCK=1 LIVE_SOURCES=1 DEV_PAGE=1 TOKEN_SECRET=dev-secret DB_PATH=./data/dev.db node src/server.js",
     "cf:dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "build:app": "cd app && npx expo export --platform web --output-dir dist && node scripts/web-postbuild.mjs dist && rm -rf ../public/app && cp -r dist ../public/app"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

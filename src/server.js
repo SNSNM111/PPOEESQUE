@@ -13,7 +13,7 @@ import { createHandler } from './app.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(here, '..', 'public');
-const TYPES = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const TYPES = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.html': 'text/html; charset=utf-8', '.ttf': 'font/ttf', '.ico': 'image/x-icon', '.json': 'application/json' };
 
 export { mix, cleanDeal } from './app.js';
 
@@ -23,13 +23,20 @@ export function createApp(options) {
   return { fetch: app.fetch, listen: (port, cb) => listen(app, port, cb) };
 }
 
+// Like Cloudflare's static assets: /app/about serves app/about.html, /app/ serves app/index.html.
 async function staticFile(pathname) {
-  if (!/^\/[\w.-]+$/.test(pathname)) return null;
-  const file = path.join(publicDir, pathname);
-  try {
-    const data = await fs.readFile(file);
-    return new Response(data, { headers: { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'public, max-age=3600' } });
-  } catch { return null; }
+  try { pathname = decodeURIComponent(pathname); } catch { return null; }
+  if (!/^\/[\w.@+()/-]*$/.test(pathname) || pathname.includes('..') || pathname.includes('//')) return null;
+  const tries = pathname.endsWith('/') ? [pathname + 'index.html'] : [pathname, pathname + '.html', pathname + '/index.html'];
+  for (const p of tries) {
+    const file = path.join(publicDir, p);
+    if (!file.startsWith(publicDir + path.sep)) continue;
+    try {
+      const data = await fs.readFile(file);
+      return new Response(data, { headers: { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'public, max-age=3600' } });
+    } catch { /* try the next */ }
+  }
+  return null;
 }
 
 function listen(app, port, cb) {

@@ -15,6 +15,8 @@ export function loadConfig(env = process.env) {
     devPage: env.DEV_PAGE === '1',
     tokenSecret: env.TOKEN_SECRET || '',
     tokenTtl: num(env.TOKEN_TTL_HOURS, 12) * 3600,
+    // How long the phone app stays signed in before it asks the shopper to sign in again.
+    appTokenTtl: num(env.APP_TOKEN_DAYS, 60) * 86400,
     shopDomain: (env.SHOP_DOMAIN || 'ppoeesque.com').replace(/^https?:\/\//, '').replace(/\/.*$/, ''),
     shopCurrency: env.SHOP_CURRENCY || 'EUR',
     allowedOrigins: list(env.ALLOWED_ORIGINS || 'https://ppoeesque.com,https://www.ppoeesque.com,https://1smwvb-gh.myshopify.com'),

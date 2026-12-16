@@ -1,14 +1,14 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/server.js';
-import { makeToken } from '../src/token.js';
+import { makeToken, makeAppToken } from '../src/token.js';
 import { openDb } from '../src/db.js';
 import { createMockVision, createMockEbay, createMockShopCatalog } from '../src/mock.js';
 import { createCatalog } from '../src/catalog.js';
 
 const SECRET = 's3cret';
 const config = {
-  mock: true, devPage: false, tokenSecret: SECRET, tokenTtl: 3600, allowedOrigins: ['https://ppoeesque.com'],
+  mock: true, devPage: false, tokenSecret: SECRET, tokenTtl: 3600, appTokenTtl: 60 * 86400, allowedOrigins: ['https://ppoeesque.com'],
   freeSearches: 3, memberSearches: 300, freeDeals: 6, memberDeals: 24, searchesPerHour: 100, buyerCountry: 'NL', shopCurrency: 'EUR',
   independentDesigners: ['Sample independent label'], blockedBrands: []
 };
@@ -161,4 +161,25 @@ test('ratings: signed-in shoppers rate a search 1 to 5; the average shows after 
   assert.equal((await fetch(base + '/ratings?key=wrong')).status, 404);
   const page = await (await fetch(base + `/ratings?key=${ratingsKey(SECRET)}`)).text();
   assert.ok(page.includes('4.9') && page.includes('Great &lt;b&gt;finds&lt;/b&gt;'), 'owner page shows the average and escaped notes');
+});
+
+test('the phone app swaps a shop sign-in for a longer app sign-in', async () => {
+  // Only a signed-in shopper can get one, and only with a shop token.
+  assert.equal((await post('/api/app-token', {}, makeToken(0, false, SECRET))).status, 401);
+  const r = await post('/api/app-token', {}, makeToken(4242, false, SECRET));
+  assert.equal(r.status, 200);
+  const { token, days } = await r.json();
+  assert.match(token, /^app\.4242\.0\.\d+\.[0-9a-f]{64}$/);
+  assert.equal(days, 60);
+  // The app token works for the finder, but can't be swapped again.
+  const s = await (await post('/api/session', {}, token)).json();
+  assert.equal(s.loggedIn, true);
+  assert.equal(s.left, 3);
+  assert.equal((await post('/api/app-token', {}, token)).status, 400);
+  // An app token older than 60 days, a changed one, or one signed with another secret is refused.
+  const old = makeAppToken(4242, false, SECRET, Math.floor(Date.now() / 1000) - 61 * 86400);
+  assert.equal((await post('/api/session', {}, old)).status, 401);
+  assert.equal((await post('/api/session', {}, token.replace('app.4242.0', 'app.4242.1'))).status, 401);
+  assert.equal((await post('/api/session', {}, makeAppToken(4242, true, 'other'))).status, 401);
+  assert.equal((await post('/api/session', {}, makeAppToken(0, false, SECRET))).status, 401);
 });

@@ -1,0 +1,75 @@
+{% comment %}
+  Section contract.
+  Signs the PPOEESQUE phone app in with the shopper's shop account, at /?view=app-login.
+  The app opens this page with ?return=<where to go back>. A signed-in shopper is sent straight back
+  with a signed token after "#token=", made the same way as on the finder (same secret); the app swaps
+  it for a longer app sign-in. A shopper who isn't signed in goes to the shop's sign-in first and
+  comes back here. Only the app's own addresses are allowed as "return", so the token can't be sent
+  anywhere else.
+  @example
+  <!-- templates/index.app-login.json: this section only, with the same secret as the finder -->
+{% endcomment %}
+{%- liquid
+  assign ts = 'now' | date: '%s'
+  assign mem = '0'
+  if customer and section.settings.member_tag != blank and customer.tags contains section.settings.member_tag
+    assign mem = '1'
+  endif
+  if customer
+    assign payload = customer.id | append: '.' | append: mem | append: '.' | append: ts
+    assign sig = payload | hmac_sha256: section.settings.secret
+  endif
+  if routes.account_login_url contains 'customer_authentication'
+    assign login_base = '/customer_authentication/login?locale=' | append: request.locale.iso_code | append: '&region_country=' | append: localization.country.iso_code | append: '&return_to='
+  else
+    assign login_base = routes.account_login_url | append: '?checkout_url='
+  endif
+  assign allowed = section.settings.allowed | newline_to_br | split: '<br />'
+-%}
+<div class="ppq-applogin">
+  <div class="ppq-container">
+    <p class="ppq-label ppq-kicker">PPOEESQUE app</p>
+    <h1 class="ppq-title" id="ppqAppTitle">{% if customer %}Signing you in…{% else %}One moment…{% endif %}</h1>
+    <p class="ppq-applogin__text" id="ppqAppText">
+      {%- if customer -%}Taking you back to the app.{%- else -%}Taking you to sign in with your PPOEESQUE account.{%- endif -%}
+    </p>
+    <a class="ppq-cta" id="ppqAppBack" href="#" hidden>Open the app</a>
+  </div>
+</div>
+<script>
+  (() => {
+    const allowed = {{ allowed | json }}.map(s => String(s).trim()).filter(Boolean);
+    const ret = new URLSearchParams(location.search).get('return') || '';
+    const ok = ret && allowed.some(a => ret.startsWith(a)) && !/[#\s]/.test(ret);
+    const title = document.getElementById('ppqAppTitle'), text = document.getElementById('ppqAppText'), back = document.getElementById('ppqAppBack');
+    if (!ok) {
+      title.textContent = 'Open this from the app';
+      text.textContent = 'This page signs the PPOEESQUE app in. Open the app and tap Sign in.';
+      return;
+    }
+    {%- if customer and section.settings.secret != blank %}
+      const to = ret + '#token=' + encodeURIComponent({{ payload | append: '.' | append: sig | json }});
+      back.href = to;
+      back.hidden = false;
+      location.replace(to);
+    {%- elsif customer %}
+      title.textContent = 'The app sign-in isn’t set up yet';
+      text.textContent = 'Add the secret to this page in the theme editor.';
+    {%- else %}
+      location.replace({{ login_base | json }} + encodeURIComponent(location.pathname + location.search));
+    {%- endif %}
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "PPOEESQUE app sign-in",
+  "class": "section-wrapper",
+  "settings": [
+    { "type": "text", "id": "secret", "label": "Secret", "info": "The same secret as the Find the look section. Keep it private." },
+    { "type": "text", "id": "member_tag", "label": "Customer tag for members", "default": "member" },
+    { "type": "textarea", "id": "allowed", "label": "App addresses it may send people back to", "info": "One per line.", "default": "ppoeesque://\nhttps://ppoeesque.nullarchive111.workers.dev/app/" }
+  ],
+  "presets": []
+}
+{% endschema %}

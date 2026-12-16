@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "PPOEESQUE",
+    "slug": "ppoeesque",
+    "scheme": "ppoeesque",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#ffffff",
+    "description": "Find the look. Not the copy. Upload a photo of a look you love and find the original, pre-owned or new. Never fast fashion.",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.ppoeesque.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.ppoeesque.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "static",
+      "name": "PPOEESQUE",
+      "shortName": "PPOEESQUE",
+      "themeColor": "#ffffff",
+      "backgroundColor": "#ffffff",
+      "description": "Find the look. Not the copy."
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "PPOEESQUE opens the photo you choose to find the pieces in it.",
+          "cameraPermission": "PPOEESQUE uses the camera when you take a photo of a look to find.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-web-browser",
+      "expo-secure-store",
+      "expo-font",
+      "expo-image"
+    ],
+    "experiments": {
+      "baseUrl": "/app"
+    }
+  }
+}

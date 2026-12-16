@@ -1,0 +1,15 @@
+{
+  "sections": {
+    "main": {
+      "type": "ppq-app-login",
+      "settings": {
+        "secret": "",
+        "member_tag": "member",
+        "allowed": "ppoeesque://\nhttps://ppoeesque.nullarchive111.workers.dev/app/"
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

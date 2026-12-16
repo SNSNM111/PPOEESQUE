@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { missingSettings } from './config.js';
-import { verifyToken, makeToken, checkRatingsKey } from './token.js';
+import { verifyToken, verifyAppToken, makeToken, makeAppToken, checkRatingsKey } from './token.js';
 import { searchLinks } from './links.js';
 import { approx, currencyFor } from './fx.js';
 import { mockListingSvg } from './mock.js';
@@ -28,7 +28,11 @@ const SECTIONS = [['original'], ['independent', 'new'], ['more']];
 export function createHandler({ config, db, vision, sources = [], catalog, budget, now = () => new Date() }) {
   let lastContact = null;
   const month = () => { const d = now(); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
-  const who = req => verifyToken(String(req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''), config.tokenSecret, config.tokenTtl, now().getTime() / 1000);
+  // A shop token (from the theme, short-lived) or an app token (from the phone app, longer).
+  const who = req => {
+    const t = String(req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''), at = now().getTime() / 1000;
+    return verifyToken(t, config.tokenSecret, config.tokenTtl, at) || verifyAppToken(t, config.tokenSecret, config.appTokenTtl, at);
+  };
   async function plan(user) {
     const used = user.customerId ? await db.usage(user.customerId, month()) : 0;
     const limit = user.member ? config.memberSearches : config.freeSearches;
@@ -148,6 +152,13 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         country,
         currency
       });
+    },
+
+    // The phone app's sign-in: a fresh shop token from the app sign-in page becomes an app token.
+    // Only shop tokens can be swapped, so the app asks the shop again when its token runs out.
+    async '/api/app-token'(user) {
+      if (user.app) return json(400, { error: 'session' });
+      return json(200, { token: makeAppToken(user.customerId, user.member, config.tokenSecret, Math.floor(now().getTime() / 1000)), days: Math.round(config.appTokenTtl / 86400) });
     },
 
     // A shopper's 1 to 5 rating of one photo search, with an optional note.

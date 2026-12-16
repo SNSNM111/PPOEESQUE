@@ -231,3 +231,15 @@
 .ppq-empty__cta{display:inline-flex;align-items:center;justify-content:center;min-height:46px;margin-top:14px;padding:0 28px;border:1px solid var(--ppq-ink);background:var(--ppq-ink);color:#fff;font-size:var(--ppq-label);font-weight:500;letter-spacing:var(--ppq-track);text-transform:uppercase;transition:background-color .2s,color .2s}
 @media(hover:hover){.ppq-empty:hover .ppq-empty__cta{background:transparent;color:var(--ppq-ink)}}
 .ppq-up:has(> .ppq-btn[hidden]){margin:0 0 12px}
+
+/* No searches left: the upload box turns into a clear black message */
+.ppq-frame--out{background:var(--ppq-ink);color:#fff;aspect-ratio:auto;min-height:320px}
+.ppq-out{display:grid;justify-items:center;gap:12px;padding:40px 28px;text-align:center;max-width:440px}
+.ppq-out__count{font-size:var(--ppq-label);letter-spacing:var(--ppq-track);text-transform:uppercase;font-weight:500;border:1px solid rgba(255,255,255,.5);padding:7px 12px}
+.ppq-out b{font-weight:400;font-size:clamp(24px,2.4vw,32px);line-height:1.15;letter-spacing:-.02em;margin-top:6px}
+.ppq-out>span:not(.ppq-out__count){color:rgba(255,255,255,.75);font-size:15px;line-height:1.5}
+.ppq-out small{color:rgba(255,255,255,.6);font-size:13px}
+.ppq-out__btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;margin-top:8px;padding:0 26px;background:#fff;color:var(--ppq-ink);font-size:var(--ppq-label);font-weight:500;letter-spacing:var(--ppq-track);text-transform:uppercase;text-decoration:none}
+.ppq-out__link{margin-top:4px;background:none;border:0;padding:4px 0;color:#fff;font:inherit;font-size:var(--ppq-label);font-weight:500;letter-spacing:var(--ppq-track);text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.ppq-out-note{margin:0;padding:12px 14px;background:var(--ppq-ink);color:#fff;font-size:14px;line-height:1.45}
+.ppq-plan--out{color:var(--ppq-ink);font-weight:500}

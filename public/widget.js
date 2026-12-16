@@ -55,9 +55,10 @@
         <div class="ppq-frame" id="ppqFrame"></div>
         <div class="ppq-up">
           <button type="button" class="ppq-btn" data-act="upload" id="ppqUpBtn">Upload a photo</button>
+          <p class="ppq-out-note" id="ppqOutNote" hidden></p>
           <input type="file" id="ppqFile" accept="image/*" class="ppq-vh" tabindex="-1">
         </div>
-        <p class="ppq-hint">We use your photo only for this search and don't keep it.</p>
+        <p class="ppq-hint" id="ppqPrivacy">We use your photo only for this search and don't keep it.</p>
         <div class="ppq-items" id="ppqItems"></div>
       </section>
       <section class="ppq-main" id="ppqMain" aria-live="polite"></section>
@@ -211,18 +212,42 @@
   /* ---------- rendering ---------- */
   function renderBar() {
     const s = st.session;
-    $('ppqPlan').textContent = !s ? 'Loading…' : !s.loggedIn ? `Free · ${s.limit || 3} searches a month` : s.member ? 'Member' : `Free plan · ${s.left} of ${s.limit} photo searches left this month`;
+    $('ppqPlan').textContent = !s ? 'Loading…' : !s.loggedIn ? `Free · ${s.limit || 3} searches a month` : usedUp() ? (s.member ? 'Member · no searches left this month' : 'Free plan · no searches left this month') : s.member ? 'Member' : `Free plan · ${s.left} of ${s.limit} photo searches left this month`;
+    $('ppqPlan').classList.toggle('ppq-plan--out', usedUp());
+    // "Upload a photo" buttons elsewhere on the page say there are no searches left instead.
+    document.querySelectorAll('[data-ppq-upload]').forEach(el => {
+      if (root.contains(el)) return;
+      if (el.dataset.ppqLabel === undefined) el.dataset.ppqLabel = el.textContent;
+      el.textContent = usedUp() ? 'No searches left this month' : el.dataset.ppqLabel;
+    });
     $('ppqSavedBtn').textContent = `Saved (${st.saved.size})`;
     $('ppqSavedBtn').hidden = !(s && s.loggedIn);
     $('ppqSignBtn').hidden = !(s && !s.loggedIn);
   }
+  // Signed in with no searches left this month: the upload box and buttons give way to a clear message.
+  const usedUp = () => !!(st.session && st.session.loggedIn && st.session.left <= 0);
+  const resetDay = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }); };
+  function outPanel() {
+    const s = st.session;
+    const more = s.member ? '' : MEMBERSHIP
+      ? `<a class="ppq-out__btn" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member${PRICE ? ` · ${esc(PRICE)} a month` : ''}</a><small>Members get ${esc(s.memberLimit || 100)} searches a month.</small>`
+      : `<small>Membership opens soon, with ${esc(s.memberLimit || 100)} searches a month.</small>`;
+    return `<div class="ppq-out" role="status"><span class="ppq-out__count">0 of ${esc(s.limit)} searches left</span>
+      <b>You've used all your ${s.member ? '' : 'free '}searches this month.</b>
+      <span>You can search again on ${esc(resetDay())}.${st.saved.size ? ' Your saved finds are still here.' : ''}</span>
+      ${st.saved.size ? `<button type="button" class="ppq-out__link" data-act="saved">See your saved finds</button>` : ''}${more}</div>`;
+  }
   function renderFrame() {
-    const f = $('ppqFrame');
-    f.classList.toggle('ppq-frame--empty', !st.photoUrl);
+    const f = $('ppqFrame'), out = usedUp();
+    $('ppqOutNote').hidden = !(out && st.photoUrl);
+    $('ppqOutNote').textContent = out ? `No searches left this month. You can search again on ${resetDay()}.` : '';
+    $('ppqPrivacy').hidden = out && !st.photoUrl;
+    f.classList.toggle('ppq-frame--out', out && !st.photoUrl);
+    f.classList.toggle('ppq-frame--empty', !st.photoUrl && !out);
     f.classList.toggle('ppq-busy', !!st.photoUrl && st.view === 'detecting');
     // With no photo yet, the box itself is the upload button, so the separate button only appears afterwards.
     $('ppqUpBtn').textContent = 'Try another photo';
-    $('ppqUpBtn').hidden = !st.photoUrl;
+    $('ppqUpBtn').hidden = !st.photoUrl || out;
     if (st.photoUrl) {
       f.innerHTML = '';
       const img = new Image();
@@ -230,6 +255,8 @@
       img.src = st.photoUrl;
       f.appendChild(img);
       if (st.view === 'detecting') f.insertAdjacentHTML('beforeend', '<div class="ppq-scan"></div>');
+    } else if (out) {
+      f.innerHTML = outPanel();
     } else {
       f.innerHTML = '<button type="button" class="ppq-empty" data-act="upload"><b><span class="ppq-desk">Drop or paste a photo of a look</span><span class="ppq-touch">Add a photo of a look</span></b><span>A full outfit, a street-style shot or a single piece</span><span class="ppq-empty__cta">Upload a photo</span></button>';
     }
@@ -302,6 +329,7 @@
         <div class="ppq-row"><a class="ppq-btn" href="${esc(safeUrl(LOGIN) || '/account/login')}">Sign in</a><a class="ppq-btn ppq-ghost" href="${esc(safeUrl(REGISTER) || '/account/register')}">Create a free account</a></div></div>`) + steps();
       return;
     }
+    if (st.view === 'limit' && usedUp()) { m.innerHTML = steps(); return; }
     if (st.view === 'limit') {
       m.innerHTML = s.member
         ? `<div class="ppq-gate"><h2 class="ppq-h">You've used this month's searches</h2><p>Members get ${esc(s.limit)} photo searches a month, and they reset on the 1st. Your saved finds are still here.</p></div>`
@@ -460,7 +488,7 @@
     if (!st.session.loggedIn) { askToJoin(); return; }
     if (!file || !/^image\//.test(file.type)) { toast("That file isn't a photo. Try a JPG or PNG."); return; }
     if (st.view === 'detecting') return;
-    if (st.session.left <= 0) { st.view = 'limit'; render(); return; }
+    if (st.session.left <= 0) { if (st.items.length) toast(`You've used this month's searches. You can search again on ${resetDay()}.`); else { st.view = 'limit'; render(); } return; }
     let img;
     try { img = await loadImage(file); } catch { st.photo = null; st.photoUrl = ''; st.items = []; st.err = "This photo can't be opened here. Try a JPG or PNG."; st.view = 'results'; render(); return; }
     const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight;
@@ -584,7 +612,7 @@
     if (!b || !root.contains(b)) { if (e.target.id === 'ppqDrawer') closeSaved(); return; }
     const a = b.dataset.act;
     if (a === 'cond') { st.cond = b.dataset.c; renderDeals(); return; }
-    if (a === 'upload') { if (!st.session) toast('One moment, the finder is still loading.'); else if (!st.session.loggedIn) askToJoin(); else $('ppqFile').click(); }
+    if (a === 'upload') { if (!st.session) toast('One moment, the finder is still loading.'); else if (!st.session.loggedIn) askToJoin(); else if (usedUp()) { if (!st.items.length) { st.view = 'limit'; render(); } } else $('ppqFile').click(); }
     else if (a === 'pick') { st.active = Number(b.dataset.i); renderItems(); renderMain(); search(st.active); if (innerWidth < 900) $('ppqMain').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
     else if (a === 'join') askToJoin();
     else if (a === 'how') { setHow(Number(b.dataset.n)); howTick(); }

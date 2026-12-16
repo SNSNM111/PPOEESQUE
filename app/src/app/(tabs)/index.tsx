@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ImageBackground, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { C, F, GUTTER, MAX, em, useWidth } from '../../ui/theme';
 import { Body, Label, Small, Title } from '../../ui/Text';
 import { Button } from '../../ui/Button';
@@ -12,10 +13,11 @@ import { cropPiece, pickPhoto, preparePhoto, type Photo } from '../../lib/photo'
 import type { Item, Plan, Results } from '../../lib/types';
 
 type Piece = Item & { thumb?: string };
-type View_ = 'start' | 'reading' | 'results' | 'limit';
+type View_ = 'start' | 'reading' | 'results';
 
 export default function Find() {
-  const { session, api, setPlan, signIn, ready, showToast } = useSession();
+  const { session, api, setPlan, signIn, ready, showToast, saved } = useSession();
+  const out = ready && session.loggedIn && session.left <= 0;
   const width = useWidth();
   const inner = Math.min(width, MAX) - GUTTER * 2;
   const [view, setView] = useState<View_>('start');
@@ -36,7 +38,7 @@ export default function Find() {
 
   async function start(camera: boolean) {
     if (!session.loggedIn) { await signIn(); return; }
-    if (session.left <= 0) { setView('limit'); return; }
+    if (session.left <= 0) { showToast(`No searches left this month. You can search again on ${resetDay()}.`); if (view !== 'results') setView('start'); return; }
     let uri: string | null;
     try { uri = await pickPhoto(camera); } catch { showToast('Allow camera access in Settings to take a photo.'); return; }
     if (!uri) return;
@@ -61,7 +63,7 @@ export default function Find() {
       }
       setView('results');
     } catch (e) {
-      if (e instanceof ApiError && e.status === 402) { setPlan(e.data as Partial<Plan>); setView('limit'); }
+      if (e instanceof ApiError && e.status === 402) { setPlan(e.data as Partial<Plan>); setView('start'); }
       else { setErr(message(e)); setView('results'); }
     } finally {
       clearInterval(tick);
@@ -92,7 +94,7 @@ export default function Find() {
   }
 
   const reset = () => { setView('start'); setPhoto(null); setItems([]); put(0, null); setErr(''); };
-  const plan = !ready ? '' : !session.loggedIn ? `Free · ${session.limit} photo searches a month` : session.member ? 'Member' : `Free plan · ${session.left} of ${session.limit} photo searches left this month`;
+  const plan = !ready ? '' : !session.loggedIn ? `Free · ${session.limit} photo searches a month` : out ? `${session.member ? 'Member' : 'Free plan'} · no searches left this month` : session.member ? 'Member' : `Free plan · ${session.left} of ${session.limit} photo searches left this month`;
 
   return (
     <View style={s.page}>
@@ -112,8 +114,17 @@ export default function Find() {
 
             <View style={s.wrap}>
               <View style={s.planRow}>
-                <Label muted>{plan}</Label>
+                <Label muted={!out}>{plan}</Label>
               </View>
+              {out ? (
+                <View style={s.out} accessibilityRole="summary">
+                  <View style={s.outCount}><Label light>0 of {session.limit} searches left</Label></View>
+                  <Title light size={30} style={{ marginTop: 22, textAlign: 'center', lineHeight: 33 }}>You've used all your {session.member ? '' : 'free '}searches this month.</Title>
+                  <Body light style={{ marginTop: 12, textAlign: 'center', opacity: 0.75 }}>You can search again on {resetDay()}.{saved.size ? ' Your saved finds are still here.' : ''}</Body>
+                  {saved.size ? <Button title="See your saved finds" kind="light" onPress={() => router.navigate('/saved')} style={{ marginTop: 22, alignSelf: 'stretch' }} /> : null}
+                  {session.member ? null : <Small style={{ marginTop: 16, textAlign: 'center', color: 'rgba(255,255,255,0.6)' }}>Membership opens soon, with {session.memberLimit || 100} searches a month.</Small>}
+                </View>
+              ) : (<>
               <View style={s.drop}>
                 <View style={[s.corner, { top: 10, left: 10, borderTopWidth: 1, borderLeftWidth: 1 }]} />
                 <View style={[s.corner, { top: 10, right: 10, borderTopWidth: 1, borderRightWidth: 1 }]} />
@@ -134,6 +145,7 @@ export default function Find() {
                 </View>
               )}
               <Small muted style={{ marginTop: 14 }}>We use your photo only for this search and don't keep it.</Small>
+              </>)}
 
               <View style={s.how}>
                 <Label>How it works</Label>
@@ -155,21 +167,16 @@ export default function Find() {
           </>
         ) : null}
 
-        {view === 'limit' ? (
-          <View style={[s.wrap, { paddingTop: 40 }]}>
-            <Label muted>{plan}</Label>
-            <Title size={36} style={{ marginTop: 14 }}>You've used this month's searches</Title>
-            <Body style={{ marginTop: 16 }}>Free accounts get {session.limit} photo searches a month, and they reset on the 1st. Your saved finds are still here.</Body>
-            <Button title="Back" kind="ghost" onPress={reset} style={{ marginTop: 24, alignSelf: 'flex-start' }} />
-          </View>
-        ) : null}
 
         {(view === 'reading' || view === 'results') && photo ? (
           <View style={s.wrap}>
             <View style={s.resHead}>
               <Label muted>{view === 'reading' ? `Reading your photo · ${secs}s` : plan}</Label>
-              {view === 'results' ? <Pressable onPress={reset} hitSlop={10}><Label style={{ textDecorationLine: 'underline' }}>New photo</Label></Pressable> : null}
+              {view === 'results' && !out ? <Pressable onPress={reset} hitSlop={10}><Label style={{ textDecorationLine: 'underline' }}>New photo</Label></Pressable> : null}
             </View>
+            {view === 'results' && out ? (
+              <View style={s.outNote}><Body light style={{ fontSize: 14, lineHeight: 20 }}>No searches left this month. You can search again on {resetDay()}.</Body></View>
+            ) : null}
             <PhotoWithBoxes photo={photo} width={inner} items={view === 'results' ? items : []} active={active} onPick={choose} scanning={view === 'reading'} />
 
             {view === 'reading' ? <Body muted style={{ marginTop: 16 }}>Picking out every piece. This takes about 10 to 20 seconds.</Body> : null}
@@ -236,6 +243,9 @@ const s = StyleSheet.create({
   hero: { width: '100%', justifyContent: 'flex-end' },
   heroShade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.28)' },
   heroIn: { paddingBottom: 28 },
+  out: { backgroundColor: C.ink, alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24 },
+  outCount: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', paddingVertical: 7, paddingHorizontal: 12 },
+  outNote: { backgroundColor: C.ink, paddingVertical: 12, paddingHorizontal: 14, marginTop: 12 },
   planRow: { paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: C.line, marginBottom: 16 },
   drop: { minHeight: 180, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center', padding: 24 },
   corner: { position: 'absolute', width: 16, height: 16, borderColor: C.ink },
@@ -254,3 +264,9 @@ const s = StyleSheet.create({
   pieceN: { fontFamily: F.medium, fontSize: 10, letterSpacing: em(10, 0.14), color: C.mut },
   pieceT: { fontFamily: F.regular, fontSize: 13, lineHeight: 17, color: C.ink, marginTop: 2 }
 });
+
+/** The day searches come back: the 1st of next month, e.g. "1 January". */
+function resetDay() {
+  const d = new Date();
+  return new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+}

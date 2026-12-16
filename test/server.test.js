@@ -9,7 +9,8 @@ import { createCatalog } from '../src/catalog.js';
 const SECRET = 's3cret';
 const config = {
   mock: true, devPage: false, tokenSecret: SECRET, tokenTtl: 3600, allowedOrigins: ['https://ppoeesque.com'],
-  freeSearches: 3, memberSearches: 300, freeDeals: 6, memberDeals: 24, searchesPerHour: 100, buyerCountry: 'NL', shopCurrency: 'EUR'
+  freeSearches: 3, memberSearches: 300, freeDeals: 6, memberDeals: 24, searchesPerHour: 100, buyerCountry: 'NL', shopCurrency: 'EUR',
+  independentDesigners: ['Sample independent label'], blockedBrands: []
 };
 const JPEG = '/9j/4AAQSkZJRgABAQAAAQABAAD';
 let server, base;
@@ -22,7 +23,7 @@ before(async () => {
   const sources = [
     { name: 'Shopify stores', ...createMockShopCatalog('https://example.test') },
     { name: 'eBay', ...createMockEbay('https://example.test') },
-    { name: 'Google Lens', forUser: u => u.member, async searchByImage(img, opts) { lensCalls.push(opts); return [{ id: 'lens:1', source: 'Farfetch', title: 'Lens find', price: 300, currency: 'EUR', was: null, off: 0, url: 'https://www.farfetch.com/x', image: null }]; } },
+    { name: 'Google Lens', forUser: u => u.member, async searchByImage(img, opts) { lensCalls.push(opts); return [{ id: 'lens:1', source: 'Vestiaire Collective', title: 'Lens find', price: 300, currency: 'EUR', was: null, off: 0, url: 'https://www.farfetch.com/x', image: null }]; } },
     { name: 'Broken', async searchByImage() { throw new Error('down'); } }
   ];
   globalThis.__lensCalls = lensCalls;
@@ -70,22 +71,29 @@ test('bad images are refused before reaching Claude', async () => {
   assert.equal(s.left, 3, 'refused requests do not use a search');
 });
 
-test('search: shop matches first, sources mixed, 6 listings for free, 24 for members', async () => {
+test('search: shop matches first, then independent, pre-loved, on sale; never fast fashion', async () => {
   const item = { category: 'blazer', color: 'black', hex: '#1d1d1f', pattern: 'solid', styles: ['evening'], gender: 'women' };
   const free = await (await post('/api/search', { item, label: 'Black feather <b>blazer</b>', country: 'de', image: JPEG }, makeToken(901, false, SECRET))).json();
   assert.equal(free.own[0].vendor, 'Plein Sud');
   assert.equal(free.deals.length, 6);
   assert.equal(free.more, 18);
   assert.equal(free.dealsError, false, 'one broken source does not hide the others');
-  assert.deepEqual(free.deals.slice(0, 2).map(d => d.id), ['shop:mock-1', 'ebay:mock-1'], 'sources take turns');
+  assert.equal(free.deals[0].source, 'Sample independent label', 'independent designers first');
+  assert.equal(free.blocked, 1, 'the fast-fashion listing is counted');
   assert.equal(globalThis.__lensCalls.length, 0, 'Google Lens is for members only');
   assert.ok(free.links.some(l => l.name === 'Vinted' && l.url.startsWith('https://www.vinted.de/catalog?search_text=Black%20feather%20b%20blazer%20b')), 'links use the shopper country and a cleaned name');
-  const member = await (await post('/api/search', { item, label: 'Black blazer', image: JPEG }, makeToken(902, true, SECRET))).json();
+  const member = await (await post('/api/search', { item, label: 'Black blazer', designer: 'Plein Sud', image: JPEG }, makeToken(902, true, SECRET))).json();
   assert.equal(member.deals.length, 24);
   assert.equal(member.more, 0);
-  assert.equal(member.deals[2].id, 'lens:1');
-  assert.deepEqual(globalThis.__lensCalls[0], { query: 'Black blazer', country: 'NL', currency: 'EUR', maxPrice: 0 });
-  assert.ok(member.links.some(l => l.url.includes('vinted.nl')), 'falls back to the shop country');
+  const order = ['independent', 'original', 'sale', 'more'];
+  assert.ok(member.deals.every((d, i, a) => i === 0 || order.indexOf(a[i - 1].group) <= order.indexOf(d.group)), 'groups in order');
+  assert.ok(member.deals.some(d => d.id.startsWith('shop:')) && member.deals.some(d => d.id.startsWith('ebay:')), 'sources mixed');
+  assert.ok(!member.deals.some(d => /zara/i.test(d.title)), 'no fast fashion');
+  assert.ok(member.deals.every(d => d.group === 'independent' || d.preloved !== false || d.off > 0), 'no full-price new pieces');
+  assert.ok(!member.deals.some(d => 'domain' in d));
+  assert.equal(member.deals.find(d => d.id === 'lens:1').group, 'original', 'a resale shop counts as pre-loved');
+  assert.deepEqual(globalThis.__lensCalls[0], { query: 'Plein Sud Black blazer', country: 'NL', currency: 'EUR', maxPrice: 0 }, 'the likely designer is searched too');
+  assert.ok(member.links.some(l => l.url.includes('vinted.nl') && l.url.includes('Plein%20Sud')), 'falls back to the shop country');
 });
 
 test('saved deals: add, list, remove', async () => {

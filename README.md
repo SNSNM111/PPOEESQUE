@@ -1,6 +1,6 @@
 # PPOEESQUE: Find the look
 
-Shoppers upload a photo of an outfit. The app picks out each piece, shows matching pieces from the PPOEESQUE shop first, then pre-loved and discounted lookalikes from other shops, using only free sources.
+*Find the look. Not the copy.* Shoppers upload a photo of an outfit. The app picks out each piece, names its likely designer and era when it recognises it, and shows matching pieces from the PPOEESQUE shop first. Then come independent designers, pre-loved and archive pieces, and new pieces on sale from other shops, using only free sources. Fast fashion is never shown. If nothing fits, the shopper can ask PPOEESQUE to source the piece.
 
 - **Free account:** 3 photo searches a month, top 6 lookalikes per piece.
 - **Member:** up to 300 searches a month (a fair-use cap), up to 36 lookalikes per piece, Google Lens results, saved deals.
@@ -25,9 +25,15 @@ Shopper's browser ──photo──▶ your server ──▶ Claude (what's in t
 | Shopify Catalog | Photo search across products from Shopify stores worldwide, many of them resale and designer shops. Pre-loved first, then new; sale prices shown. | Free | Nothing to start. A free key (recommended for launch) raises the limit to 5 searches a second. |
 | eBay | Photo search on eBay | Free, 5,000 calls a day | eBay developer keys |
 | Google Lens (SerpApi) | Lookalikes from shops across the web | Free plan: 250 searches a month. The app stops at the limit, so it never costs anything. | A free SerpApi account |
-| Search links | Under each piece: Vinted, Vestiaire Collective, Depop, eBay and Google Shopping, opened with the search filled in | Free | Nothing |
+| Search links | Under each piece: Vinted, Vestiaire Collective, Depop and eBay, opened with the search filled in (with the likely designer, when there is one) | Free | Nothing |
 
-Results from the sources take turns in the list and repeats are removed. Shops price in their own currency; "Lowest price" and the price filter compare them with rough exchange rates. Vinted and eBay links, and the shipping filter, follow the shopper's country from your shop (Netherlands if unknown).
+Results from the sources take turns in the list and repeats are removed. Then PPOEESQUE's point of view is applied (`src/curate.js`):
+
+1. **Fast fashion is left out**, new or second-hand: a built-in list of brands (Shein, Temu, Zara, H&M, Primark, Boohoo and others), matched in the title, the seller's name and the web address. Add more with `BLOCKED_BRANDS`. The finder says how many listings it left out.
+2. **Independent designers** come first: brands or shops listed in `INDEPENDENT_DESIGNERS` (names or web addresses, comma-separated). Add each designer you work with.
+3. **Pre-loved and archive** next: anything a source marks as second-hand, or from a resale shop.
+4. **New, on sale** last. New pieces at full price are left out, unless they're from an independent designer. Listings whose condition is unknown (some Google Lens results) come at the very end.
+ Shops price in their own currency; "Lowest price" and the price filter compare them with rough exchange rates. Vinted and eBay links, and the shipping filter, follow the shopper's country from your shop (Netherlands if unknown).
 
 Not used, and why: Google Lens has no free official API (SerpApi's free plan is the free route); Bing's image search API closed in August 2025; Google Cloud Vision needs a billing account and returns web pages, not listings with prices; Vinted, Depop, Vestiaire and Zalando offer no public access, and copying their listings automatically breaks their terms.
 
@@ -86,6 +92,9 @@ The `theme/` folder also holds a minimal, finder-first storefront: the homepage 
 3. In `layout/theme.liquid`, add `{{ 'ppq.css' | asset_url | stylesheet_tag }}` after `{%- render 'fonts' -%}`.
 4. Preview the copy, then publish it. Your old theme stays in the theme library.
 
+### Source it for me
+Under each piece's results, shoppers can ask you to find it: "Can't find it? We'll source it." The request is sent through your shop's contact form (rendered hidden on the homepage), so it arrives by email like any contact message, with Shopify's spam check. It holds the piece's description, the likely designer and era, the shopper's note and the closest finds so far. The photo isn't sent. The shopper's results are kept while the page reloads. Choose who can ask under **Source it for me** in the homepage section: everyone signed in, members only, or nobody.
+
 ### 5. Turn on memberships
 Install a membership or subscription app that **adds a customer tag** when someone joins and removes it when they cancel (Conjured Memberships, BOLD Memberships and others can do this; check before you choose). Set the tag to `member`, or change **Member customer tag** in the section to match.
 
@@ -131,8 +140,8 @@ Every `/api` call sends the page's token as `Authorization: Bearer <token>`.
 | --- | --- |
 | `GET /health` | Status and any missing settings |
 | `POST /api/session` | → plan, searches left, saved deals |
-| `POST /api/detect` | `{image, width, height}` (JPEG, base64) → pieces with boxes. Counts one search. |
-| `POST /api/search` | `{item, label, country, image, maxPrice}` (image = crop of the piece) → `{own, deals, more, links, dealsError}` for one piece |
+| `POST /api/detect` | `{image, width, height}` (JPEG, base64) → pieces with boxes, and a likely `designer` and `era` when recognised. Counts one search. |
+| `POST /api/search` | `{item, label, designer, country, image, maxPrice}` (image = crop of the piece) → `{own, deals, more, blocked, links, dealsError}` for one piece. Each deal has a `group`: independent, original, sale or more. |
 | `POST /api/saved` | `{action: add\|remove, deal\|id}` |
 
 All settings are listed in `.env.example`.
@@ -147,7 +156,8 @@ All settings are listed in `.env.example`.
 - `src/shopcat.js`: Shopify Catalog photo search
 - `src/ebay.js`: eBay token and image search
 - `src/lens.js`: Google Lens through SerpApi, capped at the free plan
-- `src/links.js`: search links to other shops
+- `src/curate.js`: leaves out fast fashion and puts outside results in PPOEESQUE's order
+- `src/links.js`: search links to resale shops
 - `src/fx.js`: rough exchange rates for sorting
 - `src/catalog.js`: reads and tags shop products
 - `src/match.js`: scores shop pieces against a detected piece

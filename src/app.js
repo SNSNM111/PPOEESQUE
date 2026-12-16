@@ -5,6 +5,7 @@ import { searchLinks } from './links.js';
 import { approx } from './fx.js';
 import { mockListingSvg } from './mock.js';
 import { cleanAttrs, matchOwn } from './match.js';
+import { createCurator } from './curate.js';
 
 // The Find the look API as one fetch handler, so the same code runs on Cloudflare Workers and on Node.
 // The widget's files (public/) are served next to it: by Cloudflare's static assets, or by server.js.
@@ -22,6 +23,7 @@ const FAILED = Symbol('failed');
  * fetch(request, ctx): ctx.waitUntil (Cloudflare) keeps background work going after the response.
  */
 export function createHandler({ config, db, vision, sources = [], catalog, budget, now = () => new Date() }) {
+  let lastContact = null;
   const month = () => { const d = now(); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
   const who = req => verifyToken(String(req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''), config.tokenSecret, config.tokenTtl, now().getTime() / 1000);
   async function plan(user) {
@@ -30,6 +32,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
     return { loggedIn: !!user.customerId, member: user.member, used, limit, left: Math.max(0, limit - used) };
   }
   const badImage = b => typeof b?.image !== 'string' || b.image.length > MAX_IMAGE_CHARS || !JPEG_B64.test(b.image);
+  const curator = createCurator({ blocked: config.blockedBrands, independent: config.independentDesigners });
 
   // Per-customer cap on item searches, and a short cache so repeat clicks don't search again.
   // Prices are kept 10 minutes at most, as Shopify Catalog's rules ask.
@@ -81,20 +84,25 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       if (!item.category) return json(400, { error: 'item' });
       if (!allowSearch(user.customerId)) return json(429, { error: 'slow_down' });
       const country = /^[A-Za-z]{2}$/.test(String(body.country || '')) ? body.country.toUpperCase() : config.buyerCountry;
-      const query = String(body.label || '').replace(/[^\p{L}\p{N} '&,.-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+      // The likely designer, when the photo reader recognised one, helps find the original.
+      const words = s => String(s || '').replace(/[^\p{L}\p{N} '&,.-]/gu, ' ').replace(/\s+/g, ' ').trim();
+      const designer = words(body.designer).slice(0, 40);
+      const label = words(body.label).slice(0, 80);
+      const query = (designer && !label.toLowerCase().includes(designer.toLowerCase()) ? `${designer} ${label}` : label).slice(0, 100);
       const opts = { query, country, currency: config.shopCurrency, maxPrice: Math.max(0, Number(body.maxPrice) || 0) };
       const active = sources.filter(s => !s.forUser || s.forUser(user));
       const [own, ...lists] = await Promise.all([
         catalog.list(ctx?.waitUntil?.bind(ctx)).then(ps => matchOwn(item, ps)).catch(err => { console.error(`[search] shop products: ${err.message}`); return []; }),
         ...active.map(s => cached(s, body.image, opts).catch(err => { console.error(`[search] ${s.name}: ${err.message} ${err.detail || ''}`); return FAILED; }))
       ]);
-      const all = mix(lists.filter(l => Array.isArray(l)));
+      const { deals: all, blocked } = curator.curate(mix(lists.filter(l => Array.isArray(l))));
       for (const d of all) d.approx = d.currency === config.shopCurrency ? d.price : approx(d.price, d.currency, config.shopCurrency);
       const show = user.member ? config.memberDeals : config.freeDeals;
       return json(200, {
         own,
         deals: all.slice(0, show),
         more: Math.max(0, Math.min(all.length, config.memberDeals) - show),
+        blocked,
         dealsError: lists.length > 0 && lists.every(l => l === FAILED),
         links: searchLinks(query || item.category, country),
         member: user.member
@@ -162,6 +170,15 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       }
       // A test page that behaves like the shop page, for trying the widget locally.
       if (config.devPage && pathname === '/dev') return devPage(config, searchParams, now);
+      // Stands in for the shop's contact form: keeps the last request so it can be checked.
+      if (config.devPage && pathname === '/dev/contact') {
+        if (req.method !== 'POST') return json(200, { last: lastContact });
+        lastContact = Object.fromEntries(await req.formData());
+        console.log(`[dev] source request:\n${lastContact['contact[body]']}`);
+        const back = new URL(req.headers.get('referer') || '/dev', req.url);
+        back.searchParams.set('contact_posted', 'true');
+        return new Response(null, { status: 303, headers: { Location: back.pathname + back.search + '#ppq-source-form' } });
+      }
       return json(404, { error: 'not_found' });
     }
   };
@@ -175,7 +192,8 @@ function devPage(config, q, now) {
   return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Find the look (dev)</title>
 <link rel="stylesheet" href="/widget.css"><style>body{margin:0;font-family:Geist,'Helvetica Neue',Arial,sans-serif;color:#000}header{display:flex;justify-content:center;align-items:center;height:64px;border-bottom:1px solid #e4e4e4;font-size:16px;font-weight:500;letter-spacing:.34em}main{padding:48px 3.4vw}h1{font-weight:400;font-size:clamp(46px,8.2vw,132px);line-height:.9;letter-spacing:-.045em;margin:0 0 18px}main>p{color:#6f6f6f;font-size:14px;margin:0 0 48px}</style></head>
 <body><header>PPOEESQUE</header><main><h1>Find the look</h1><p>Local test page. Customer ${anon ? 'not signed in' : member ? '1001, member' : '1001, free plan'}.</p>
-<div id="ppq-finder" data-api="" data-token="${token}" data-login="#login" data-membership="#membership" data-currency="EUR"></div></main>
+<div id="ppq-finder" data-api="" data-token="${token}" data-login="#login" data-membership="#membership" data-currency="EUR" data-source="${['members', 'off'].includes(q.get('source')) ? q.get('source') : 'all'}"></div></main>
+<form id="ppq-source-form" method="post" action="/dev/contact" hidden>${q.get('contact_posted') === 'true' ? '<span data-ppq-sent></span>' : ''}<input type="hidden" name="form_type" value="contact"><input type="hidden" name="contact[email]" value="dev@example.test"><input type="hidden" name="contact[Request]" value="Source it for me"><textarea name="contact[body]"></textarea></form>
 <script src="/widget.js" defer></script></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
 

@@ -7,42 +7,111 @@
           "type": "intro",
           "settings": {
             "title": "About PPOEESQUE",
-            "lead": "PPOEESQUE finds the look. Upload a photo of an outfit you love, and we find every piece in it, pre-loved and on sale, from across the web."
+            "lead": "Find the look. Not the copy. PPOEESQUE is a fashion finder with a point of view: upload a photo of a look you love, and we find the original, the pre-loved piece and the independent designer who does it better."
           }
         },
         "part_1": {
           "type": "part",
           "settings": {
-            "heading": "How it works",
-            "text": "<p>Upload any photo: a street-style shot, a runway look, a screenshot or your own outfit. We pick out each piece in it, from the jacket to the bag, and search for every one separately.</p><p>You see what we have at PPOEESQUE first. Then come pre-loved and reduced lookalikes from shops across the web, each with its price, condition and where to buy it.</p>"
+            "heading": "What we believe",
+            "text": "<p>Most of what fashion copies is made fast and thrown away fast. We'd rather help you find the real thing: the archive piece, the second-hand original, or something new from a designer who works with care.</p><p>That's why we never show fast fashion. Not new, not second-hand.</p>"
           }
         },
         "part_2": {
           "type": "part",
           "settings": {
-            "heading": "Pre-loved first",
-            "text": "<p>The best version of a piece often already exists. We show second-hand and archive pieces first, and new pieces when they're on sale.</p><p>Finding the look shouldn't mean paying full price, or buying new when something just as good is already out there.</p>"
+            "heading": "How it works",
+            "text": "<p>Upload any photo: a runway image, a street-style shot, a screenshot or your own outfit. We pick out each piece in it and search for every one separately.</p><p>When we recognise a piece, we name its likely designer and era. We say likely because we can be wrong, but it helps you look for the original.</p>"
           }
         },
         "part_3": {
           "type": "part",
           "settings": {
-            "heading": "Our own selection",
-            "text": "<p>PPOEESQUE also sells a small selection of pre-loved designer pieces, chosen one by one. When something in your photo matches one of them, you'll see it at the top.</p>"
+            "heading": "What you see, in this order",
+            "text": "<p><strong>At PPOEESQUE.</strong> Our own edit, chosen one by one, including independent designers we work with.</p><p><strong>Independent designers.</strong> Makers with a point of view of their own, rather than a copy of someone else's.</p><p><strong>Pre-loved and archive.</strong> The original, second-hand, from resale shops across the web.</p><p><strong>New, on sale.</strong> New pieces, only when they're reduced.</p>"
           }
         },
         "part_4": {
+          "type": "part",
+          "settings": {
+            "heading": "Source it for me",
+            "text": "<p>Can't find it? Ask us to source it. We search resellers and archives, check that the piece is genuine and email you what we find.</p>"
+          }
+        },
+        "part_5": {
           "type": "part",
           "settings": {
             "heading": "Free or member",
             "text": "<p>A free account gives you three photo searches a month. Members search as often as they like, see every match and get early access to new pieces in our selection.</p>"
           }
         },
-        "part_5": {
+        "part_6": {
+          "type": "part",
+          "settings": {
+            "heading": "For designers",
+            "text": "<p>Independent designers can be part of the finder. <a href=\"/pages/for-designers\">Here's how it works</a>.</p>"
+          }
+        },
+        "part_7": {
           "type": "part",
           "settings": {
             "heading": "Your photos",
             "text": "<p>We use your photo only to run your search. To find matches, it's read by our AI and compared with listings from other shops. We don't keep it afterwards.</p>"
+          }
+        },
+        "page_designers": {
+          "type": "page",
+          "settings": {
+            "page": "for-designers"
+          }
+        },
+        "d_intro": {
+          "type": "intro",
+          "settings": {
+            "title": "For designers",
+            "lead": "When someone uploads a look they love, we show them independent designers right after our own edit: before resale, before anything on sale, and never next to fast fashion."
+          }
+        },
+        "d_part_1": {
+          "type": "part",
+          "settings": {
+            "heading": "Who we work with",
+            "text": "<p>PPOEESQUE is always looking for independent designers with a strong point of view: work that feels personal, considered and different, from experimental clothing and unconventional silhouettes to footwear, jewellery and objects.</p><p>We don't look at the size of a brand or how long it has been around. What matters is the work, the idea behind it and the person creating it.</p>"
+          }
+        },
+        "d_part_2": {
+          "type": "part",
+          "settings": {
+            "heading": "How the finder works for you",
+            "text": "<p>Shoppers come to PPOEESQUE with a photo of the look they want. We read every piece in it and show matches in a set order: our own edit first, then independent designers, then pre-loved pieces and pieces on sale.</p><p>Your work is seen by people looking for exactly that kind of piece, at the moment they're ready to buy it.</p>"
+          }
+        },
+        "d_part_3": {
+          "type": "part",
+          "settings": {
+            "heading": "Ways to work with us",
+            "text": "<p><strong>In the finder.</strong> If your shop runs on Shopify, your pieces can show in the finder, linked to your own shop.</p><p><strong>Consignment.</strong> We hold and sell selected pieces at PPOEESQUE, so they show at the very top.</p><p><strong>Wholesale and exclusive releases.</strong> We buy selected pieces, or work with you on a limited release made for PPOEESQUE.</p>"
+          }
+        },
+        "d_part_4": {
+          "type": "part",
+          "settings": {
+            "heading": "What it costs",
+            "text": "<p>There's no fee to join, and no fee to show in the finder. For consignment and wholesale, we earn a commission only when something sells, on terms we agree with you first.</p>"
+          }
+        },
+        "d_part_5": {
+          "type": "part",
+          "settings": {
+            "heading": "Emerging designers are welcome",
+            "text": "<p>You don't need a large collection, a long list of stockists or an established name. If you're building something you believe in, we'd like to see it, whether it's your first collection or you've worked independently for years.</p>"
+          }
+        },
+        "d_part_6": {
+          "type": "part",
+          "settings": {
+            "heading": "Get in touch",
+            "text": "<p>Send us your website, Instagram or anything else that gives us a sense of what you do: <a href=\"mailto:business@ppoeesque.com\">business@ppoeesque.com</a></p>"
           }
         }
       },
@@ -52,7 +121,17 @@
         "part_2",
         "part_3",
         "part_4",
-        "part_5"
+        "part_5",
+        "part_6",
+        "part_7",
+        "page_designers",
+        "d_intro",
+        "d_part_1",
+        "d_part_2",
+        "d_part_3",
+        "d_part_4",
+        "d_part_5",
+        "d_part_6"
       ],
       "settings": {
         "custom_page": "about-us"

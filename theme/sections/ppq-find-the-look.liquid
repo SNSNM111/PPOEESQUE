@@ -1,7 +1,10 @@
 {%- comment -%}
   PPOEESQUE "Find the look": shoppers upload a photo and get matching pieces from the shop,
-  then pre-loved and discounted lookalikes from other shops. The app itself runs on your server
-  (App address). This is the homepage.
+  then independent designers, pre-loved and archive pieces, and new pieces on sale from other
+  shops. Never fast fashion. The app itself runs on your server (App address). This is the homepage.
+
+  "Source it for me" requests are sent through the shop's contact form below (hidden), so they
+  arrive by email like any contact message, with Shopify's spam check.
 
   This section signs who is viewing the page (customer id, member or not, time) with the
   secret below, so the server knows the visitor without any Shopify app or API key.
@@ -31,7 +34,12 @@
   <div class="ppq-container">
     <div class="ppq-home__head">
       {%- if section.settings.heading != blank -%}
-        <h1 class="ppq-display">{{ section.settings.heading | escape }}</h1>
+        <h1 class="ppq-display">
+          {{- section.settings.heading | escape -}}
+          {%- if section.settings.heading_2 != blank -%}
+            <span class="ppq-display__mute"> {{ section.settings.heading_2 | escape }}</span>
+          {%- endif -%}
+        </h1>
       {%- endif -%}
       {%- if section.settings.intro != blank -%}
         <div class="ppq-home__intro">{{ section.settings.intro }}</div>
@@ -50,11 +58,22 @@
         data-membership="{{ section.settings.membership_url }}"
         data-currency="{{ cart.currency.iso_code }}"
         data-country="{{ localization.country.iso_code }}"
+        data-source="{{ section.settings.source_requests }}"
       >
         <noscript>Find the look needs JavaScript turned on.</noscript>
       </div>
-      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=3">
-      <script src="{{ api | escape }}/widget.js?v=3" defer></script>
+      {%- if section.settings.source_requests != 'off' -%}
+        {%- form 'contact', id: 'ppq-source-form', hidden: 'hidden' -%}
+          {%- if form.posted_successfully? -%}<span data-ppq-sent></span>{%- endif -%}
+          {%- if form.errors -%}<span data-ppq-error></span>{%- endif -%}
+          <input type="hidden" name="contact[email]" value="{{ customer.email | escape }}">
+          <input type="hidden" name="contact[name]" value="{{ customer.name | escape }}">
+          <input type="hidden" name="contact[Request]" value="Source it for me">
+          <textarea name="contact[body]" aria-label="Request"></textarea>
+        {%- endform -%}
+      {%- endif -%}
+      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=4">
+      <script src="{{ api | escape }}/widget.js?v=4" defer></script>
     {%- endif -%}
   </div>
 </div>
@@ -65,14 +84,26 @@
   "tag": "section",
   "class": "section-wrapper",
   "settings": [
-    { "type": "text", "id": "heading", "label": "Heading", "default": "Find the look" },
-    { "type": "richtext", "id": "intro", "label": "Intro", "default": "<p>Upload a photo of a look you love. We pick out every piece, show what we have at PPOEESQUE first, then find it pre-loved and on sale across the web.</p>" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Find the look." },
+    { "type": "text", "id": "heading_2", "label": "Second line, in grey", "default": "Not the copy." },
+    { "type": "richtext", "id": "intro", "label": "Intro", "default": "<p>Upload a photo of a look you love. We find the original, the pre-loved piece and the independent designer who does it better. Never fast fashion.</p>" },
     { "type": "header", "content": "App connection" },
     { "type": "text", "id": "api_url", "label": "App address", "info": "The address of your Find the look server, for example https://ppoeesque.your-name.workers.dev" },
     { "type": "text", "id": "secret", "label": "Secret", "info": "Must match TOKEN_SECRET on the server. Keep it private." },
     { "type": "header", "content": "Membership" },
     { "type": "text", "id": "member_tag", "label": "Member customer tag", "default": "member", "info": "Customers with this tag get unlimited searches. Your membership app should add it." },
-    { "type": "url", "id": "membership_url", "label": "Membership page", "info": "Where the Become a member button goes, for example your membership product." }
+    { "type": "url", "id": "membership_url", "label": "Membership page", "info": "Where the Become a member button goes, for example your membership product." },
+    { "type": "header", "content": "Source it for me" },
+    {
+      "type": "select", "id": "source_requests", "label": "Who can ask you to find a piece",
+      "options": [
+        { "value": "all", "label": "Everyone signed in" },
+        { "value": "members", "label": "Members only" },
+        { "value": "off", "label": "Nobody (hide it)" }
+      ],
+      "default": "all",
+      "info": "Requests arrive by email, like messages from your contact form."
+    }
   ],
   "presets": [{ "name": "Find the look" }]
 }

@@ -208,6 +208,11 @@
   color: var(--ppq-ink);
 }
 
+.ppq-display__mute {
+  display: block;
+  color: var(--ppq-mut);
+}
+
 .ppq-home__intro {
   color: var(--ppq-mut);
   font-size: 14px;

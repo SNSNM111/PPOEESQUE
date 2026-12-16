@@ -30,6 +30,10 @@ export function loadConfig(env = process.env) {
     anthropicKey: env.ANTHROPIC_API_KEY || '',
     // Most Claude may cost in a calendar month, in US dollars. 0 means no limit.
     claudeMonthlyBudget: num(env.CLAUDE_MONTHLY_BUDGET_USD, 5),
+    // Independent designers to show first among outside results: names or web addresses, comma-separated.
+    independentDesigners: list(env.INDEPENDENT_DESIGNERS),
+    // More brands to leave out, on top of the built-in fast-fashion list: names or web addresses.
+    blockedBrands: list(env.BLOCKED_BRANDS),
     // Used when the shop page doesn't say where the shopper is.
     buyerCountry: (env.BUYER_COUNTRY || 'NL').toUpperCase(),
     shopCatalog: {

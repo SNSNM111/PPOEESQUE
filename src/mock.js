@@ -9,9 +9,9 @@ export function createMockVision() {
       return {
         note: '',
         items: [
-          { label: 'Black tailored jacket', category: 'blazer', color: 'black', hex: '#1d1d1f', pattern: 'solid', styles: ['evening', 'edgy'], gender: 'women', box: { x: 0.03, y: 0.02, w: 0.47, h: 0.5 } },
-          { label: 'Light-wash flare jeans', category: 'jeans', color: 'light blue', hex: '#a8c6e8', pattern: 'solid', styles: ['vintage', 'edgy'], gender: 'women', box: { x: 0.52, y: 0.03, w: 0.44, h: 0.5 } },
-          { label: 'Red leather shoulder bag', category: 'bag', color: 'red', hex: '#c8202f', pattern: 'solid', styles: ['vintage', 'classic'], gender: 'women', box: { x: 0.52, y: 0.52, w: 0.44, h: 0.42 } }
+          { label: 'Black tailored jacket', category: 'blazer', color: 'black', hex: '#1d1d1f', pattern: 'solid', styles: ['evening', 'edgy'], gender: 'women', designer: 'Plein Sud', era: 'early 2000s', box: { x: 0.03, y: 0.02, w: 0.47, h: 0.5 } },
+          { label: 'Light-wash flare jeans', category: 'jeans', color: 'light blue', hex: '#a8c6e8', pattern: 'solid', styles: ['vintage', 'edgy'], gender: 'women', designer: '', era: '', box: { x: 0.52, y: 0.03, w: 0.44, h: 0.5 } },
+          { label: 'Red leather shoulder bag', category: 'bag', color: 'red', hex: '#c8202f', pattern: 'solid', styles: ['vintage', 'classic'], gender: 'women', designer: '', era: '1990s', box: { x: 0.52, y: 0.52, w: 0.44, h: 0.42 } }
         ]
       };
     },
@@ -45,7 +45,7 @@ export function createMockEbay(baseUrl) {
 }
 
 export function createMockShopCatalog(baseUrl) {
-  const SHOPS = ['Sample resale shop', 'Sample vintage store', 'Sample designer boutique'];
+  const SHOPS = ['Sample resale shop', 'Sample vintage store', 'Sample independent label'];
   return {
     async searchByImage(_image, { maxPrice } = {}) {
       const out = [];
@@ -59,6 +59,8 @@ export function createMockShopCatalog(baseUrl) {
           condition: i % 3 === 0 ? 'New' : 'Pre-owned', preloved: i % 3 !== 0, image: `${baseUrl}/mock/listing-${i + 30}.svg`, url: `https://example.com/products/sample-${i}`
         });
       }
+      // Fast fashion, which the finder leaves out.
+      out.splice(2, 0, { id: 'shop:mock-ff', source: 'Sample fast-fashion shop', title: 'ZARA sample copy of the piece', price: 39.95, currency: 'EUR', was: 59.95, off: 33, condition: 'New', preloved: false, image: `${baseUrl}/mock/listing-60.svg`, url: 'https://www.zara.com/sample' });
       return out.filter(x => !maxPrice || x.price <= maxPrice);
     }
   };

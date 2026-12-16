@@ -66,7 +66,7 @@ export function createShopCatalog({ clientId = '', clientSecret = '', excludeDom
       if (!d || seen.has(d.url) || excluded.has(d.domain)) return false;
       seen.add(d.url);
       return true;
-    }).map(({ domain, ...d }) => d);
+    });
   }
 
   return { searchByImage, keyed: !!(clientId && clientSecret) };

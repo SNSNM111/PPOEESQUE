@@ -21,6 +21,8 @@ const DetectedItem = z.object({
   pattern: z.enum(PATTERNS),
   styles: z.array(z.enum(STYLES)),
   gender: z.enum(GENDERS),
+  designer: z.string(),
+  era: z.string(),
   box: Box
 });
 const Detection = z.object({ items: z.array(DetectedItem), note: z.string() });
@@ -50,6 +52,8 @@ For each item:
 - category: one of ${categoryGuide}.
 - color: the closest of the listed colours. hex: the item's main colour as #rrggbb.
 - pattern, styles (1 to 3), gender (women, men or unisex).
+- designer: the designer or fashion house, only when you recognise this specific piece or its signature with good confidence: a visible logo or monogram, a famous runway or archive piece, or an unmistakable signature design. For example "Plein Sud", "Miu Miu" or "Jean Paul Gaultier". Never guess from colour or cut alone. If you are not fairly sure, use an empty string.
+- era: roughly when the piece is from, only when the design itself makes it clear, such as "early 2000s", "1990s" or "SS2007". Otherwise an empty string.
 - box: the item's bounding box in pixel coordinates of this ${width} x ${height} image, origin at the top left: x_min, y_min, x_max, y_max.
 
 If the photo shows no clothing, shoes, bags or jewellery, return an empty items list and give the reason in note. Otherwise note is an empty string.`;
@@ -143,7 +147,8 @@ export function normalizeItems(items, width, height) {
     if ([x0, x1, y0, y1].every(Number.isFinite) && x1 - x0 >= 8 && y1 - y0 >= 8) {
       box = { x: round(x0 / width), y: round(y0 / height), w: round((x1 - x0) / width), h: round((y1 - y0) / height) };
     }
-    return { label: String(it.label || '').slice(0, 60) || a.category, ...a, box };
+    const text = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+    return { label: text(it.label, 60) || a.category, ...a, designer: text(it.designer, 40), era: text(it.era, 30), box };
   }).filter(Boolean);
 }
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Number(v)));

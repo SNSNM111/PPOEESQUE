@@ -3,12 +3,14 @@
     "finder": {
       "type": "ppq-find-the-look",
       "settings": {
-        "heading": "Find the look",
-        "intro": "<p>Upload a photo of a look you love. We pick out every piece, show what we have at PPOEESQUE first, then find it pre-loved and on sale across the web.</p>",
+        "heading": "Find the look.",
+        "intro": "<p>Upload a photo of a look you love. We find the original, the pre-loved piece and the independent designer who does it better. Never fast fashion.</p>",
         "api_url": "",
         "secret": "",
         "member_tag": "member",
-        "membership_url": ""
+        "membership_url": "",
+        "heading_2": "Not the copy.",
+        "source_requests": "all"
       }
     }
   },

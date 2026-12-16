@@ -154,7 +154,7 @@ test('Shopify Catalog: photo search request, pre-loved first, own shop left out'
   const cat = createShopCatalog({ clientId: 'cid', clientSecret: 'sec', excludeDomains: ['ppoeesque.com'], fetchImpl });
   const out = await cat.searchByImage('/9j/abc', { query: 'Black blazer', country: 'DE', maxPrice: 300 });
   assert.deepEqual(out.map(d => d.id), ['shop:ProductVariant/a', 'shop:ProductVariant/b']);
-  assert.deepEqual(out[0], { id: 'shop:ProductVariant/a', source: 'Shop a', title: 'Blazer a', price: 225, currency: 'EUR', was: 2680, off: 92, condition: 'Pre-owned', preloved: true, image: 'https://cdn.shopify.com/a.jpg?width=600', url: 'https://resale.example/products/a?variant=1&_gsid=abc&utm_source=shopify' });
+  assert.deepEqual(out[0], { id: 'shop:ProductVariant/a', source: 'Shop a', domain: 'resale.example', title: 'Blazer a', price: 225, currency: 'EUR', was: 2680, off: 92, condition: 'Pre-owned', preloved: true, image: 'https://cdn.shopify.com/a.jpg?width=600', url: 'https://resale.example/products/a?variant=1&_gsid=abc&utm_source=shopify' });
   const search = calls.filter(c => c.catalog);
   assert.equal(calls[0].token.grant_type, 'client_credentials');
   assert.equal(search.length, 2);
@@ -202,7 +202,7 @@ test('Google Lens: stays inside the free monthly limit, keeps priced shop result
 test('search links: right Vinted and eBay site for the shopper country', async () => {
   const { searchLinks } = await import('../src/links.js');
   const nl = searchLinks('Black feather blazer', 'NL');
-  assert.deepEqual(nl.map(l => l.name), ['Vinted', 'Vestiaire Collective', 'Depop', 'eBay', 'Google Shopping']);
+  assert.deepEqual(nl.map(l => l.name), ['Vinted', 'Vestiaire Collective', 'Depop', 'eBay']);
   assert.equal(nl[0].url, 'https://www.vinted.nl/catalog?search_text=Black%20feather%20blazer');
   assert.equal(nl[3].url, 'https://www.ebay.nl/sch/i.html?_nkw=Black%20feather%20blazer&_sacat=11450');
   const us = searchLinks('Red bag', 'us');
@@ -249,4 +249,45 @@ test('Claude budget: used-up Anthropic credit pauses photo search', async () => 
   const client = { beta: { messages: { parse: async () => { throw err; } } } };
   const vision = createVision({ model: 'claude-opus-5-5', client });
   await assert.rejects(vision.detect('/9j/AAAA', 800, 1000), e => e.code === 'paused');
+});
+
+test('curate: fast fashion left out, independent first, then pre-loved, then on sale', async () => {
+  const { createCurator } = await import('../src/curate.js');
+  const { curate, isFastFashion } = createCurator({ independent: ['Atelier Nord', 'studio-ana.com'], blocked: ['copyshop.example'] });
+  const d = (id, o) => ({ id, source: 'Shop', title: 'Black blazer', price: 100, currency: 'EUR', was: null, off: 0, condition: '', preloved: null, url: `https://shop.example/${id}`, ...o });
+  const out = curate([
+    d('new-full', { preloved: false }),
+    d('sale', { preloved: false, off: 30, was: 140 }),
+    d('zara-title', { title: 'ZARA Woman black blazer', preloved: true }),
+    d('hm', { title: 'H&M blazer', preloved: true }),
+    d('shein-seller', { source: 'SHEIN', preloved: true }),
+    d('mango-seller', { source: 'Mango', off: 20, preloved: false }),
+    d('ff-domain', { url: 'https://www2.hm.com/x', preloved: true }),
+    d('extra', { url: 'https://copyshop.example/x', preloved: true }),
+    d('unknown', {}),
+    d('vintage', { title: 'Vintage 90s black blazer' }),
+    d('preloved', { preloved: true }),
+    d('indie', { source: 'Atelier Nord', preloved: false }),
+    d('indie-domain', { url: 'https://www.studio-ana.com/p/1', domain: 'studio-ana.com', preloved: false })
+  ]);
+  assert.deepEqual(out.deals.map(x => [x.id, x.group]), [
+    ['indie', 'independent'], ['indie-domain', 'independent'],
+    ['vintage', 'original'], ['preloved', 'original'],
+    ['sale', 'sale'], ['unknown', 'more']
+  ]);
+  assert.equal(out.blocked, 6);
+  assert.ok(!out.deals.some(x => 'domain' in x));
+  // Ordinary words and design names are not mistaken for brands.
+  assert.equal(isFastFashion(d('a', { title: 'Dior New Look bar jacket', source: 'Archive Paris' })), false);
+  assert.equal(isFastFashion(d('b', { title: 'Mango yellow silk dress', source: 'The Vintage House' })), false);
+  assert.equal(isFastFashion(d('c', { title: 'Zarafa print scarf' })), false);
+  assert.equal(isFastFashion(d('d', { source: 'New Look' })), true);
+});
+
+test('normalizeItems keeps a likely designer and era, cleaned', () => {
+  const [it] = normalizeItems([{ label: 'Feather jacket', category: 'blazer', color: 'black', hex: '#000000', pattern: 'solid', styles: ['evening'], gender: 'women', designer: ' Plein  Sud<script> ', era: 'early 2000s', box: { x_min: 0, y_min: 0, x_max: 50, y_max: 50 } }], 100, 100);
+  assert.equal(it.designer, 'Plein Sud script');
+  assert.equal(it.era, 'early 2000s');
+  const [none] = normalizeItems([{ label: 'Jeans', category: 'jeans', color: 'blue', hex: '#0000ff', pattern: 'solid', styles: [], gender: 'women', box: { x_min: 0, y_min: 0, x_max: 50, y_max: 50 } }], 100, 100);
+  assert.equal(none.designer, '');
 });

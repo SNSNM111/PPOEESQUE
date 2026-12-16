@@ -13,13 +13,18 @@
   const CURRENCY = root.dataset.currency || 'EUR';
   const COUNTRY = /^[A-Z]{2}$/.test(root.dataset.country || '') ? root.dataset.country : '';
   const LANG = document.documentElement.lang || 'en';
+  // "Source it for me" sends a request through the shop's contact form, which the theme renders hidden.
+  const SOURCE_FORM = document.getElementById('ppq-source-form');
+  const SOURCE_FOR = !SOURCE_FORM ? 'off' : ['all', 'members', 'off'].includes(root.dataset.source) ? root.dataset.source : 'all';
+  const KEEP = 'ppq-finder-state';
+  const GROUPS = [['independent', 'Independent designers'], ['original', 'Pre-loved and archive'], ['sale', 'New, on sale'], ['more', 'More like this']];
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeUrl = u => (typeof u === 'string' && (u.startsWith('https://') || (u.startsWith('/') && !u.startsWith('//')) || (API && u.startsWith(API + '/'))) ? u : '');
   const money = (v, c) => { try { return new Intl.NumberFormat(LANG, { style: 'currency', currency: c || CURRENCY }).format(v); } catch { return `${Number(v).toFixed(2)} ${c || CURRENCY}`; } };
   const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.4-4.5-9.3-9.1C1.3 8 3.4 4.8 6.6 4.8c2 0 3.4 1.1 4.4 2.5 1-1.4 2.4-2.5 4.4-2.5 3.2 0 5.3 3.2 3.9 6.6-1.9 4.6-9.3 9.1-9.3 9.1z"/></svg>';
 
-  const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, preOnly: false, maxPrice: 0, t0: 0 };
+  const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, preOnly: false, maxPrice: 0, t0: 0, sourcing: -1, sourced: [] };
 
   root.innerHTML = `
   <div class="ppq">
@@ -122,10 +127,10 @@
   }
   function renderFrame() {
     const f = $('ppqFrame');
-    f.classList.toggle('ppq-frame--empty', !st.photo);
-    f.classList.toggle('ppq-busy', !!st.photo && st.view === 'detecting');
-    $('ppqUpBtn').textContent = st.photo ? 'Try another photo' : 'Upload a photo';
-    if (st.photo) {
+    f.classList.toggle('ppq-frame--empty', !st.photoUrl);
+    f.classList.toggle('ppq-busy', !!st.photoUrl && st.view === 'detecting');
+    $('ppqUpBtn').textContent = st.photoUrl ? 'Try another photo' : 'Upload a photo';
+    if (st.photoUrl) {
       f.innerHTML = '';
       const img = new Image();
       img.alt = 'Your photo';
@@ -145,9 +150,9 @@
   }
   function steps() {
     return `<div class="ppq-intro"><h2 class="ppq-sub">How it works</h2><ol class="ppq-steps">
-      <li><b>Upload a photo</b><span>Any look you love: a street-style shot, a runway photo or your own outfit.</span></li>
-      <li><b>We pick out each piece</b><span>Jackets, jeans, shoes, bags and more, one by one.</span></li>
-      <li><b>See where to find it</b><span>Matching pieces at PPOEESQUE first, then pre-loved and discounted lookalikes from across the web.</span></li></ol></div>`;
+      <li><b>Upload a photo</b><span>Any look you love: a runway image, a street-style shot or your own outfit.</span></li>
+      <li><b>We read every piece</b><span>Each piece, one by one. When we recognise it, we name the likely designer and era.</span></li>
+      <li><b>Find the original</b><span>Our own pieces first, then independent designers, pre-loved and archive, and new pieces on sale. Never fast fashion.</span></li></ol></div>`;
   }
   function renderMain() {
     const m = $('ppqMain'), s = st.session;
@@ -184,14 +189,28 @@
       <h4><a href="${url}" target="_blank" rel="noopener sponsored">${esc(d.title)}</a></h4>
       <p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}</p></article>`;
   }
+  const likely = it => [it.designer, it.era].filter(Boolean).join(' · ');
+  function sourceBlock() {
+    if (SOURCE_FOR === 'off') return '';
+    const s = st.session, i = st.active;
+    let body;
+    if (st.sourced.includes(i)) body = `<p>Your request is sent. We'll look for this piece and reply to the email on your account.</p>`;
+    else if (SOURCE_FOR === 'members' && !s.member) body = `<p>Members can ask us to find any piece: we search resellers and archives, check that it's genuine and email you what we find.</p>${MEMBERSHIP ? `<a class="ppq-btn" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}`;
+    else if (st.sourcing === i) body = `<p>Tell us anything that helps: your size, your budget, the colour you'd like.</p>
+      <label class="ppq-field"><span>Your note (optional)</span><textarea id="ppqSourceNote" rows="3" maxlength="600"></textarea></label>
+      <div class="ppq-row"><button type="button" class="ppq-btn" data-act="source-send">Send request</button><button type="button" class="ppq-btn ppq-ghost" data-act="source-close">Cancel</button></div>
+      <p class="ppq-hint">We'll reply to the email on your account. Your photo isn't sent, only the description of the piece.</p>`;
+    else body = `<p>We'll source it. We search resellers and archives, check that it's genuine and email you what we find.</p><button type="button" class="ppq-btn" data-act="source-open">Source it for me</button>`;
+    return `<div class="ppq-source"><h3 class="ppq-sub">Can't find it?</h3>${body}</div>`;
+  }
   function renderResults() {
     const it = st.items[st.active], r = st.results[st.active], m = $('ppqMain');
-    const head = `<h2 class="ppq-h">${esc(it.label)}</h2>`;
+    const head = `<h2 class="ppq-h">${esc(it.label)}</h2>${likely(it) ? `<p class="ppq-likely"><span>Likely</span> ${esc(likely(it))}</p>` : ''}`;
     if (!r || r.status === 'loading') { m.innerHTML = head + `<p class="ppq-hint">Searching the shop and the web…</p><div class="ppq-grid">${'<div class="ppq-card ppq-sk"><div class="ppq-pic"></div></div>'.repeat(6)}</div>`; return; }
-    if (r.status === 'error') { m.innerHTML = head + `<div class="ppq-msg">${esc(r.msg)}</div><button type="button" class="ppq-btn" data-act="retry">Try again</button>`; return; }
+    if (r.status === 'error') { m.innerHTML = head + `<div class="ppq-msg">${esc(r.msg)}</div><button type="button" class="ppq-btn" data-act="retry">Try again</button>` + sourceBlock(); return; }
     m.innerHTML = head + `
       <div class="ppq-own"><h3 class="ppq-sub">At PPOEESQUE</h3>${r.own.length ? `<div class="ppq-grid">${r.own.map(ownCard).join('')}</div>` : `<p class="ppq-hint">Nothing like this in the shop right now.${st.session.member ? '' : ' Members get early access to new drops.'}</p>`}</div>
-      <h3 class="ppq-sub">Pre-loved and on sale elsewhere</h3>
+      <h3 class="ppq-sub">Across the web</h3>
       ${r.dealsError ? '<div class="ppq-msg">We couldn\'t reach the other shops just now. Try again in a minute.</div>' : `
       <div class="ppq-filters">
         <label>Sort<select id="ppqSort"><option value="match">Best match</option><option value="off">Biggest discount</option><option value="low">Lowest price</option></select></label>
@@ -200,8 +219,9 @@
         <label class="ppq-check"><input type="checkbox" id="ppqPre"> Pre-loved only</label>
       </div>
       <div id="ppqDeals"></div>
-      ${st.session.affiliate ? '<p class="ppq-hint ppq-small">PPOEESQUE may earn a commission from some links.</p>' : ''}`}
-      ${(r.links || []).length ? `<p class="ppq-more"><span>Search more shops</span> ${r.links.filter(l => safeUrl(l.url)).map(l => `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</p>` : ''}`;
+      <p class="ppq-hint ppq-small">Never fast fashion${r.blocked > 0 ? `: we left out ${esc(r.blocked)} listing${r.blocked === 1 ? '' : 's'} from fast-fashion brands` : ''}.${st.session.affiliate ? ' PPOEESQUE may earn a commission from some links.' : ''}</p>`}
+      ${(r.links || []).length ? `<p class="ppq-more"><span>Search resale shops</span> ${r.links.filter(l => safeUrl(l.url)).map(l => `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</p>` : ''}
+      ${sourceBlock()}`;
     const sort = $('ppqSort');
     if (sort) { sort.value = st.sort; $('ppqMax').value = String(st.maxPrice); $('ppqSale').checked = st.saleOnly; $('ppqPre').checked = st.preOnly; renderDeals(); }
   }
@@ -212,7 +232,10 @@
     if (st.sort === 'off') list = [...list].sort((a, b) => b.off - a.off);
     if (st.sort === 'low') list = [...list].sort((a, b) => (a.approx ?? a.price) - (b.approx ?? b.price));
     const lock = r.more > 0 ? `<article class="ppq-card ppq-lock"><div class="ppq-pic"><div><b>+${esc(r.more)} more</b><span>listings for members</span>${MEMBERSHIP ? `<a class="ppq-lock-cta" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}</div></div></article>` : '';
-    box.innerHTML = list.length || lock ? `<div class="ppq-grid">${list.map(dealCard).join('')}${lock}</div>` : '<p class="ppq-hint">No listings match these filters.</p>';
+    // Listings come in PPOEESQUE's order: independent designers, pre-loved and archive, new on sale.
+    const parts = GROUPS.map(([g, title]) => [title, list.filter(d => (d.group || 'more') === g)]).filter(p => p[1].length);
+    if (!parts.length) { box.innerHTML = lock ? `<div class="ppq-grid">${lock}</div>` : '<p class="ppq-hint">No listings match these filters.</p>'; return; }
+    box.innerHTML = parts.map(([title, ds], n) => `<h4 class="ppq-group">${esc(title)} <span>${ds.length}</span></h4><div class="ppq-grid">${ds.map(dealCard).join('')}${n === parts.length - 1 ? lock : ''}</div>`).join('');
   }
   function renderSaved() {
     const rows = [...st.saved.values()];
@@ -232,12 +255,12 @@
     if (st.view === 'detecting') return;
     if (st.session.left <= 0) { st.view = 'limit'; render(); return; }
     let img;
-    try { img = await loadImage(file); } catch { st.photo = null; st.items = []; st.err = "This photo can't be opened here. Try a JPG or PNG."; st.view = 'results'; render(); return; }
+    try { img = await loadImage(file); } catch { st.photo = null; st.photoUrl = ''; st.items = []; st.err = "This photo can't be opened here. Try a JPG or PNG."; st.view = 'results'; render(); return; }
     const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight;
     st.photo = fit(img, w, h, 1280);
     st.photoUrl = st.photo.toDataURL('image/jpeg', 0.9);
     if (img.close) img.close();
-    Object.assign(st, { items: [], results: {}, active: 0, err: '', view: 'detecting', t0: Date.now() });
+    Object.assign(st, { items: [], results: {}, active: 0, err: '', view: 'detecting', t0: Date.now(), sourcing: -1, sourced: [] });
     render();
     tick = setInterval(() => { const el = $('ppqElapsed'); if (el) el.textContent = Math.round((Date.now() - st.t0) / 1000) + 's'; }, 1000);
     try {
@@ -258,13 +281,14 @@
   async function search(i, again) {
     const it = st.items[i];
     if (!it) return;
+    if (!st.photo) { if (st.photoUrl) setTimeout(() => search(i, again), 200); return; } // the photo is still loading after a reload
     const r = st.results[i];
     if (r && (r.status === 'loading' || (r.status === 'done' && !again))) return;
     st.results[i] = { status: 'loading' };
     if (i === st.active) renderMain();
     renderItems();
     try {
-      const data = await call('/api/search', { item: { category: it.category, color: it.color, hex: it.hex, pattern: it.pattern, styles: it.styles, gender: it.gender }, label: it.label, country: COUNTRY, image: b64(crop(it.box, 800), 0.85) });
+      const data = await call('/api/search', { item: { category: it.category, color: it.color, hex: it.hex, pattern: it.pattern, styles: it.styles, gender: it.gender }, label: it.label, designer: it.designer || '', country: COUNTRY, image: b64(crop(it.box, 800), 0.85) });
       st.results[i] = { status: 'done', ...data };
     } catch (e) {
       st.results[i] = { status: 'error', msg: message(e) };
@@ -290,6 +314,58 @@
     renderBar(); renderDeals(); if (!$('ppqDrawer').hidden) renderSaved();
   }
 
+  /* ---------- "Source it for me" ---------- */
+  function sourceText(note) {
+    const it = st.items[st.active], r = st.results[st.active] || {};
+    const abs = u => { try { return new URL(u, location.origin).href; } catch { return ''; } };
+    const lines = ['Source it for me', '', `Piece: ${it.label}`];
+    if (likely(it)) lines.push(`Likely: ${likely(it)} (the finder's guess, it can be wrong)`);
+    lines.push(`Details: ${[it.category, it.color, it.hex, it.pattern, (it.styles || []).join(', '), it.gender].filter(Boolean).join(' · ')}`);
+    if (note) lines.push('', `Shopper's note: ${note}`);
+    const finds = [...(r.own || []).map(p => `${p.title} (at PPOEESQUE) ${abs(p.url)}`), ...(r.deals || []).slice(0, 3).map(d => `${d.title} (${d.source}, ${money(d.price, d.currency)}) ${d.url}`)];
+    if (finds.length) lines.push('', 'Closest finds so far:', ...finds.map(f => '- ' + f));
+    lines.push('', 'Sent from Find the look.');
+    return lines.join('\n');
+  }
+  function keepState() {
+    const results = {};
+    for (const [i, r] of Object.entries(st.results)) if (r.status === 'done') results[i] = r;
+    try { sessionStorage.setItem(KEEP, JSON.stringify({ at: Date.now(), photoUrl: st.photoUrl, items: st.items, results, active: st.active, sourcing: st.sourcing, sourced: st.sourced })); } catch { /* storage full or off: the request still goes */ }
+  }
+  function sendSource() {
+    const f = SOURCE_FORM, body = f && f.querySelector('[name="contact[body]"]');
+    if (!body) return;
+    body.value = sourceText(String(($('ppqSourceNote') || {}).value || '').trim().slice(0, 600));
+    keepState();
+    // A normal form post, so Shopify's spam check can run. The page reloads and the finder picks up where it was.
+    if (f.requestSubmit) f.requestSubmit(); else f.submit();
+  }
+  // After the request: put the photo and results back, and confirm.
+  function restoreState() {
+    const sent = !!(SOURCE_FORM && SOURCE_FORM.querySelector('[data-ppq-sent]'));
+    const failed = !!(SOURCE_FORM && SOURCE_FORM.querySelector('[data-ppq-error]'));
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); sessionStorage.removeItem(KEEP); } catch { /* nothing kept */ }
+    if (sent || failed) {
+      try {
+        const u = new URL(location.href);
+        u.searchParams.delete('contact_posted');
+        if (/^#(ppq-source-form|contact_form)/.test(u.hash)) u.hash = '';
+        history.replaceState(null, '', u.pathname + u.search + u.hash);
+      } catch { /* keep the address */ }
+    }
+    if (saved && Date.now() - saved.at < 30 * 60_000 && saved.photoUrl && Array.isArray(saved.items) && (sent || failed)) {
+      Object.assign(st, { photoUrl: saved.photoUrl, items: saved.items, results: saved.results || {}, active: saved.active || 0, sourced: saved.sourced || [], sourcing: saved.sourcing });
+      if (sent) { st.sourced.push(saved.sourcing); st.sourcing = -1; }
+      const img = new Image();
+      img.onload = () => { st.photo = fit(img, img.naturalWidth, img.naturalHeight, 1280); };
+      img.onerror = () => { st.photoUrl = ''; renderFrame(); };
+      img.src = st.photoUrl;
+    }
+    if (sent) toast("Request sent. We'll email you.");
+    if (failed) toast("Your request couldn't be sent. Try again.");
+  }
+
   let lastFocus = null;
   function openSaved() { lastFocus = document.activeElement; renderSaved(); $('ppqDrawer').hidden = false; root.querySelector('.ppq-x').focus(); }
   function closeSaved() { $('ppqDrawer').hidden = true; if (lastFocus) lastFocus.focus(); }
@@ -301,6 +377,9 @@
     if (a === 'upload') { if (!st.session || !st.session.loggedIn) { st.view = 'login'; render(); } else $('ppqFile').click(); }
     else if (a === 'pick') { st.active = Number(b.dataset.i); renderItems(); renderMain(); search(st.active); if (innerWidth < 900) $('ppqMain').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
     else if (a === 'retry') search(st.active, true);
+    else if (a === 'source-open') { st.sourcing = st.active; renderMain(); const t = $('ppqSourceNote'); if (t) t.focus(); }
+    else if (a === 'source-close') { st.sourcing = -1; renderMain(); }
+    else if (a === 'source-send') sendSource();
     else if (a === 'save' || a === 'unsave') toggleSave(b.dataset.id);
     else if (a === 'saved') openSaved();
     else if (a === 'close') closeSaved();
@@ -322,10 +401,11 @@
     if (f) onFile(f);
   });
 
+  restoreState();
   render();
   call('/api/session').then(data => {
     setSession(data);
-    st.view = data.loggedIn ? (data.left > 0 ? 'results' : 'limit') : 'login';
+    st.view = data.loggedIn ? (data.left > 0 || st.items.length ? 'results' : 'limit') : 'login';
     render();
   }).catch(e => {
     st.err = e.status === 401 ? 'This page has been open a long time. Reload it to continue.' : message(e);

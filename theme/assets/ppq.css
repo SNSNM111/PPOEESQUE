@@ -2660,3 +2660,500 @@ body:has(.ppq-page > .ppq-endcta:last-child) .ppq-footer {
 .ppq-credits__full p {
   margin: 0;
 }
+
+/* ---------- App sign-in page ---------- */
+.ppq-applogin {
+  min-height: 60vh;
+  padding-block: clamp(72px, 12vw, 160px);
+}
+
+.ppq-applogin__text {
+  max-width: 40ch;
+  margin: 24px 0 32px;
+  font-size: clamp(17px, 1.5vw, 21px);
+  line-height: 1.45;
+  color: var(--ppq-mut);
+}
+
+/* ---------- Example results (before you upload) ---------- */
+.ppq-sm {
+  --ppq-sec-pad: clamp(88px, 11vw, 176px);
+  padding-block: var(--ppq-sec-pad);
+  color: var(--ppq-ink);
+  background: #fff;
+}
+
+.ppq-sm__top {
+  display: grid;
+  gap: 24px;
+  margin-bottom: clamp(32px, 4vw, 56px);
+}
+
+.ppq-sm__head {
+  margin-bottom: 0;
+}
+
+.ppq-sm__intro {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--ppq-mut);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.ppq-sm__muted {
+  color: var(--ppq-mut);
+}
+
+/* The example searches */
+.ppq-sm__tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: calc(var(--ppq-gutter) * -1);
+  padding-inline: var(--ppq-gutter);
+}
+
+.ppq-sm__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ppq-sm__tab {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 6px 18px 6px 6px;
+  border: 1px solid var(--ppq-line);
+  border-radius: 0;
+  background: #fff;
+  color: var(--ppq-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.25s, border-color 0.25s, color 0.25s;
+}
+
+.ppq-sm__tab:hover {
+  border-color: var(--ppq-ink);
+}
+
+.ppq-sm__tab img {
+  width: 40px;
+  height: 53px;
+  object-fit: cover;
+  background: #f3f3f1;
+}
+
+.ppq-sm__tab span {
+  display: grid;
+  gap: 2px;
+}
+
+.ppq-sm__tab small {
+  font-size: var(--ppq-label);
+  font-weight: 500;
+  letter-spacing: var(--ppq-track);
+  color: var(--ppq-mut);
+}
+
+.ppq-sm__tab[aria-selected='true'] {
+  border-color: var(--ppq-ink);
+  background: var(--ppq-ink);
+  color: #fff;
+}
+
+.ppq-sm__tab[aria-selected='true'] small {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* One example's results */
+.ppq-sm__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
+  margin-top: 28px;
+  padding-top: 32px;
+  border-top: 1px solid var(--ppq-ink);
+}
+
+.ppq-sm__panel[hidden] {
+  display: none;
+}
+
+.ppq-sm__side {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+}
+
+.ppq-sm__you {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ppq-sm__youpic {
+  position: relative;
+  flex: 0 0 auto;
+  width: 84px;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #f3f3f1;
+  outline: 1px solid var(--ppq-ink);
+  outline-offset: 4px;
+}
+
+.ppq-sm__youpic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ppq-sm__scan {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: var(--ppq-ink);
+  opacity: 0;
+}
+
+.ppq-sm__you .ppq-label {
+  margin: 0 0 6px;
+}
+
+.ppq-sm__piece {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.ppq-sm__likely {
+  margin: 0;
+  font-family: var(--font-heading--family);
+  font-size: clamp(24px, 2.4vw, 32px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.ppq-sm__facts {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.ppq-sm__facts > div {
+  display: grid;
+  gap: 6px;
+  padding-block: 14px;
+  border-top: 1px solid var(--ppq-line);
+}
+
+.ppq-sm__facts dt {
+  color: var(--ppq-mut);
+}
+
+.ppq-sm__facts dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.ppq-sm__facts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ppq-sm__facts li::before {
+  content: '— ';
+  color: var(--ppq-mut);
+}
+
+.ppq-sm__main {
+  min-width: 0;
+}
+
+.ppq-sm__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.ppq-sm__bar > .ppq-label {
+  margin: 0;
+}
+
+.ppq-sm__sort {
+  display: flex;
+  gap: 6px;
+}
+
+.ppq-sm__chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ppq-line);
+  border-radius: 0;
+  background: #fff;
+  color: var(--ppq-ink);
+  font: inherit;
+  font-size: var(--ppq-label);
+  font-weight: 500;
+  letter-spacing: var(--ppq-track);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.ppq-sm__chip:hover {
+  border-color: var(--ppq-ink);
+}
+
+.ppq-sm__chip[aria-pressed='true'] {
+  border-color: var(--ppq-ink);
+  background: var(--ppq-ink);
+  color: #fff;
+}
+
+/* Listing cards, as in the real results */
+.ppq-sm__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ppq-sm__card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ppq-sm__pic {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  margin-bottom: 10px;
+  overflow: hidden;
+  background: #f3f3f1;
+}
+
+.ppq-sm__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.8s cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+
+.ppq-sm__card:hover .ppq-sm__pic img {
+  transform: scale(1.035);
+}
+
+.ppq-sm__off {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 5px 8px;
+  background: #fff;
+  font-size: var(--ppq-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.ppq-sm__heart {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ppq-ink);
+  cursor: pointer;
+}
+
+.ppq-sm__heart path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  transition: fill 0.2s;
+}
+
+.ppq-sm__heart[aria-pressed='true'] path {
+  fill: currentColor;
+}
+
+.ppq-sm__heart[aria-pressed='true'] svg {
+  animation: ppq-sm-pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.4);
+}
+
+@keyframes ppq-sm-pop {
+  50% {
+    transform: scale(1.3);
+  }
+}
+
+.ppq-sm__meta {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ppq-mut);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ppq-sm__title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.ppq-sm__price {
+  margin: 0;
+  font-size: 14px;
+}
+
+.ppq-sm__price b {
+  font-weight: 500;
+}
+
+.ppq-sm__price s {
+  margin-left: 6px;
+  color: var(--ppq-mut);
+}
+
+.ppq-sm__new {
+  display: grid;
+  gap: 8px;
+  margin-top: 36px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ppq-line);
+}
+
+.ppq-sm__new p {
+  margin: 0;
+}
+
+.ppq-sm__new p:last-child {
+  max-width: 56ch;
+  color: var(--ppq-mut);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.ppq-sm__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  margin-top: clamp(48px, 5vw, 72px);
+}
+
+.ppq-sm__foot p {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* When an example opens: the photo is read, then the listings arrive one by one. */
+@media (prefers-reduced-motion: no-preference) {
+  .ppq-sm__panel.is-on .ppq-sm__scan {
+    animation: ppq-sm-scan 0.9s ease-in-out both;
+  }
+
+  .ppq-sm__panel.is-on .ppq-sm__side > *:not(.ppq-sm__you),
+  .ppq-sm__panel.is-on .ppq-sm__card,
+  .ppq-sm__panel.is-on .ppq-sm__new {
+    animation: ppq-sm-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(0.35s + var(--i, 0) * 0.09s);
+  }
+}
+
+/* Cards re-sorted by the visitor only glide, without fading in again. */
+.ppq-sm__panel.is-on .ppq-sm__card.is-moved {
+  animation: none;
+}
+
+@keyframes ppq-sm-scan {
+  0% {
+    top: 0;
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes ppq-sm-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media screen and (max-width: 749px) {
+  /* Listings scroll sideways on phones, as in the app. */
+  .ppq-sm__cards {
+    display: flex;
+    gap: 12px;
+    margin-inline: calc(var(--ppq-gutter) * -1);
+    padding-inline: var(--ppq-gutter);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--ppq-gutter);
+    scrollbar-width: none;
+  }
+
+  .ppq-sm__cards::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ppq-sm__card {
+    flex: 0 0 62%;
+    scroll-snap-align: start;
+  }
+
+  .ppq-sm__foot .ppq-cta {
+    width: 100%;
+  }
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-sm__top {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: end;
+  }
+
+  .ppq-sm__tabs {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .ppq-sm__panel {
+    grid-template-columns: minmax(240px, 1fr) minmax(0, 2.6fr);
+    gap: clamp(40px, 5vw, 88px);
+  }
+}

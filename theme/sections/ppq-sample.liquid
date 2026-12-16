@@ -1,0 +1,175 @@
+{%- comment -%}
+  A preview of the finder's results, before anyone uploads: example searches people can tap through,
+  with listing cards in the same style as the real results. Each block is one example search.
+  Photos fall back to the theme's assets (ppq-sample-<key>-1/2/3.jpg) when none are chosen.
+{%- endcomment -%}
+<div class="ppq-sm" data-ppq-sample>
+  <div class="ppq-container">
+    <div class="ppq-sm__top">
+      <div class="ppq-sec-head ppq-sm__head ppq-reveal">
+        <p class="ppq-label ppq-kicker">{{ section.settings.kicker | escape }}</p>
+        <h2 class="ppq-title">{{ section.settings.heading | escape }}{% if section.settings.heading_2 != blank %}<span>{{ section.settings.heading_2 | escape }}</span>{% endif %}</h2>
+      </div>
+      {%- if section.settings.intro != blank -%}<p class="ppq-sm__intro ppq-reveal">{{ section.settings.intro | escape }}</p>{%- endif -%}
+    </div>
+
+    <div class="ppq-sm__tabs ppq-reveal" role="tablist" aria-label="{{ section.settings.tabs_label | escape }}">
+      {%- for block in section.blocks -%}
+        {%- liquid
+          assign key = block.settings.key | default: 'jacket' | handleize
+          if block.settings.image_1
+            assign thumb = block.settings.image_1 | image_url: width: 160
+          else
+            assign thumb = 'ppq-sample-' | append: key | append: '-1.jpg' | asset_url
+          endif
+        -%}
+        <button type="button" class="ppq-sm__tab" role="tab" id="ppq-sm-tab-{{ section.id }}-{{ forloop.index }}" aria-controls="ppq-sm-panel-{{ section.id }}-{{ forloop.index }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" tabindex="{% if forloop.first %}0{% else %}-1{% endif %}" {{ block.shopify_attributes }}>
+          <img src="{{ thumb }}" alt="" width="40" height="53" loading="lazy">
+          <span><small>{{ forloop.index | prepend: '0' | slice: -2, 2 }}</small>{{ block.settings.label | escape }}</span>
+        </button>
+      {%- endfor -%}
+    </div>
+
+    {%- for block in section.blocks -%}
+      {%- assign key = block.settings.key | default: 'jacket' | handleize -%}
+      <div class="ppq-sm__panel" role="tabpanel" id="ppq-sm-panel-{{ section.id }}-{{ forloop.index }}" aria-labelledby="ppq-sm-tab-{{ section.id }}-{{ forloop.index }}"{% unless forloop.first %} hidden{% endunless %}>
+        <aside class="ppq-sm__side">
+          <div class="ppq-sm__you">
+            <div class="ppq-sm__youpic">
+              {%- if block.settings.image_1 -%}
+                {{ block.settings.image_1 | image_url: width: 400 | image_tag: loading: 'lazy', alt: '' }}
+              {%- else -%}
+                <img src="{{ 'ppq-sample-' | append: key | append: '-1.jpg' | asset_url }}" alt="" width="600" height="800" loading="lazy">
+              {%- endif -%}
+              <span class="ppq-sm__scan" aria-hidden="true"></span>
+            </div>
+            <div>
+              <p class="ppq-label ppq-sm__muted">{{ section.settings.you_label | escape }}</p>
+              <p class="ppq-sm__piece">{{ block.settings.label | escape }}</p>
+            </div>
+          </div>
+          {%- if block.settings.likely != blank -%}<p class="ppq-sm__likely">{{ block.settings.likely | escape }}</p>{%- endif -%}
+          <dl class="ppq-sm__facts">
+            {%- if block.settings.guide != blank -%}<div><dt class="ppq-label">{{ section.settings.guide_label | escape }}</dt><dd>{{ block.settings.guide | escape }}</dd></div>{%- endif -%}
+            {%- if block.settings.checks != blank -%}
+              <div><dt class="ppq-label">{{ section.settings.checks_label | escape }}</dt>
+                <dd><ul>{%- assign lines = block.settings.checks | newline_to_br | split: '<br />' -%}{%- for l in lines -%}{%- assign t = l | strip -%}{%- if t != blank -%}<li>{{ t | escape }}</li>{%- endif -%}{%- endfor -%}</ul></dd></div>
+            {%- endif -%}
+          </dl>
+        </aside>
+
+        <div class="ppq-sm__main">
+          <div class="ppq-sm__bar">
+            <p class="ppq-label">{{ section.settings.preowned_label | escape }} <span class="ppq-sm__muted">3</span></p>
+            <div class="ppq-sm__sort" role="group" aria-label="{{ section.settings.sort_label | escape }}">
+              <button type="button" class="ppq-sm__chip" data-sort="match" aria-pressed="true">{{ section.settings.sort_match | escape }}</button>
+              <button type="button" class="ppq-sm__chip" data-sort="price" aria-pressed="false">{{ section.settings.sort_price | escape }}</button>
+            </div>
+          </div>
+          <ul class="ppq-sm__cards">
+            {%- for n in (1..3) -%}
+              {%- liquid
+                assign img_key = 'image_' | append: n
+                assign shop_key = 'shop_' | append: n
+                assign title_key = 'title_' | append: n
+                assign price_key = 'price_' | append: n
+                assign was_key = 'was_' | append: n
+                assign img = block.settings[img_key]
+                assign price = block.settings[price_key] | default: 0
+                assign was = block.settings[was_key] | default: 0
+                assign off = 0
+                if was > price and price > 0
+                  assign off = was | minus: price | times: 100 | divided_by: was
+                endif
+              -%}
+              <li class="ppq-sm__card" data-order="{{ n }}" data-price="{{ price }}" style="--i: {{ n }}">
+                <div class="ppq-sm__pic">
+                  {%- if img -%}
+                    {{ img | image_url: width: 600 | image_tag: loading: 'lazy', sizes: '(min-width: 900px) 20vw, 45vw', alt: '' }}
+                  {%- else -%}
+                    <img src="{{ 'ppq-sample-' | append: key | append: '-' | append: n | append: '.jpg' | asset_url }}" alt="" width="600" height="800" loading="lazy">
+                  {%- endif -%}
+                  {%- if off > 0 -%}<span class="ppq-sm__off">-{{ off }}%</span>{%- endif -%}
+                  <button type="button" class="ppq-sm__heart" aria-pressed="false" aria-label="{{ section.settings.save_label | escape }}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.6-9.2C.9 8 2.7 4.5 6.3 4.5c2.2 0 3.6 1.3 4.4 2.6.4.6 2.2.6 2.6 0 .8-1.3 2.2-2.6 4.4-2.6 3.6 0 5.4 3.5 3.9 6.8-2.1 4.6-9.6 9.2-9.6 9.2z"/></svg></button>
+                </div>
+                <p class="ppq-label ppq-sm__meta">{{ block.settings[shop_key] | escape }}</p>
+                <p class="ppq-sm__title">{{ block.settings[title_key] | escape }}</p>
+                <p class="ppq-sm__price"><b>€{{ price }}</b>{% if off > 0 %} <s>€{{ was }}</s>{% endif %}</p>
+              </li>
+            {%- endfor -%}
+          </ul>
+          <div class="ppq-sm__new">
+            <p class="ppq-label">{{ section.settings.new_label | escape }}</p>
+            <p>{{ section.settings.new_text | escape }}</p>
+          </div>
+        </div>
+      </div>
+    {%- endfor -%}
+
+    <div class="ppq-sm__foot ppq-reveal">
+      <a class="ppq-cta" href="#ppq-finder" data-ppq-upload>{{ section.settings.cta | escape }}</a>
+      <p class="ppq-sm__muted">{{ section.settings.note | escape }}</p>
+    </div>
+  </div>
+</div>
+<script src="{{ 'ppq-sample.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Example results",
+  "tag": "section",
+  "class": "ppq-section ppq-section--sample",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Small label", "default": "Before you upload" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "What your results" },
+    { "type": "text", "id": "heading_2", "label": "Heading, second line (grey)", "default": "look like." },
+    { "type": "textarea", "id": "intro", "label": "Intro", "default": "Tap an example. For each piece in your photo you get its story, a fair price and listings from shops that ship to you, pre-owned and new in their own sections." },
+    { "type": "text", "id": "tabs_label", "label": "Examples label (for screen readers)", "default": "Example searches" },
+    { "type": "text", "id": "you_label", "label": "Photo label", "default": "Your photo" },
+    { "type": "text", "id": "guide_label", "label": "Price guide label", "default": "Fair price, pre-owned" },
+    { "type": "text", "id": "checks_label", "label": "Checks label", "default": "What to check before you buy" },
+    { "type": "text", "id": "preowned_label", "label": "Pre-owned label", "default": "Pre-owned" },
+    { "type": "text", "id": "sort_label", "label": "Sort label (for screen readers)", "default": "Sort" },
+    { "type": "text", "id": "sort_match", "label": "Sort: best match", "default": "Best match" },
+    { "type": "text", "id": "sort_price", "label": "Sort: lowest price", "default": "Lowest price" },
+    { "type": "text", "id": "save_label", "label": "Save button label (for screen readers)", "default": "Save" },
+    { "type": "text", "id": "new_label", "label": "New label", "default": "New" },
+    { "type": "textarea", "id": "new_text", "label": "New text", "default": "New pieces from the designer and from independent labels get their own section, right below. Never fast fashion." },
+    { "type": "text", "id": "cta", "label": "Button", "default": "Try it with your photo" },
+    { "type": "text", "id": "note", "label": "Small print", "default": "Example only. Shops, prices and pieces change with every search." }
+  ],
+  "blocks": [
+    {
+      "type": "example",
+      "name": "Example search",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Piece", "default": "Black feather jacket" },
+        { "type": "text", "id": "key", "label": "Theme photo name", "info": "Used when no photos are chosen: jacket, jeans or bag.", "default": "jacket" },
+        { "type": "text", "id": "likely", "label": "Likely designer and era", "default": "Likely Plein Sud · early 2000s" },
+        { "type": "text", "id": "guide", "label": "Fair price", "default": "€150–€400" },
+        { "type": "textarea", "id": "checks", "label": "What to check (one per line)", "default": "The label and the size tag\nFeathers missing along the collar\nThe lining and the shoulder seams" },
+        { "type": "header", "content": "Listing 1" },
+        { "type": "image_picker", "id": "image_1", "label": "Photo" },
+        { "type": "text", "id": "shop_1", "label": "Condition and shop", "default": "Very good · eBay" },
+        { "type": "text", "id": "title_1", "label": "Title", "default": "Plein Sud feather-collar blazer, black" },
+        { "type": "number", "id": "price_1", "label": "Price (€)", "default": 210 },
+        { "type": "number", "id": "was_1", "label": "Was (€)" },
+        { "type": "header", "content": "Listing 2" },
+        { "type": "image_picker", "id": "image_2", "label": "Photo" },
+        { "type": "text", "id": "shop_2", "label": "Condition and shop", "default": "Good · Vintage store" },
+        { "type": "text", "id": "title_2", "label": "Title", "default": "Black jacket with feather trim, 2000s" },
+        { "type": "number", "id": "price_2", "label": "Price (€)", "default": 265 },
+        { "type": "number", "id": "was_2", "label": "Was (€)" },
+        { "type": "header", "content": "Listing 3" },
+        { "type": "image_picker", "id": "image_3", "label": "Photo" },
+        { "type": "text", "id": "shop_3", "label": "Condition and shop", "default": "Like new · Archive boutique" },
+        { "type": "text", "id": "title_3", "label": "Title", "default": "Plein Sud archive feather jacket" },
+        { "type": "number", "id": "price_3", "label": "Price (€)", "default": 390 },
+        { "type": "number", "id": "was_3", "label": "Was (€)" }
+      ]
+    }
+  ],
+  "max_blocks": 4,
+  "presets": [{ "name": "Example results", "blocks": [{ "type": "example" }] }]
+}
+{% endschema %}

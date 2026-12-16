@@ -188,11 +188,11 @@
 .ppq-story{display:grid;gap:14px;max-width:640px;margin:4px 0 8px}
 .ppq-story .ppq-likely{margin:0}
 .ppq-about{font-size:clamp(16px,1.4vw,19px);line-height:1.4;letter-spacing:-.01em}
-.ppq-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 24px;margin:0}
-.ppq-facts div{border-top:1px solid var(--ppq-line);padding:10px 0}
-.ppq-facts dt{font-size:var(--ppq-label);font-weight:500;letter-spacing:var(--ppq-track);text-transform:uppercase;color:var(--ppq-mut);margin-bottom:4px}
-.ppq-facts dd{margin:0;font-size:16px;font-weight:500}
-.ppq-facts dd small{color:var(--ppq-mut);font-weight:400;font-size:12px;margin-left:6px}
+.ppq-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 24px;margin:0}
+.ppq-kv div{border-top:1px solid var(--ppq-line);padding:10px 0}
+.ppq-kv dt{font-size:var(--ppq-label);font-weight:500;letter-spacing:var(--ppq-track);text-transform:uppercase;color:var(--ppq-mut);margin-bottom:4px}
+.ppq-kv dd{margin:0;font-size:16px;font-weight:500}
+.ppq-kv dd small{color:var(--ppq-mut);font-weight:400;font-size:12px;margin-left:6px}
 .ppq-checks{border-top:1px solid var(--ppq-line);border-bottom:1px solid var(--ppq-line)}
 .ppq-checks summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:var(--ppq-label);font-weight:500;letter-spacing:var(--ppq-track);text-transform:uppercase;list-style:none}
 .ppq-checks summary::-webkit-details-marker{display:none}
@@ -201,7 +201,7 @@
 .ppq-checks ul{margin:0 0 10px;padding-left:18px;display:grid;gap:6px}
 .ppq-checks .ppq-hint{margin-bottom:14px}
 .ppq-story .ppq-small{margin-top:0}
-.ppq-promise{font-size:13px;margin:-6px 0 4px}
+.ppq-orig{font-size:13px;margin:-6px 0 4px}
 
 /* How was this search? */
 .ppq-rate{display:grid;gap:12px;max-width:560px;margin-top:56px}

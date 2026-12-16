@@ -518,8 +518,9 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .24 0 0 0 0 .18 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Each card is a button: tap (or hover with a mouse) to open its text. The whole card is the target. */
-.ppq-promise {
+/* Each card is a button: tap (or hover with a mouse) to open its text. The whole card is the target.
+   Kept inside .ppq-promises: the finder has its own text with similar names, and this must never cover it. */
+.ppq-promises .ppq-promise {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -535,13 +536,13 @@
   cursor: pointer;
 }
 
-.ppq-promise::after {
+.ppq-promises .ppq-promise::after {
   content: '';
   position: absolute;
   inset: 0;
 }
 
-.ppq-promise:focus-visible {
+.ppq-promises .ppq-promise:focus-visible {
   outline: none;
 }
 

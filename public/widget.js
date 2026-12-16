@@ -380,7 +380,7 @@
     return `<div class="ppq-story">
       ${line ? `<p class="ppq-likely"><span>Likely</span> ${esc(line)}</p>` : ''}
       ${it.about ? `<p class="ppq-about">${esc(it.about)}</p>` : ''}
-      ${facts ? `<dl class="ppq-facts">${facts}</dl>` : ''}
+      ${facts ? `<dl class="ppq-kv">${facts}</dl>` : ''}
       ${checks.length ? `<details class="ppq-checks"><summary>What to check before you buy</summary><ul>${checks.map(c => `<li>${esc(c)}</li>`).join('')}</ul><p class="ppq-hint">Tips to help you spot a fake, not a guarantee. For an expensive piece, ask the seller for photos of the labels, or use an authentication service.</p></details>` : ''}
       ${line ? '<p class="ppq-hint ppq-small">Our best guess from your photo. It can be wrong.</p>' : ''}
     </div>`;
@@ -430,7 +430,7 @@
     m.innerHTML = head + `
       <div class="ppq-own"><h3 class="ppq-sub">At PPOEESQUE</h3>${r.own.length ? `<div class="ppq-grid">${r.own.map(ownCard).join('')}</div>` : `<p class="ppq-hint">Nothing like this in the shop right now.</p>`}</div>
       <h3 class="ppq-sub">Across the web</h3>
-      <p class="ppq-promise">Originals only. Never fast-fashion copies${r.blocked > 0 ? `: we left out ${esc(r.blocked)} listing${r.blocked === 1 ? '' : 's'} from fast-fashion brands` : ''}.${r.shipsTo && place(r.shipsTo) ? ` Every listing here ships to ${esc(place(r.shipsTo))}.` : ''}</p>
+      <p class="ppq-orig">Originals only. Never fast-fashion copies${r.blocked > 0 ? `: we left out ${esc(r.blocked)} listing${r.blocked === 1 ? '' : 's'} from fast-fashion brands` : ''}.${r.shipsTo && place(r.shipsTo) ? ` Every listing here ships to ${esc(place(r.shipsTo))}.` : ''}</p>
       ${r.dealsError ? '<div class="ppq-msg">We couldn\'t reach the other shops just now. Try again in a minute.</div>' : `
       <div class="ppq-seg" id="ppqSeg" role="group" aria-label="Show"></div>
       <div class="ppq-filters">

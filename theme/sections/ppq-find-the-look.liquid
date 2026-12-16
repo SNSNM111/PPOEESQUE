@@ -196,7 +196,10 @@
         {%- endfor -%}
       </ul>
       {%- if section.settings.promise_photos_on and section.settings.promise_credits != blank -%}
-        <div class="ppq-why__credits">{{ section.settings.promise_credits }}</div>
+        <details class="ppq-why__credits ppq-credits">
+          <summary>Photos via Wikimedia Commons <span>Credits</span></summary>
+          <div class="ppq-credits__full">{{ section.settings.promise_credits }}</div>
+        </details>
       {%- endif -%}
       </div>
       <script>

@@ -2607,3 +2607,56 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-news) .ppq-foote
 body:has(.ppq-page > .ppq-endcta:last-child) .ppq-footer {
   margin-top: 0;
 }
+
+/* Photo credits: one small line that opens the full credits */
+.ppq-credits {
+  margin-top: 6px;
+}
+
+.ppq-runway .ppq-credits {
+  margin-top: clamp(14px, 2vw, 28px);
+}
+
+.ppq-credits summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ppq-mut);
+  list-style: none;
+  cursor: pointer;
+}
+
+.ppq-credits summary::-webkit-details-marker {
+  display: none;
+}
+
+.ppq-credits summary span {
+  color: var(--ppq-ink);
+  border-bottom: 1px solid currentColor;
+}
+
+.ppq-credits summary span::after {
+  content: ' +';
+}
+
+.ppq-credits[open] summary span::after {
+  content: ' –';
+}
+
+.ppq-credits__full {
+  max-width: 70ch;
+  padding-bottom: 8px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--ppq-mut);
+}
+
+.ppq-credits__full p {
+  margin: 0;
+}

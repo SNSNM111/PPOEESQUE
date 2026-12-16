@@ -10,53 +10,54 @@
             "lead": "Find the look. Not the copy. PPOEESQUE is a fashion finder with a point of view: upload a photo of a look you love, and we find the original, new or pre-loved, and the independent designer who does it better."
           }
         },
-        "part_1": {
-          "type": "part",
-          "settings": {
-            "heading": "What we believe",
-            "text": "<p>Most of what fashion copies is made fast and thrown away fast. We'd rather help you find the real thing: the archive piece, the second-hand original, or something new from a designer who works with care.</p><p>That's why we never show fast fashion. Not new, not second-hand.</p>"
-          }
-        },
         "part_2": {
           "type": "part",
           "settings": {
-            "heading": "How it works",
-            "text": "<p>Upload any photo: a runway image, a street-style shot, a screenshot or your own outfit. We pick out each piece in it and search for every one separately.</p><p>When we recognise a piece, we tell you what you're looking at: its likely designer, collection and era, why it matters, what to check before you buy so you don't end up with a fake, and what it usually sells for pre-loved. We say likely because we can be wrong, but it helps you find the original and pay a fair price.</p>"
+            "heading": "What we tell you about a piece",
+            "text": "<p>When we recognise a piece, we tell you what you're looking at: its likely designer, collection and era, why it matters, what to check before you buy so you don't end up with a fake, and what it usually sells for pre-loved. We say likely because we can be wrong, but it helps you find the original and pay a fair price.</p>",
+            "fold": true
           }
         },
         "part_3": {
           "type": "part",
           "settings": {
-            "heading": "What you see, in this order",
-            "text": "<p><strong>At PPOEESQUE.</strong> Our own edit, chosen one by one, including independent designers we work with.</p><p><strong>Independent designers.</strong> Makers with a point of view of their own, rather than a copy of someone else's.</p><p><strong>Pre-loved and archive.</strong> The original, second-hand, from resale shops across the web.</p><p><strong>New from the designer.</strong> The original, new, from the designer or the shops that stock them, with pieces on sale first.</p>"
+            "heading": "What you see",
+            "fold": true,
+            "open": true,
+            "fold_title": "Good to know.",
+            "text": "<p><strong>At PPOEESQUE.</strong> Our own edit comes first when we have something like it.</p><p><strong>Pre-owned.</strong> The original, second-hand, from resale shops around the world.</p><p><strong>New.</strong> The original, new, from the designer or the shops that stock them, and from independent designers with a point of view of their own. Pieces on sale come first.</p><p>Pre-owned and New each have their own section, and you can switch between All, Pre-owned and New.</p>"
           }
         },
         "part_4": {
           "type": "part",
           "settings": {
             "heading": "A real person behind it",
-            "text": "<p>Can't find it? Ask us to source it. A real person, not a bot, searches resellers and archives, checks that the piece is genuine and emails you what we find.</p>"
+            "text": "<p>Can't find it? Ask us to source it. A real person, not a bot, searches resellers and archives, checks that the piece is genuine and emails you what we find.</p>",
+            "fold": true
           }
         },
         "part_5": {
           "type": "part",
           "settings": {
             "heading": "Free to use",
-            "text": "<p>A free account gives you three photo searches a month, and they reset on the 1st.</p>"
+            "text": "<p>A free account gives you three photo searches a month, and they reset on the 1st.</p>",
+            "fold": true
           }
         },
         "part_6": {
           "type": "part",
           "settings": {
             "heading": "For designers",
-            "text": "<p>Every month we feature one independent designer on our homepage and on Instagram. Independent designers can also be part of the finder. <a href=\"/pages/for-designers\">Here's how it works</a>.</p>"
+            "text": "<p>Every month we feature one independent designer on our homepage and on Instagram. Independent designers can also be part of the finder. <a href=\"/pages/for-designers\">Here's how it works</a>.</p>",
+            "fold": true
           }
         },
         "part_7": {
           "type": "part",
           "settings": {
             "heading": "Your photos",
-            "text": "<p>We use your photo only to run your search. To find matches, it's read by our AI and compared with listings from other shops. We don't keep it afterwards.</p>"
+            "text": "<p>We use your photo only to run your search. To find matches, it's read by our AI and compared with listings from other shops. We don't keep it afterwards.</p>",
+            "fold": true
           }
         },
         "page_designers": {
@@ -118,7 +119,8 @@
           "type": "part",
           "settings": {
             "heading": "Wherever you are",
-            "text": "<p>PPOEESQUE is made in the Netherlands for shoppers everywhere. You only see listings that ship to you, with a rough price in your currency next to each one. Under every piece, we link to resale shops near you: Vinted, Catawiki and Marktplaats in Europe, The RealReal and Poshmark in the US, Mercari in Japan, and Vestiaire Collective, Grailed and Depop worldwide.</p>"
+            "text": "<p>PPOEESQUE is made in the Netherlands for shoppers everywhere. You only see listings that ship to you, with a rough price in your currency next to each one. Under every piece, we link to resale shops near you: Vinted, Catawiki and Marktplaats in Europe, The RealReal and Poshmark in the US, Mercari in Japan, and Vestiaire Collective, Grailed and Depop worldwide.</p>",
+            "fold": true
           }
         },
         "d_part_feature": {
@@ -127,18 +129,77 @@
             "heading": "Designer of the month",
             "text": "<p>Every month we feature one independent designer on the PPOEESQUE homepage and on Instagram: your work, your story and a link to your own shop. It's free. To be considered, send us your work at <a href=\"mailto:business@ppoeesque.com\">business@ppoeesque.com</a>.</p>"
           }
+        },
+        "runway": {
+          "type": "runway",
+          "settings": {
+            "kicker": "From the runway",
+            "heading": "The original, not the copy.",
+            "credits": "<p>Photos 01, 02, 04 and 05: Alexander McQueen, Fall/Winter 2018. Photos by Christopher Macsurak, <a href=\"https://creativecommons.org/licenses/by/2.0\" target=\"_blank\">CC BY 2.0</a> (<a href=\"https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(50999667638).jpg\" target=\"_blank\">01</a>, <a href=\"https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(51000373511).jpg\" target=\"_blank\">02</a>, <a href=\"https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(51000496941).jpg\" target=\"_blank\">04</a>, <a href=\"https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(50998006231).jpg\" target=\"_blank\">05</a>). Photo 03: Givenchy Couture by Alexander McQueen, Fall/Winter 1998, Adnan Ege Kutay Collection. Photo by <a href=\"https://commons.wikimedia.org/wiki/File:Couture_Givenchy_by_Alexander_McQueen_F-W_1998.jpg\" target=\"_blank\">Titit</a>, <a href=\"https://creativecommons.org/licenses/by-sa/4.0\" target=\"_blank\">CC BY-SA 4.0</a>. All via Wikimedia Commons, cropped by PPOEESQUE.</p>"
+          }
+        },
+        "manifesto": {
+          "type": "manifesto",
+          "settings": {
+            "kicker": "What we believe",
+            "lines": "Find the look.\nNot the copy.\nNever fast fashion.\nAlways the original.",
+            "text": "<p>Most of what fashion copies is made fast and thrown away fast. We'd rather help you find the real thing: the archive piece, the second-hand original, or something new from a designer who works with care.</p><p>That's why we never show fast fashion. Not new, not second-hand.</p>"
+          }
+        },
+        "journey": {
+          "type": "journey",
+          "settings": {
+            "kicker": "The journey",
+            "heading": "From a look you love to the original.",
+            "designer": "Alexander McQueen",
+            "step_1_title": "You see a look",
+            "step_1_text": "On Instagram, on the runway, on the street. Screenshot it.",
+            "step_2_title": "Upload the photo",
+            "step_2_text": "Any photo works: a runway image, a screenshot or your own outfit.",
+            "step_3_title": "We read every piece",
+            "step_3_text": "Each piece is picked out, with the likely designer and era when we recognise it.",
+            "step_4_title": "Pre-owned and new, side by side",
+            "step_4_text": "Originals from resale shops and new pieces from designers. Never fast-fashion copies.",
+            "step_5_title": "Save it, buy it, or ask us",
+            "step_5_text": "Keep your finds, buy from the shop, or ask a real person to source it for you."
+          }
+        },
+        "facts": {
+          "type": "facts",
+          "settings": {
+            "fact_1_number": "0",
+            "fact_1_label": "fast-fashion copies, ever",
+            "fact_2_number": "11",
+            "fact_2_label": "resale shops, worldwide",
+            "fact_3_number": "30+",
+            "fact_3_label": "currencies, wherever you are",
+            "fact_4_number": "1",
+            "fact_4_label": "real person behind it"
+          }
+        },
+        "cta": {
+          "type": "cta",
+          "settings": {
+            "heading": "Seen a look you love?",
+            "text": "Upload it and find the original.",
+            "button": "Find the look"
+          }
         }
       },
       "block_order": [
         "intro",
-        "part_1",
-        "part_2",
+        "runway",
+        "manifesto",
+        "journey",
+        "facts",
         "part_3",
+        "part_2",
         "part_4",
         "part_europe",
         "part_5",
         "part_6",
         "part_7",
+        "cta",
         "page_designers",
         "d_intro",
         "d_part_1",

@@ -36,6 +36,7 @@
   <div class="ppq">
     <div class="ppq-bar">
       <span class="ppq-plan" id="ppqPlan">Loading…</span>
+      <button type="button" class="ppq-link" id="ppqSignBtn" data-act="join" hidden>Sign in</button>
       <button type="button" class="ppq-link" id="ppqSavedBtn" data-act="saved">Saved (0)</button>
       ${MEMBERSHIP ? `<a class="ppq-btn ppq-accent" id="ppqJoin" href="${esc(safeUrl(MEMBERSHIP) || '#')}" hidden>Become a member</a>` : ''}
     </div>
@@ -153,9 +154,10 @@
   /* ---------- rendering ---------- */
   function renderBar() {
     const s = st.session;
-    $('ppqPlan').textContent = !s ? 'Loading…' : !s.loggedIn ? 'Sign in to search' : s.member ? 'Member' : `Free plan · ${s.left} of ${s.limit} photo searches left this month`;
+    $('ppqPlan').textContent = !s ? 'Loading…' : !s.loggedIn ? `Free · ${s.limit || 3} searches a month` : s.member ? 'Member' : `Free plan · ${s.left} of ${s.limit} photo searches left this month`;
     $('ppqSavedBtn').textContent = `Saved (${st.saved.size})`;
     $('ppqSavedBtn').hidden = !(s && s.loggedIn);
+    $('ppqSignBtn').hidden = !(s && !s.loggedIn);
     const join = $('ppqJoin');
     if (join) join.hidden = !(s && s.loggedIn && !s.member);
   }
@@ -163,7 +165,9 @@
     const f = $('ppqFrame');
     f.classList.toggle('ppq-frame--empty', !st.photoUrl);
     f.classList.toggle('ppq-busy', !!st.photoUrl && st.view === 'detecting');
-    $('ppqUpBtn').textContent = st.photoUrl ? 'Try another photo' : 'Upload a photo';
+    // With no photo yet, the box itself is the upload button, so the separate button only appears afterwards.
+    $('ppqUpBtn').textContent = 'Try another photo';
+    $('ppqUpBtn').hidden = !st.photoUrl;
     if (st.photoUrl) {
       f.innerHTML = '';
       const img = new Image();
@@ -172,7 +176,7 @@
       f.appendChild(img);
       if (st.view === 'detecting') f.insertAdjacentHTML('beforeend', '<div class="ppq-scan"></div>');
     } else {
-      f.innerHTML = '<button type="button" class="ppq-empty" data-act="upload"><b><span class="ppq-desk">Drop or paste a photo of a look</span><span class="ppq-touch">Add a photo of a look</span></b><span>A full outfit, a street-style shot or a single piece</span></button>';
+      f.innerHTML = '<button type="button" class="ppq-empty" data-act="upload"><b><span class="ppq-desk">Drop or paste a photo of a look</span><span class="ppq-touch">Add a photo of a look</span></b><span>A full outfit, a street-style shot or a single piece</span><span class="ppq-empty__cta">Upload a photo</span></button>';
     }
   }
   function renderItems() {
@@ -194,8 +198,10 @@
     if (st.view === 'loading') { m.innerHTML = '<p class="ppq-hint">Loading…</p>'; return; }
     if (st.view === 'error') { m.innerHTML = `<div class="ppq-msg">${esc(st.err)}</div>`; return; }
     if (st.view === 'login') {
-      m.innerHTML = `<div class="ppq-gate"><h2 class="ppq-h">Sign in to find the look</h2><p>Create a free account to start. Free accounts get ${esc(s ? s.limit : 3)} photo searches a month, and members get ${esc(s && s.memberLimit || 100)}.</p>
-        <div class="ppq-row"><a class="ppq-btn" href="${esc(safeUrl(LOGIN) || '/account/login')}">Sign in</a><a class="ppq-btn ppq-ghost" href="${esc(safeUrl(REGISTER) || '/account/register')}">Create a free account</a></div></div>` + steps();
+      // The sign-up popup does the asking; the page itself just explains how it works. Browsers
+      // without the popup get the sign-in panel here instead.
+      m.innerHTML = (typeof join.showModal === 'function' ? '' : `<div class="ppq-gate"><h2 class="ppq-h">Sign in to find the look</h2><p>Create a free account to start. Free accounts get ${esc(s ? s.limit : 3)} photo searches a month, and members get ${esc(s && s.memberLimit || 100)}.</p>
+        <div class="ppq-row"><a class="ppq-btn" href="${esc(safeUrl(LOGIN) || '/account/login')}">Sign in</a><a class="ppq-btn ppq-ghost" href="${esc(safeUrl(REGISTER) || '/account/register')}">Create a free account</a></div></div>`) + steps();
       return;
     }
     if (st.view === 'limit') {
@@ -468,6 +474,7 @@
     const a = b.dataset.act;
     if (a === 'upload') { if (!st.session) toast('One moment, the finder is still loading.'); else if (!st.session.loggedIn) askToJoin(); else $('ppqFile').click(); }
     else if (a === 'pick') { st.active = Number(b.dataset.i); renderItems(); renderMain(); search(st.active); if (innerWidth < 900) $('ppqMain').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
+    else if (a === 'join') askToJoin();
     else if (a === 'retry') search(st.active, true);
     else if (a === 'source-open') { st.sourcing = st.active; renderMain(); const t = $('ppqSourceNote'); if (t) t.focus(); }
     else if (a === 'source-close') { st.sourcing = -1; renderMain(); }

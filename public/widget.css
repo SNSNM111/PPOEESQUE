@@ -196,3 +196,6 @@
 .ppq-dlg__actions .ppq-btn{width:100%}
 .ppq-dlg .ppq-hint{margin-top:4px}
 .ppq-dlg .ppq-x{top:8px;right:6px}
+.ppq-empty__cta{display:inline-flex;align-items:center;justify-content:center;min-height:46px;margin-top:14px;padding:0 28px;border:1px solid var(--ppq-ink);background:var(--ppq-ink);color:#fff;font-size:var(--ppq-label);font-weight:500;letter-spacing:var(--ppq-track);text-transform:uppercase;transition:background-color .2s,color .2s}
+@media(hover:hover){.ppq-empty:hover .ppq-empty__cta{background:transparent;color:var(--ppq-ink)}}
+.ppq-up:has(> .ppq-btn[hidden]){margin:0 0 12px}

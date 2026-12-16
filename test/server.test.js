@@ -124,6 +124,25 @@ test('search: shop matches first, then pre-owned and new as separate sections; f
   assert.ok(member.links.some(l => l.url.includes('vinted.nl') && l.url.includes('Plein%20Sud')), 'falls back to the shop country');
 });
 
+test('homepage example: live listings for a real photo, no sign-in, no paid sources', async () => {
+  const lens = globalThis.__lensCalls.length;
+  const res = await fetch(base + '/api/example', { headers: { Origin: 'https://ppoeesque.com' } });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('access-control-allow-origin'), 'https://ppoeesque.com');
+  assert.match(res.headers.get('cache-control'), /public/);
+  const ex = await res.json();
+  assert.deepEqual(ex.pieces.map(p => p.key), ['top', 'bag', 'skirt']);
+  for (const p of ex.pieces) {
+    assert.ok(p.label && p.preowned.length > 0 && p.new.length > 0, p.key);
+    assert.ok(p.preowned.length <= 6 && p.new.length <= 6);
+    assert.ok(p.preowned.every(d => d.group === 'original' && d.url.startsWith('https://')));
+    assert.ok(!p.range || p.range.low <= p.range.high);
+  }
+  assert.equal(globalThis.__lensCalls.length, lens, 'no paid or limited sources');
+  const again = await (await fetch(base + '/api/example')).json();
+  assert.deepEqual(again, ex, 'kept for 10 minutes');
+});
+
 test('saved deals: add, list, remove', async () => {
   const t = makeToken(333, false, SECRET);
   const deal = { id: 'ebay:mock-1', source: 'eBay', title: 'Sample', price: 99.99, currency: 'EUR', url: 'https://www.ebay.com/', image: 'https://example.test/x.svg' };

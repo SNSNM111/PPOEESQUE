@@ -227,71 +227,44 @@
     "sample": {
       "type": "ppq-sample",
       "blocks": {
-        "jacket": {
+        "top": {
           "type": "example",
           "settings": {
-            "label": "Black feather jacket",
-            "key": "jacket",
-            "likely": "Likely Plein Sud · early 2000s",
-            "guide": "€150–€400",
-            "checks": "The label and the size tag\nFeathers missing along the collar\nThe lining and the shoulder seams",
-            "shop_1": "Like new · Archive boutique",
-            "title_1": "Plein Sud archive feather jacket",
-            "price_1": 390,
-            "shop_2": "Very good · eBay",
-            "title_2": "Plein Sud feather-collar blazer, black",
-            "price_2": 210,
-            "shop_3": "Good · Vintage store",
-            "title_3": "Black jacket with feather trim, 2000s",
-            "price_3": 265,
-            "was_2": 320
-          }
-        },
-        "jeans": {
-          "type": "example",
-          "settings": {
-            "label": "Light-wash flare jeans",
-            "key": "jeans",
-            "likely": "Likely Miu Miu · early 2000s",
-            "guide": "€120–€350",
-            "checks": "Waist and inside-leg measurements\nThe fringe along the hems\nThe label and the care tag",
-            "shop_1": "Like new · Archive boutique",
-            "title_1": "Miu Miu archive fringe-hem denim",
-            "price_1": 310,
-            "shop_2": "Very good · Resale shop",
-            "title_2": "Miu Miu fringed flare jeans",
-            "price_2": 145,
-            "shop_3": "Good · eBay",
-            "title_3": "Light-wash flared jeans with fringe, 2000s",
-            "price_3": 180,
-            "was_2": 190
+            "label": "Printed mesh top",
+            "key": "top",
+            "x": 10,
+            "y": 19,
+            "w": 57,
+            "h": 36
           }
         },
         "bag": {
           "type": "example",
           "settings": {
-            "label": "Red snake-effect bag",
+            "label": "Antler handle bag",
             "key": "bag",
-            "likely": "Vintage · 1990s, designer not named",
-            "guide": "€60–€150",
-            "checks": "Corners and handles for wear\nCracks in the snake-effect finish\nThe lining, zip and inside pockets",
-            "shop_1": "Good · Vintage store",
-            "title_1": "Red snake-effect leather tote, 90s",
-            "price_1": 85,
-            "shop_2": "Very good · eBay",
-            "title_2": "Vintage red python-print shoulder bag",
-            "price_2": 62,
-            "was_2": 95,
-            "shop_3": "Like new · Resale shop",
-            "title_3": "Red embossed leather shopper",
-            "price_3": 120
+            "x": 27,
+            "y": 20,
+            "w": 64,
+            "h": 63
+          }
+        },
+        "skirt": {
+          "type": "example",
+          "settings": {
+            "label": "Layered tulle skirt",
+            "key": "skirt",
+            "x": 0,
+            "y": 55,
+            "w": 95,
+            "h": 45
           }
         }
       },
       "block_order": [
-        "jacket",
-        "jeans",
-        "bag"
+        "bag",
+        "skirt",
+        "top"
       ],
       "settings": {}
     }

@@ -6,6 +6,7 @@ import { approx, currencyFor } from './fx.js';
 import { mockListingSvg } from './mock.js';
 import { cleanAttrs, matchOwn } from './match.js';
 import { createCurator } from './curate.js';
+import { EXAMPLE } from './example.js';
 
 // The Find the look API as one fetch handler, so the same code runs on Cloudflare Workers and on Node.
 // The widget's files (public/) are served next to it: by Cloudflare's static assets, or by server.js.
@@ -84,6 +85,40 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
     const data = await source.searchByImage(image, opts);
     if (data) cache.set(key, { at: Date.now(), data });
     if (cache.size > 500) cache.delete(cache.keys().next().value);
+    return data;
+  }
+
+  // The homepage's example: live listings for the pieces of one real photo (src/example.js), so
+  // the example only ever shows real pieces for sale. No sign-in and no Claude: the photo was read
+  // once, and only free sources without a monthly limit are searched. Kept 10 minutes per country.
+  const exampleCache = new Map();
+  async function example(req) {
+    const { country, currency } = shopperOf(req, {});
+    const hit = exampleCache.get(country);
+    if (hit && Date.now() - hit.at < 10 * 60_000) return hit.data;
+    const free = sources.filter(s => !s.left && !s.forUser);
+    const pieces = await Promise.all(EXAMPLE.map(async p => {
+      const opts = { query: p.label, country, currency, maxPrice: 0 };
+      const lists = await Promise.all(free.map(s => cached(s, p.image, opts).catch(err => { console.error(`[example] ${s.name}: ${err.message} ${err.detail || ''}`); return FAILED; })));
+      const { deals: all } = curator.curate(mix(lists.filter(l => Array.isArray(l))), {});
+      for (const d of all) d.approx = d.currency === currency ? d.price : approx(d.price, d.currency, currency);
+      // The same range the finder shows: the middle half of the pre-loved prices found.
+      const pre = all.filter(d => d.preloved === true && Number.isFinite(d.approx)).map(d => d.approx).sort((a, b) => a - b);
+      const at = q => pre[Math.min(pre.length - 1, Math.max(0, Math.round(q * (pre.length - 1))))];
+      return {
+        key: p.key,
+        label: p.label,
+        preowned: all.filter(d => d.group === 'original').slice(0, 6),
+        new: all.filter(d => d.group === 'independent' || d.group === 'new').slice(0, 6),
+        range: pre.length >= 3 ? { low: at(0.25), high: at(0.75), n: pre.length } : null,
+        error: lists.length > 0 && lists.every(l => l === FAILED)
+      };
+    }));
+    const data = { country, currency, affiliate: free.some(s => s.affiliate), pieces };
+    if (pieces.some(p => !p.error)) {
+      exampleCache.set(country, { at: Date.now(), data });
+      if (exampleCache.size > 60) exampleCache.delete(exampleCache.keys().next().value);
+    }
     return data;
   }
 
@@ -220,6 +255,8 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
           if (req.method === 'OPTIONS') res = new Response(null, { status: 204 });
           // The average rating, for showing on the site: no sign-in needed.
           else if (pathname === '/api/rating-summary' && req.method === 'GET') res = json(200, await publicSummary());
+          // The homepage's live example: no sign-in needed. Browsers may keep it 5 minutes.
+          else if (pathname === '/api/example' && req.method === 'GET') { res = json(200, await example(req)); res.headers.set('Cache-Control', 'public, max-age=300'); }
           else res = await api(req, pathname, ctx);
         } catch (err) {
           console.error(`[api] ${pathname}: ${err.stack || err.message}`);

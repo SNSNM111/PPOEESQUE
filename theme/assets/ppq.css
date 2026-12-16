@@ -3185,6 +3185,110 @@ body:has(.ppq-page > .ppq-endcta:last-child) .ppq-footer {
   }
 }
 
+/* Example results, live: the real photo with the piece outlined, and real listings that load in. */
+.ppq-sm__youpic {
+  width: 112px;
+}
+
+.ppq-sm__box {
+  position: absolute;
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 0 0 999px rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+}
+
+.ppq-sm__live {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ppq-sm__facts dd small {
+  margin-left: 6px;
+  color: var(--ppq-mut);
+  font-size: 13px;
+}
+
+.ppq-sm__link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ppq-sm__link:focus-visible {
+  outline: 2px solid var(--ppq-ink);
+  outline-offset: 4px;
+}
+
+.ppq-sm__price small {
+  color: var(--ppq-mut);
+  font-size: 13px;
+}
+
+.ppq-sm__bar--new {
+  margin-top: 36px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ppq-line);
+}
+
+.ppq-sm__none {
+  color: var(--ppq-mut);
+  font-size: 15px;
+}
+
+.ppq-sm__small {
+  margin: 24px 0 0;
+  font-size: 13px;
+}
+
+/* Placeholders while the shops are searched. */
+.ppq-sm__card--wait .ppq-sm__pic,
+.ppq-sm__line {
+  background: linear-gradient(90deg, #f3f3f1 0%, #e9e9e6 50%, #f3f3f1 100%) 0 0 / 200% 100%;
+}
+
+.ppq-sm__line {
+  height: 12px;
+  margin: 6px 0 0;
+}
+
+.ppq-sm__line--short {
+  width: 45%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ppq-sm__card--wait .ppq-sm__pic,
+  .ppq-sm__line {
+    animation: ppq-sm-wait 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes ppq-sm-wait {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media screen and (min-width: 750px) {
+  /* Three listings a row on larger screens; phones scroll through all of them. */
+  .ppq-sm__cards > .ppq-sm__card:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-sm__you {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ppq-sm__youpic {
+    width: min(100%, 280px);
+  }
+}
+
 /* The customer journey on the homepage, between the finder and the promises (same look as About). */
 .ppq-home > .ppq-journey {
   margin-top: clamp(48px, 7vw, 104px);

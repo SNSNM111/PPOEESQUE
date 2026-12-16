@@ -91,6 +91,52 @@
     st.view = 'login'; render(); root.scrollIntoView({ block: 'start' });
   }
 
+  /* ---------- welcome back after signing in ----------
+     Sign-in and sign-up links return shoppers to the homepage with ?ppq=welcome. A phone won't open
+     the photo picker by itself, so the page scrolls to the finder and shows one button that does. */
+  const hi = document.createElement('dialog');
+  hi.className = 'ppq ppq-dlg';
+  hi.setAttribute('aria-labelledby', 'ppqHiTitle');
+  hi.innerHTML = `<div class="ppq-dlg__box">
+      <button type="button" class="ppq-x" data-dlg="close" aria-label="Close">×</button>
+      <p class="ppq-dlg__kick">You're signed in</p>
+      <h2 class="ppq-dlg__title" id="ppqHiTitle">Now upload a photo of a look</h2>
+      <p class="ppq-dlg__text" id="ppqHiText"></p>
+      <div class="ppq-dlg__actions">
+        <button type="button" class="ppq-btn" data-dlg="upload" autofocus>Upload a photo</button>
+        <button type="button" class="ppq-btn ppq-ghost" data-dlg="close">Not now</button>
+      </div>
+      <p class="ppq-hint">We use your photo only for the search and don't keep it.</p>
+    </div>`;
+  document.body.appendChild(hi);
+  hi.addEventListener('click', e => {
+    if (e.target === hi || e.target.closest('[data-dlg="close"]')) { hi.close(); return; }
+    if (e.target.closest('[data-dlg="upload"]')) { hi.close(); $('ppqFile').click(); }
+  });
+  function welcomeBack() {
+    let fromLink = false, wasOut = false;
+    try {
+      const u = new URL(location.href);
+      if (u.searchParams.get('ppq') === 'welcome') {
+        fromLink = true;
+        u.searchParams.delete('ppq');
+        history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+      }
+    } catch { /* old browser */ }
+    // Also catches sign-ins that started somewhere else, such as Shopify's own account button.
+    try {
+      wasOut = sessionStorage.getItem('ppq_out') === '1';
+      if (st.session.loggedIn) sessionStorage.removeItem('ppq_out'); else sessionStorage.setItem('ppq_out', '1');
+    } catch { /* storage blocked */ }
+    if (!st.session.loggedIn || !(fromLink || wasOut)) return;
+    root.scrollIntoView({ block: 'start' });
+    if (st.session.left <= 0 || st.items.length) { toast("You're signed in."); return; }
+    const n = st.session.left;
+    hi.querySelector('#ppqHiText').textContent = `You have ${n} free photo ${n === 1 ? 'search' : 'searches'} this month. Pick a photo and we find each piece.`;
+    if (typeof hi.showModal === 'function') hi.showModal();
+    else toast("You're signed in. Upload a photo to start.");
+  }
+
   /* ---------- server ---------- */
   async function call(path, body) {
     let r;
@@ -569,6 +615,7 @@
     setSession(data);
     st.view = data.loggedIn ? (data.left > 0 || st.items.length ? 'results' : 'limit') : 'login';
     render();
+    welcomeBack();
   }).catch(e => {
     st.err = e.status === 401 ? 'This page has been open a long time. Reload it to continue.' : message(e);
     st.view = 'error';

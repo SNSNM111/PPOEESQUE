@@ -152,7 +152,10 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       }
       if (pathname === '/health') {
         const photoSearch = budget && await budget.paused() ? 'paused for this month' : 'on';
-        return json(200, { ok: true, mock: config.mock, shopProducts: catalog.size(), photoSearch, missingSettings: missingSettings(config) });
+        // Loads the shop's products in the background if they are missing or old.
+        const loading = catalog.list(ctx?.waitUntil?.bind(ctx)).catch(() => {});
+        ctx?.waitUntil?.(loading);
+        return json(200, { ok: true, mock: config.mock, shopProducts: catalog.size(), shopProductsError: catalog.lastError?.() || undefined, photoSearch, missingSettings: missingSettings(config) });
       }
       if (config.mock && /^\/mock\/listing-\d+\.svg$/.test(pathname)) {
         return new Response(mockListingSvg(Number(pathname.match(/\d+/)[0]) || 0), { headers: { 'Content-Type': 'image/svg+xml' } });

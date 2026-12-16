@@ -31,14 +31,16 @@ export function createCatalog({ shopDomain, currency, refreshMinutes, fixture, l
   let products = [];
   let lastSync = 0;
   let running = null;
+  let lastError = '';
 
   async function fetchRaw() {
     if (loadFixture) return (await loadFixture()).products;
     if (fixture) return JSON.parse(await (await import('node:fs/promises')).readFile(fixture, 'utf8')).products;
     const out = [];
     for (let page = 1; page <= 40; page++) {
-      const r = await fetchImpl(`https://${shopDomain}/products.json?limit=250&page=${page}`, { headers: { Accept: 'application/json' } });
+      const r = await fetchImpl(`https://${shopDomain}/products.json?limit=250&page=${page}`, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; PPOEESQUE-FindTheLook/1.0)' } });
       if (!r.ok) throw new Error(`products.json returned ${r.status}`);
+      if (!/json/.test(r.headers.get('content-type') || '')) throw new Error(`products.json returned ${r.headers.get('content-type') || 'no content type'} instead of JSON`);
       const batch = (await r.json()).products || [];
       out.push(...batch);
       if (batch.length < 250) break;
@@ -61,12 +63,13 @@ export function createCatalog({ shopDomain, currency, refreshMinutes, fixture, l
       .map(p => ({ ...p, attrs: known.get(p.id)?.data }))
       .filter(p => p.available && p.attrs?.isFashion && p.attrs.category);
     lastSync = Date.now();
+    lastError = '';
     console.log(`[catalog] ${products.length} fashion pieces ready (${all.length} products, ${stale.length} newly tagged)`);
     return products;
   }
 
   function refresh() {
-    if (!running) running = sync().catch(err => { console.error(`[catalog] sync failed: ${err.message}`); return products; }).finally(() => { running = null; });
+    if (!running) running = sync().catch(err => { lastError = err.message; console.error(`[catalog] sync failed: ${err.message}`); return products; }).finally(() => { running = null; });
     return running;
   }
 
@@ -82,6 +85,7 @@ export function createCatalog({ shopDomain, currency, refreshMinutes, fixture, l
       }
       return products;
     },
-    size: () => products.length
+    size: () => products.length,
+    lastError: () => lastError
   };
 }

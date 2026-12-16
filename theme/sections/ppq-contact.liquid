@@ -1,0 +1,102 @@
+{%- comment -%}
+  Contact form. Uses Shopify's contact form, so messages go to the store's contact email
+  (Settings > Store details). Other pages link here with /pages/about-us#contact; add
+  ?topic=source, designers or press to the link to pick the topic.
+{%- endcomment -%}
+{%- liquid
+  assign topics = section.settings.topics | newline_to_br | split: '<br />'
+  assign default_topic = ''
+  if page.handle == 'for-designers'
+    assign default_topic = section.settings.designers_topic
+  endif
+-%}
+<div class="ppq-contact" id="contact">
+  <div class="ppq-container ppq-contact__grid">
+    <div class="ppq-reveal">
+      <p class="ppq-label ppq-kicker">{{ section.settings.kicker | escape }}</p>
+      <h2 class="ppq-title">{{ section.settings.heading | escape }}{% if section.settings.heading_2 != blank %}<span>{{ section.settings.heading_2 | escape }}</span>{% endif %}</h2>
+      {%- if section.settings.text != blank -%}<p class="ppq-contact__text">{{ section.settings.text | escape }}</p>{%- endif -%}
+    </div>
+    <div class="ppq-reveal">
+      {%- form 'contact', id: 'ppq-contact-form', class: 'ppq-contact__form' -%}
+        {%- if form.posted_successfully? -%}
+          <p class="ppq-contact__ok" role="status" data-posted>{{ section.settings.success | escape }}</p>
+        {%- else -%}
+          {%- if topics.size > 0 -%}
+            <label class="ppq-contact__field">
+              <span class="ppq-label">{{ section.settings.topic_label | escape }}</span>
+              <select name="contact[Topic]" data-topic>
+                {%- for t in topics -%}
+                  {%- assign tt = t | strip -%}
+                  {%- if tt != blank -%}
+                    <option value="{{ tt | escape }}"{% if tt == default_topic %} selected{% endif %}>{{ tt | escape }}</option>
+                  {%- endif -%}
+                {%- endfor -%}
+              </select>
+            </label>
+          {%- endif -%}
+          <div class="ppq-contact__pair">
+            <label class="ppq-contact__field">
+              <span class="ppq-label">Name</span>
+              <input type="text" name="contact[name]" autocomplete="name" value="{{ form.name | default: customer.name | escape }}">
+            </label>
+            <label class="ppq-contact__field">
+              <span class="ppq-label">Email</span>
+              <input type="email" name="contact[email]" required autocomplete="email" spellcheck="false" autocapitalize="off" value="{{ form.email | default: customer.email | escape }}">
+            </label>
+          </div>
+          <label class="ppq-contact__field">
+            <span class="ppq-label">Message</span>
+            <textarea name="contact[body]" rows="5" required placeholder="{{ section.settings.placeholder | escape }}">{{ form.body | escape }}</textarea>
+          </label>
+          {%- if form.errors -%}<div class="ppq-contact__err" role="alert">{{ form.errors | default_errors }}</div>{%- endif -%}
+          <div class="ppq-contact__send">
+            <button type="submit" class="ppq-cta">{{ section.settings.button | escape }}</button>
+            {%- if section.settings.fine != blank -%}<p class="ppq-contact__fine">{{ section.settings.fine | escape }}</p>{%- endif -%}
+          </div>
+        {%- endif -%}
+      {%- endform -%}
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    var box = document.getElementById('contact');
+    if (!box) return;
+    // ?topic=source (or designers, press) picks the matching topic.
+    var want = (new URLSearchParams(location.search).get('topic') || '').toLowerCase();
+    var sel = box.querySelector('[data-topic]');
+    if (want && sel) {
+      for (var i = 0; i < sel.options.length; i++) {
+        if (sel.options[i].value.toLowerCase().indexOf(want) !== -1) { sel.selectedIndex = i; break; }
+      }
+    }
+    // After sending or an error, show the form's answer instead of the top of the page.
+    if (box.querySelector('[data-posted], .ppq-contact__err')) {
+      box.scrollIntoView({ block: 'start' });
+    }
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Contact form",
+  "tag": "section",
+  "class": "section-wrapper",
+  "settings": [
+    { "type": "paragraph", "content": "Messages go to the store's contact email, set in Settings > Store details." },
+    { "type": "text", "id": "kicker", "label": "Small heading", "default": "Contact" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Talk to us." },
+    { "type": "text", "id": "heading_2", "label": "Second line, in grey", "default": "We read every message." },
+    { "type": "textarea", "id": "text", "label": "Text", "default": "A question about a find, a piece you want us to source, or a label you'd like us to know. Write to us and we'll reply by email." },
+    { "type": "text", "id": "topic_label", "label": "Topic label", "default": "About" },
+    { "type": "textarea", "id": "topics", "label": "Topics, one per line", "default": "A question\nSource a piece for me\nFor designers and labels\nPress\nSomething else" },
+    { "type": "text", "id": "designers_topic", "label": "Topic picked on the For designers page", "default": "For designers and labels" },
+    { "type": "text", "id": "placeholder", "label": "Message hint", "default": "For a piece to source, add a link or describe it." },
+    { "type": "text", "id": "button", "label": "Button", "default": "Send" },
+    { "type": "text", "id": "success", "label": "After sending", "default": "Thank you. Your message is with us and we'll reply by email." },
+    { "type": "text", "id": "fine", "label": "Small print", "default": "We only use your details to reply to you." }
+  ],
+  "presets": [{ "name": "Contact form" }]
+}
+{% endschema %}

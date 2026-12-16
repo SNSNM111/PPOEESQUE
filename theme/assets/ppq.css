@@ -3297,3 +3297,146 @@ body:has(.ppq-page > .ppq-endcta:last-child) .ppq-footer {
 .ppq-home > .ppq-journey {
   margin-top: clamp(48px, 7vw, 104px);
 }
+
+/* ---------- Contact form (About and For designers pages) ---------- */
+.ppq-contact {
+  padding-block: clamp(88px, 11vw, 176px);
+  background: #f3f3f1;
+  color: var(--ppq-ink);
+  scroll-margin-top: 72px;
+}
+
+.ppq-contact__grid {
+  display: grid;
+  gap: 40px clamp(40px, 6vw, 112px);
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-contact__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.ppq-contact__text {
+  margin: 28px 0 0;
+  max-width: 40ch;
+  font-size: clamp(17px, 1.5vw, 21px);
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+}
+
+.ppq-contact__form {
+  display: grid;
+  gap: 28px;
+}
+
+.ppq-contact__pair {
+  display: grid;
+  gap: 28px;
+}
+
+@media screen and (min-width: 600px) {
+  .ppq-contact__pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.ppq-contact__field {
+  display: grid;
+  gap: 8px;
+}
+
+.ppq-contact__field .ppq-label {
+  color: var(--ppq-mut);
+}
+
+.ppq-contact__field input,
+.ppq-contact__field select,
+.ppq-contact__field textarea {
+  width: 100%;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--ppq-ink);
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 18px;
+  color: var(--ppq-ink);
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ppq-contact__field select {
+  padding-right: 28px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/svg%3E") right 4px center / 12px 8px no-repeat;
+  cursor: pointer;
+}
+
+.ppq-contact__field textarea {
+  min-height: 132px;
+  padding-top: 14px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.ppq-contact__field textarea::placeholder {
+  color: rgba(0, 0, 0, 0.38);
+}
+
+.ppq-contact__field input:focus-visible,
+.ppq-contact__field select:focus-visible,
+.ppq-contact__field textarea:focus-visible {
+  border-bottom-width: 2px;
+}
+
+.ppq-contact__send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+.ppq-contact__fine {
+  margin: 0;
+  color: var(--ppq-mut);
+  font-size: 12px;
+}
+
+.ppq-contact__ok {
+  margin: 0;
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.45;
+}
+
+.ppq-contact__err {
+  font-size: 13px;
+  color: #b00020;
+}
+
+.ppq-contact__err ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+@media screen and (max-width: 599px) {
+  .ppq-contact__send .ppq-cta {
+    width: 100%;
+  }
+}
+
+/* When the contact band ends the page, the footer sits right under it. */
+body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-footer {
+  margin-top: 0;
+}
+
+/* "Contact us" link inside a homepage promise card. */
+.ppq-promise__more a.ppq-promise__link {
+  display: inline-block;
+  margin-top: 10px;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

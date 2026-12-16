@@ -175,6 +175,8 @@
           {%- assign x_key = 'promise_' | append: n | append: '_text' -%}
           {%- assign i_key = 'promise_' | append: n | append: '_image' -%}
           {%- assign c_key = 'promise_' | append: n | append: '_caption' -%}
+          {%- assign l_key = 'promise_' | append: n | append: '_link_label' -%}
+          {%- assign u_key = 'promise_' | append: n | append: '_link_url' -%}
           {%- if section.settings[t_key] != blank -%}
             <li{% if section.settings.promise_photos_on %} class="has-img"{% endif %}>
               {%- if section.settings.promise_photos_on -%}
@@ -198,7 +200,9 @@
                 <i class="ppq-promise__plus" aria-hidden="true"></i>
               </button>
               {%- if section.settings[x_key] != blank -%}
-                <div class="ppq-promise__more" id="ppq-promise-{{ n }}"><div><span>{{ section.settings[x_key] | escape }}</span></div></div>
+                <div class="ppq-promise__more" id="ppq-promise-{{ n }}"><div><span>{{ section.settings[x_key] | escape }}
+                  {%- if section.settings[l_key] != blank and section.settings[u_key] != blank %} <a class="ppq-promise__link" href="{{ section.settings[u_key] }}">{{ section.settings[l_key] | escape }}</a>{%- endif -%}
+                </span></div></div>
               {%- endif -%}
             </li>
           {%- endif -%}
@@ -497,6 +501,19 @@
       "id": "promise_3_text",
       "label": "3. Text",
       "default": "Can't find it? We'll source it for you, check that it's genuine and email you what we find."
+    },
+    {
+      "type": "text",
+      "id": "promise_3_link_label",
+      "label": "3. Link",
+      "default": "Ask us to source it"
+    },
+    {
+      "type": "text",
+      "id": "promise_3_link_url",
+      "label": "3. Link goes to",
+      "default": "/pages/about-us?topic=source#contact",
+      "info": "The contact form at the bottom of the About page. Leave empty to hide the link."
     },
     {
       "type": "image_picker",

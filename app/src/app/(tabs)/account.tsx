@@ -6,7 +6,7 @@ import { Button } from '../../ui/Button';
 import { C, GUTTER, F, em } from '../../ui/theme';
 import { useSession } from '../../lib/session';
 import { openPage } from '../../lib/open';
-import { LINKS, SOURCE_EMAIL } from '../../lib/config';
+import { LINKS } from '../../lib/config';
 
 export default function Account() {
   const { session, saved, signIn, signOut, ready } = useSession();
@@ -36,7 +36,7 @@ export default function Account() {
 
         <View style={{ marginTop: 48, borderTopWidth: 1, borderTopColor: C.ink }}>
           {[
-            ['Contact us', `mailto:${SOURCE_EMAIL}`],
+            ['Contact us', LINKS.contact],
             ['Privacy policy', LINKS.privacy],
             ['For designers', LINKS.designers]
           ].map(([t, u]) => (

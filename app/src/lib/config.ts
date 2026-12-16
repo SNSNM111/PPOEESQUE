@@ -16,5 +16,6 @@ export const LINKS = {
   designers: `${SHOP}/pages/for-designers`,
   privacy: `${SHOP}/policies/privacy-policy`,
   account: `${SHOP}/account`,
-  contact: `${SHOP}/pages/contact`
+  // The contact form at the bottom of the About page.
+  contact: `${SHOP}/pages/about-us#contact`
 };

@@ -32,7 +32,7 @@
           "type": "part",
           "settings": {
             "heading": "Sourced for you",
-            "text": "<p>Can't find it? Ask us to source it. We search resellers and archives by hand, not with a bot, check that the piece is genuine and email you what we find.</p>",
+            "text": "<p>Can't find it? We search resellers and archives by hand, not with a bot, check that the piece is genuine and email you what we find. <a href=\"/pages/about-us?topic=source#contact\" title=\"Contact us\">Ask us to source it</a>.</p>",
             "fold": true
           }
         },
@@ -112,7 +112,7 @@
           "type": "part",
           "settings": {
             "heading": "Get in touch",
-            "text": "<p>Send us your website, Instagram or anything else that gives us a sense of what you do: <a href=\"mailto:business@ppoeesque.com\">business@ppoeesque.com</a></p>"
+            "text": "<p>Send us your website, Instagram or anything else that gives us a sense of what you do, with the <a href=\"#contact\">form below</a> or by email to <a href=\"mailto:business@ppoeesque.com\">business@ppoeesque.com</a>.</p>"
           }
         },
         "part_europe": {
@@ -213,9 +213,14 @@
       "settings": {
         "custom_page": "about-us"
       }
+    },
+    "contact": {
+      "type": "ppq-contact",
+      "settings": {}
     }
   },
   "order": [
-    "main"
+    "main",
+    "contact"
   ]
 }

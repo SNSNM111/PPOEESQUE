@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { missingSettings } from './config.js';
 import { verifyToken, makeToken, checkRatingsKey } from './token.js';
 import { searchLinks } from './links.js';
-import { approx } from './fx.js';
+import { approx, currencyFor } from './fx.js';
 import { mockListingSvg } from './mock.js';
 import { cleanAttrs, matchOwn } from './match.js';
 import { createCurator } from './curate.js';
@@ -36,6 +36,15 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
   }
   const badImage = b => typeof b?.image !== 'string' || b.image.length > MAX_IMAGE_CHARS || !JPEG_B64.test(b.image);
   const curator = createCurator({ blocked: config.blockedBrands, independent: config.independentDesigners });
+  // Where the shopper is, for listings that ship to them, local resale links and prices in their
+  // currency. The page says, when the shop lets shoppers pick a country; otherwise Cloudflare's
+  // guess from the shopper's connection; otherwise the shop's own country.
+  function shopperOf(req, body) {
+    const ok = c => /^[A-Z]{2}$/.test(c) && c !== 'XX' ? c : '';
+    const country = ok(String(body?.country || '').toUpperCase()) || ok(String(req?.cf?.country || '')) || config.buyerCountry;
+    const currency = currencyFor(country) || config.shopCurrency;
+    return { country, currency, rate: approx(1, config.shopCurrency, currency) || 1 };
+  }
 
   // Per-customer caps per hour, and a short cache so repeat clicks don't search again.
   // Prices are kept 10 minutes at most, as Shopify Catalog's rules ask.
@@ -75,8 +84,9 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
 
   // Every POST route needs a signed token; all but /api/session need a signed-in shop customer.
   const routes = {
-    async '/api/session'(user) {
-      return json(200, { ...await plan(user), saved: user.customerId ? await db.saved(user.customerId) : [], affiliate: sources.some(s => s.affiliate) });
+    async '/api/session'(user, body, ctx, req) {
+      const { country, currency, rate } = shopperOf(req, body);
+      return json(200, { ...await plan(user), saved: user.customerId ? await db.saved(user.customerId) : [], affiliate: sources.some(s => s.affiliate), country, currency, rate });
     },
 
     async '/api/detect'(user, body) {
@@ -95,25 +105,26 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       }
     },
 
-    async '/api/search'(user, body, ctx) {
+    async '/api/search'(user, body, ctx, req) {
       if (badImage(body)) return json(400, { error: 'image' });
       const item = cleanAttrs(body.item);
       if (!item.category) return json(400, { error: 'item' });
       if (!allowSearch(user.customerId)) return json(429, { error: 'slow_down' });
-      const country = /^[A-Za-z]{2}$/.test(String(body.country || '')) ? body.country.toUpperCase() : config.buyerCountry;
+      const { country, currency } = shopperOf(req, body);
       // The likely designer, when the photo reader recognised one, helps find the original.
       const words = s => String(s || '').replace(/[^\p{L}\p{N} '&,.-]/gu, ' ').replace(/\s+/g, ' ').trim();
       const designer = words(body.designer).slice(0, 40);
       const label = words(body.label).slice(0, 80);
       const query = (designer && !label.toLowerCase().includes(designer.toLowerCase()) ? `${designer} ${label}` : label).slice(0, 100);
-      const opts = { query, country, currency: config.shopCurrency, maxPrice: Math.max(0, Number(body.maxPrice) || 0) };
+      const opts = { query, country, currency, maxPrice: Math.max(0, Number(body.maxPrice) || 0) };
       const active = sources.filter(s => !s.forUser || s.forUser(user));
       const [own, ...lists] = await Promise.all([
         catalog.list(ctx?.waitUntil?.bind(ctx)).then(ps => matchOwn(item, ps)).catch(err => { console.error(`[search] shop products: ${err.message}`); return []; }),
         ...active.map(s => cached(s, body.image, opts).catch(err => { console.error(`[search] ${s.name}: ${err.message} ${err.detail || ''}`); return FAILED; }))
       ]);
       const { deals: all, blocked } = curator.curate(mix(lists.filter(l => Array.isArray(l))));
-      for (const d of all) d.approx = d.currency === config.shopCurrency ? d.price : approx(d.price, d.currency, config.shopCurrency);
+      // approx: the price in the shopper's currency, roughly, for sorting, filtering and showing "≈".
+      for (const d of all) d.approx = d.currency === currency ? d.price : approx(d.price, d.currency, currency);
       // Pre-owned and new are separate sections, each with its own places, so one never crowds out
       // the other. New starts with independent designers. Listings of unknown condition come last.
       const show = user.member ? config.memberDeals : config.freeDeals;
@@ -133,7 +144,9 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         links: searchLinks(query || item.category, country),
         // Set when every source searched only shows listings that ship to the shopper's country.
         shipsTo: active.length && active.every(s => s.shipsTo) ? country : '',
-        member: user.member
+        member: user.member,
+        country,
+        currency
       });
     },
 
@@ -175,7 +188,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
     const user = who(req);
     if (!user) return json(401, { error: 'session' });
     if (path !== '/api/session' && !user.customerId) return json(401, { error: 'login' });
-    return route(user, body, ctx);
+    return route(user, body, ctx, req);
   }
 
   return {

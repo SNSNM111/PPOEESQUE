@@ -63,6 +63,25 @@ test('free plan: 3 photo searches a month, then 402', async () => {
   assert.equal((await r.json()).error, 'free_limit');
 });
 
+test('shoppers anywhere get their own country and currency', async () => {
+  const t = makeToken(611, false, SECRET);
+  const nl = await (await post('/api/session', {}, t)).json();
+  assert.deepEqual([nl.country, nl.currency, nl.rate], ['NL', 'EUR', 1], "the shop's country when nothing says otherwise");
+  const us = await (await post('/api/session', { country: 'us' }, t)).json();
+  assert.deepEqual([us.country, us.currency], ['US', 'USD']);
+  assert.ok(us.rate > 1 && us.rate < 1.4, 'rough euro to dollar rate');
+  const item = { category: 'bag', color: 'red', hex: '#aa0000', pattern: 'solid', styles: [], gender: 'women' };
+  const jp = await (await post('/api/search', { item, label: 'Red bag', country: 'JP', image: JPEG }, t)).json();
+  assert.equal(jp.currency, 'JPY');
+  const eur = jp.deals.find(d => d.currency === 'EUR');
+  assert.ok(eur && eur.approx > eur.price * 100, 'rough prices in yen');
+  assert.ok(jp.links.some(l => l.url.startsWith('https://jp.mercari.com/')), 'Japanese resale shop');
+  const br = await (await post('/api/session', { country: 'BR' }, t)).json();
+  assert.equal(br.currency, 'BRL');
+  const xx = await (await post('/api/session', { country: 'XX' }, t)).json();
+  assert.equal(xx.country, 'NL', 'unknown countries fall back to the shop');
+});
+
 test('bad images are refused before reaching Claude', async () => {
   const t = makeToken(778, false, SECRET);
   assert.equal((await post('/api/detect', { image: 'iVBORw0KGgo=', width: 800, height: 1000 }, t)).status, 400);

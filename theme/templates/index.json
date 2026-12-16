@@ -16,7 +16,9 @@
         "promise_2_caption": "Inside label, 1930s",
         "promise_3_caption": "Pre-loved sale",
         "promise_4_caption": "Marché Vernaison, Paris",
-        "promise_credits": "<p>Photos from Wikimedia Commons, cropped and tinted: <a href=\"https://commons.wikimedia.org/wiki/File:Flonflon_MET_2005.191_label1.jpg\">Paul Poiret label</a>, The Metropolitan Museum of Art, <a href=\"https://creativecommons.org/publicdomain/zero/1.0/\">CC0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Jacket_(AM_2001.42.6-3).jpg\">jacket labels</a>, Auckland Museum, <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Cov_PreLoved-106.jpg\">pre-loved sale</a> by Cole Procter / Charlotte Doran Davies, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Saint-Ouen-sur-Seine_(93)_March%C3%A9_aux_puces_978.jpg\">Marché Vernaison</a> by GFreihalter, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>.</p>"
+        "promise_credits": "<p>Photos from Wikimedia Commons, cropped and tinted: <a href=\"https://commons.wikimedia.org/wiki/File:Flonflon_MET_2005.191_label1.jpg\">Paul Poiret label</a>, The Metropolitan Museum of Art, <a href=\"https://creativecommons.org/publicdomain/zero/1.0/\">CC0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Jacket_(AM_2001.42.6-3).jpg\">jacket labels</a>, Auckland Museum, <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Cov_PreLoved-106.jpg\">pre-loved sale</a> by Cole Procter / Charlotte Doran Davies, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Saint-Ouen-sur-Seine_(93)_March%C3%A9_aux_puces_978.jpg\">Marché Vernaison</a> by GFreihalter, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>.</p>",
+        "promise_4_title": "Wherever you are",
+        "promise_4_text": "Resale shops near you and around the world. Only listings that ship to you, with rough prices in your currency."
       }
     },
     "designer": {
@@ -65,7 +67,7 @@
           "settings": {
             "label": "Layered tulle skirt",
             "likely": "",
-            "text": "New from the designer, with pieces on sale first, and pre-loved listings from shops across Europe. Never a fast-fashion copy.",
+            "text": "Pre-owned and new, each in its own section, from shops around the world that ship to you. Never a fast-fashion copy.",
             "tags": "New, Pre-loved",
             "x": 2,
             "y": 84,
@@ -147,7 +149,7 @@
           "type": "qa",
           "settings": {
             "question": "Where do the results come from?",
-            "answer": "<p>Our own pieces first. Then shops across the web: resale and archive sellers, and independent designers. Under every piece you can also search Vinted, Vestiaire Collective, Catawiki and more in one tap.</p>"
+            "answer": "<p>Our own pieces first. Then shops across the web: resale and archive sellers, and independent designers. Under every piece you can also search resale shops near you in one tap, like Vinted and Vestiaire Collective in Europe, The RealReal and Poshmark in the US, or Grailed and Depop anywhere.</p>"
           }
         },
         "q3": {

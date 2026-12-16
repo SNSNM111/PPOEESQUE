@@ -27,8 +27,15 @@
   const safeUrl = u => (typeof u === 'string' && (u.startsWith('https://') || (u.startsWith('/') && !u.startsWith('//')) || (API && u.startsWith(API + '/'))) ? u : '');
   const money0 = (v, c) => { try { return new Intl.NumberFormat(LANG, { style: 'currency', currency: c || CURRENCY, maximumFractionDigits: 0 }).format(v); } catch { return `${Math.round(v)} ${c || CURRENCY}`; } };
   const place = code => { try { return new Intl.DisplayNames([LANG], { type: 'region' }).of(code) || ''; } catch { return ''; } };
-  // Prices in other currencies are converted by the server into the shop's currency (euros).
+  // The server also gives each listing a rough price in the shopper's currency (approx).
   const SHOP_CURRENCY = 'EUR';
+  // The shopper's own currency and its rough rate from euros, from the server (by where they are).
+  // Listings keep their real price; a rough "≈" price in this currency is shown next to others.
+  let SHOW = SHOP_CURRENCY, RATE = 1;
+  const local = eur => eur * RATE;
+  // Price filter steps (100, 250, 500 euros) as round amounts in the shopper's currency.
+  const round2 = v => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 1)); return Math.round(v / p) * p; };
+  const priceSteps = () => [100, 250, 500].map(e => SHOW === SHOP_CURRENCY ? e : round2(local(e)));
   const money = (v, c) => { try { return new Intl.NumberFormat(LANG, { style: 'currency', currency: c || CURRENCY }).format(v); } catch { return `${Number(v).toFixed(2)} ${c || CURRENCY}`; } };
   const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.4-4.5-9.3-9.1C1.3 8 3.4 4.8 6.6 4.8c2 0 3.4 1.1 4.4 2.5 1-1.4 2.4-2.5 4.4-2.5 3.2 0 5.3 3.2 3.9 6.6-1.9 4.6-9.3 9.1-9.3 9.1z"/></svg>';
 
@@ -164,6 +171,7 @@
   function setSession(data) {
     st.session = { ...(st.session || {}), ...data };
     if (Array.isArray(data.saved)) st.saved = new Map(data.saved.map(d => [d.id, d]));
+    if (/^[A-Z]{3}$/.test(data.currency || '') && Number(data.rate) > 0) { SHOW = data.currency; RATE = Number(data.rate); }
   }
 
   /* ---------- images ---------- */
@@ -321,10 +329,10 @@
       <button type="button" class="ppq-save" data-act="save" data-id="${esc(d.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove from saved' : 'Save'}">${heart}</button>
       <p class="ppq-meta">${esc([d.group === 'independent' ? 'Independent designer' : d.condition, d.source].filter(Boolean).join(' · '))}</p>
       <h4><a href="${url}" target="_blank" rel="noopener sponsored">${esc(d.title)}</a></h4>
-      <p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}${d.currency && d.currency !== SHOP_CURRENCY && d.approx ? ` <small>≈ ${esc(money0(d.approx, SHOP_CURRENCY))}</small>` : ''}</p></article>`;
+      <p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}${d.currency && d.currency !== SHOW && d.approx ? ` <small>≈ ${esc(money0(d.approx, SHOW))}</small>` : ''}</p></article>`;
   }
   const likely = it => [it.designer, it.collection, it.era].filter(Boolean).join(' · ');
-  /** The middle half of pre-loved prices found, in euros, when there are enough listings to say. */
+  /** The middle half of pre-loved prices found, in the shopper's currency, when there are enough listings to say. */
   function listingRange(r) {
     if (!r || r.status !== 'done') return null;
     const p = (r.deals || []).filter(d => d.preloved === true && Number.isFinite(d.approx ?? d.price)).map(d => d.approx ?? d.price).sort((a, b) => a - b);
@@ -337,9 +345,9 @@
     const line = likely(it), range = listingRange(r), checks = Array.isArray(it.checks) ? it.checks : [];
     const guide = it.price && it.price.low > 0 ? it.price : null;
     if (!line && !range) return '';
-    const span = (a, b) => a === b ? money0(a, SHOP_CURRENCY) : `${money0(a, SHOP_CURRENCY)}–${money0(b, SHOP_CURRENCY)}`;
+    const span = (a, b) => a === b ? money0(a, SHOW) : `${money0(a, SHOW)}–${money0(b, SHOW)}`;
     const facts = [
-      guide && `<div><dt>Rough guide, pre-loved</dt><dd>${esc(span(guide.low, guide.high))}</dd></div>`,
+      guide && `<div><dt>Rough guide, pre-loved</dt><dd>${esc(span(local(guide.low), local(guide.high)))}</dd></div>`,
       range && `<div><dt>Pre-loved listings we found</dt><dd>${esc(span(range.low, range.high))} <small>${esc(range.n)} listings</small></dd></div>`
     ].filter(Boolean).join('');
     return `<div class="ppq-story">
@@ -400,12 +408,12 @@
       <div class="ppq-seg" id="ppqSeg" role="group" aria-label="Show"></div>
       <div class="ppq-filters">
         <label>Sort<select id="ppqSort"><option value="match">Best match</option><option value="off">Biggest discount</option><option value="low">Lowest price</option></select></label>
-        <label>Price<select id="ppqMax"><option value="0">Any price</option><option value="100">Under ${esc(money(100))}</option><option value="250">Under ${esc(money(250))}</option><option value="500">Under ${esc(money(500))}</option></select></label>
+        <label>Price<select id="ppqMax"><option value="0">Any price</option>${priceSteps().map(v => `<option value="${v}">Under ${esc(money0(v, SHOW))}</option>`).join('')}</select></label>
         <label class="ppq-check"><input type="checkbox" id="ppqSale"> On sale only</label>
       </div>
       <div id="ppqDeals"></div>
       ${st.session.affiliate ? '<p class="ppq-hint ppq-small">PPOEESQUE may earn a commission from some links.</p>' : ''}`}
-      ${(r.links || []).length ? `<p class="ppq-more"><span>Search resale shops in Europe</span> ${r.links.filter(l => safeUrl(l.url)).map(l => `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</p>` : ''}
+      ${(r.links || []).length ? `<p class="ppq-more"><span>Search resale shops</span> ${r.links.filter(l => safeUrl(l.url)).map(l => `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</p>` : ''}
       ${rateBlock()}
       ${sourceBlock()}`;
     const sort = $('ppqSort');
@@ -521,7 +529,7 @@
     const abs = u => { try { return new URL(u, location.origin).href; } catch { return ''; } };
     const lines = ['Source it for me', '', `Piece: ${it.label}`];
     if (likely(it)) lines.push(`Likely: ${likely(it)} (the finder's guess, it can be wrong)`);
-    if (it.price && it.price.low > 0) lines.push(`Rough pre-loved price guide: ${money0(it.price.low, SHOP_CURRENCY)}–${money0(it.price.high, SHOP_CURRENCY)}`);
+    if (it.price && it.price.low > 0) lines.push(`Rough pre-loved price guide: ${money0(it.price.low, SHOP_CURRENCY)}–${money0(it.price.high, SHOP_CURRENCY)}`); // for the shop team, in euros
     lines.push(`Details: ${[it.category, it.color, it.hex, it.pattern, (it.styles || []).join(', '), it.gender].filter(Boolean).join(' · ')}`);
     if (note) lines.push('', `Shopper's note: ${note}`);
     const finds = [...(r.own || []).map(p => `${p.title} (at PPOEESQUE) ${abs(p.url)}`), ...(r.deals || []).slice(0, 3).map(d => `${d.title} (${d.source}, ${money(d.price, d.currency)}) ${d.url}`)];
@@ -626,7 +634,7 @@
   fetch(API + '/api/rating-summary').then(r => (r.ok ? r.json() : null)).then(d => {
     if (d && typeof d.avg === 'number' && d.count > 0) { st.rated = d; if (!st.items.length && st.view !== 'detecting') renderMain(); }
   }).catch(() => {});
-  call('/api/session').then(data => {
+  call('/api/session', { country: COUNTRY }).then(data => {
     setSession(data);
     st.view = data.loggedIn ? (data.left > 0 || st.items.length ? 'results' : 'limit') : 'login';
     render();

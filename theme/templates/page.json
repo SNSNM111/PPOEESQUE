@@ -117,8 +117,8 @@
         "part_europe": {
           "type": "part",
           "settings": {
-            "heading": "Made for Europe",
-            "text": "<p>PPOEESQUE is made in the Netherlands for shoppers across Europe. We search European resale shops first, like Vinted, Vestiaire Collective, Catawiki and Marktplaats, show prices in euros, and show listings from other shops that ship to your country.</p>"
+            "heading": "Wherever you are",
+            "text": "<p>PPOEESQUE is made in the Netherlands for shoppers everywhere. You only see listings that ship to you, with a rough price in your currency next to each one. Under every piece, we link to resale shops near you: Vinted, Catawiki and Marktplaats in Europe, The RealReal and Poshmark in the US, Mercari in Japan, and Vestiaire Collective, Grailed and Depop worldwide.</p>"
           }
         },
         "d_part_feature": {

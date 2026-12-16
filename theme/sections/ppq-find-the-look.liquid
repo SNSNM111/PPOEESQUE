@@ -122,7 +122,8 @@
         data-membership="{{ membership_url | escape }}"
         data-membership-price="{{ membership_price | strip_html | escape }}"
         data-currency="{{ cart.currency.iso_code }}"
-        data-country="{{ localization.country.iso_code }}"
+        {%- comment -%} The shopper's country, only when the shop lets them pick one. Otherwise the finder works it out from where they are. {%- endcomment -%}
+        data-country="{% if localization.available_countries.size > 1 %}{{ localization.country.iso_code }}{% endif %}"
         data-source="{{ section.settings.source_requests }}"
         {%- if section.settings.demo_on %}
           {%- if section.settings.demo_image %}
@@ -149,8 +150,8 @@
         {%- endform -%}
         </div>
       {%- endif -%}
-      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=14">
-      <script src="{{ api | escape }}/widget.js?v=14" defer></script>
+      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=15">
+      <script src="{{ api | escape }}/widget.js?v=15" defer></script>
     {%- endif -%}
 
     {%- comment -%} What makes PPOEESQUE different, under the finder. Empty promises are skipped. {%- endcomment -%}
@@ -248,8 +249,8 @@
     { "type": "textarea", "id": "promise_3_text", "label": "3. Text", "default": "Can't find it? We'll source it for you, check that it's genuine and email you what we find." },
     { "type": "image_picker", "id": "promise_3_image", "label": "3. Photo" },
     { "type": "text", "id": "promise_3_caption", "label": "3. Label on the photo", "info": "Optional, for example the designer and year of the piece in the photo." },
-    { "type": "text", "id": "promise_4_title", "label": "4. Title", "default": "Made for Europe" },
-    { "type": "textarea", "id": "promise_4_text", "label": "4. Text", "default": "Vinted, Vestiaire Collective, Catawiki and more, with prices in euros." },
+    { "type": "text", "id": "promise_4_title", "label": "4. Title", "default": "Wherever you are" },
+    { "type": "textarea", "id": "promise_4_text", "label": "4. Text", "default": "Resale shops near you and around the world. Only listings that ship to you, with rough prices in your currency." },
     { "type": "image_picker", "id": "promise_4_image", "label": "4. Photo" },
     { "type": "text", "id": "promise_4_caption", "label": "4. Label on the photo", "info": "Optional, for example the designer and year of the piece in the photo." },
     { "type": "header", "content": "App connection" },

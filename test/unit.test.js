@@ -199,18 +199,20 @@ test('Google Lens: stays inside the free monthly limit, keeps priced shop result
   assert.equal(mapMatch({ link: 'http://insecure.example', price: { extracted_value: 5, currency: '€' } }), null);
 });
 
-test('search links: right Vinted and eBay site for the shopper country', async () => {
+test('search links: the right resale shops for the shopper country, worldwide', async () => {
   const { searchLinks } = await import('../src/links.js');
   const nl = searchLinks('Black feather blazer', 'NL');
-  assert.deepEqual(nl.map(l => l.name), ['Vinted', 'Vestiaire Collective', 'Catawiki', 'Marktplaats', 'Depop', 'eBay'], 'European shops first');
+  assert.deepEqual(nl.map(l => l.name), ['Vinted', 'Vestiaire Collective', 'Catawiki', 'Marktplaats', 'Depop', 'Grailed', 'eBay']);
   assert.equal(nl[0].url, 'https://www.vinted.nl/catalog?search_text=Black%20feather%20blazer');
   assert.equal(nl[3].url, 'https://www.marktplaats.nl/q/Black%20feather%20blazer/');
-  assert.equal(nl[5].url, 'https://www.ebay.nl/sch/i.html?_nkw=Black%20feather%20blazer&_sacat=11450');
+  assert.equal(nl[6].url, 'https://www.ebay.nl/sch/i.html?_nkw=Black%20feather%20blazer&_sacat=11450');
   assert.equal(searchLinks('Bag', 'BE').find(l => l.name === '2dehands').url, 'https://www.2dehands.be/q/Bag/');
   assert.ok(!searchLinks('Bag', 'DE').some(l => l.name === 'Marktplaats'));
   const us = searchLinks('Red bag', 'us');
-  assert.ok(!us.some(l => l.name === 'Vinted'));
+  assert.deepEqual(us.map(l => l.name), ['Vestiaire Collective', 'The RealReal', 'Poshmark', 'Mercari', 'Depop', 'Grailed', 'eBay'], 'US shops, no Vinted or Catawiki');
   assert.ok(us.find(l => l.name === 'eBay').url.startsWith('https://www.ebay.com/'));
+  assert.equal(searchLinks('Red bag', 'JP').find(l => l.name === 'Mercari').url, 'https://jp.mercari.com/search?keyword=Red%20bag');
+  assert.deepEqual(searchLinks('Red bag', 'BR').map(l => l.name), ['Vestiaire Collective', 'Depop', 'Grailed', 'eBay'], 'worldwide shops everywhere');
   assert.deepEqual(searchLinks('', 'NL'), []);
 });
 

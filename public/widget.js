@@ -59,6 +59,7 @@
           <input type="file" id="ppqFile" accept="image/*" class="ppq-vh" tabindex="-1">
         </div>
         <p class="ppq-hint" id="ppqPrivacy">We use your photo only for this search and don't keep it.</p>
+        <p class="ppq-rated" id="ppqRated" hidden></p>
         <div class="ppq-items" id="ppqItems"></div>
       </section>
       <section class="ppq-main" id="ppqMain" aria-live="polite"></section>
@@ -282,8 +283,12 @@
   const DEMO_LABELS = String(root.dataset.demoLabels || 'Pre-loved|Indie designer|New').split('|').map(s => s.trim().slice(0, 24));
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const HOW_MS = 3800;
+  // data-how="off": the page shows its own How it works (the theme's customer journey), so the
+  // finder leaves its short one out and the upload box takes the full width until there are results.
+  const SHOW_HOW = root.dataset.how !== 'off';
   st.how = 0;
   function steps() {
+    if (!SHOW_HOW) return '';
     const rated = st.rated && st.rated.avg ? `<p class="ppq-rated"><b>${esc(st.rated.avg.toFixed(1))}</b> out of 5 <span>from ${esc(st.rated.count)} rating${st.rated.count === 1 ? '' : 's'} by shoppers</span></p>` : '';
     const stage = DEMO ? `<div class="ppq-how__stage" aria-hidden="true"><div class="ppq-how__pic"><img src="${esc(DEMO)}" alt="" loading="lazy">${DEMO_BOXES.map((b, i) =>
       `<span class="ppq-how__box" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;--i:${i}"><b>0${i + 1}</b>${DEMO_LABELS[i] ? `<em>${esc(DEMO_LABELS[i])}</em>` : ''}</span>`).join('')}<span class="ppq-how__scan"></span></div></div>` : '';
@@ -308,7 +313,7 @@
   let howTimer = 0;
   function howTick() {
     clearTimeout(howTimer);
-    if (REDUCED) return;
+    if (REDUCED || !SHOW_HOW) return;
     howTimer = setTimeout(() => {
       const how = root.querySelector('.ppq-how');
       if (how && !document.hidden) {
@@ -654,12 +659,23 @@
     if (f) onFile(f);
   });
 
+  // Without its own How it works, the finder is one column while the right-hand side is empty.
+  if (!SHOW_HOW) {
+    const main = $('ppqMain'), box = root.querySelector('.ppq');
+    const solo = () => box.classList.toggle('ppq--solo', !main.childElementCount && !main.textContent.trim());
+    new MutationObserver(solo).observe(main, { childList: true });
+    solo();
+  }
   restoreState();
   render();
   howTick();
   // The average rating, once enough shoppers have rated: shown above How it works.
   fetch(API + '/api/rating-summary').then(r => (r.ok ? r.json() : null)).then(d => {
-    if (d && typeof d.avg === 'number' && d.count > 0) { st.rated = d; if (!st.items.length && st.view !== 'detecting') renderMain(); }
+    if (d && typeof d.avg === 'number' && d.count > 0) {
+      st.rated = d;
+      if (!SHOW_HOW) { const el = $('ppqRated'); el.innerHTML = `<b>${esc(d.avg.toFixed(1))}</b> out of 5 <span>from ${esc(d.count)} rating${d.count === 1 ? '' : 's'} by shoppers</span>`; el.hidden = false; }
+      else if (!st.items.length && st.view !== 'detecting') renderMain();
+    }
   }).catch(() => {});
   call('/api/session', { country: COUNTRY }).then(data => {
     setSession(data);

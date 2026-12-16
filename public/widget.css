@@ -212,6 +212,9 @@
 .ppq-rate__n[aria-pressed="true"]{background:var(--ppq-ink);border-color:var(--ppq-ink);color:#fff}
 .ppq-rate__ends{display:flex;justify-content:space-between;color:var(--ppq-mut);font-size:12px;margin-top:-4px}
 .ppq-rate .ppq-row{margin-top:0}
+@media(min-width:900px){.ppq--solo .ppq-wrap{grid-template-columns:minmax(0,1fr)}.ppq--solo .ppq-side{position:static}}
+.ppq--solo .ppq-main{display:none}
+.ppq-side .ppq-rated{margin-top:18px}
 .ppq-rated{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0 0 4px;font-size:14px}
 .ppq-rated b{font-size:28px;font-weight:400;letter-spacing:-.03em}
 .ppq-rated span{color:var(--ppq-mut);width:100%;font-size:12px}

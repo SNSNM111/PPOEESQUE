@@ -1,0 +1,31 @@
+{%- comment -%} A full-width black band with PPOEESQUE's point of view in large type. {%- endcomment -%}
+<div class="ppq-statement">
+  <div class="ppq-container">
+    <div class="ppq-reveal">
+      <p class="ppq-label ppq-kicker">{{ section.settings.kicker | escape }}</p>
+      <h2 class="ppq-title ppq-title--xl">{{ section.settings.heading | escape }}{% if section.settings.heading_2 != blank %}<span>{{ section.settings.heading_2 | escape }}</span>{% endif %}</h2>
+    </div>
+    <div class="ppq-statement__body ppq-reveal">
+      {{ section.settings.text }}
+      {%- if section.settings.link_label != blank and pages['about-us'].url != blank -%}
+        <a class="ppq-arrow" href="{{ pages['about-us'].url }}">{{ section.settings.link_label | escape }}</a>
+      {%- endif -%}
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Statement",
+  "tag": "section",
+  "class": "section-wrapper",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Small heading", "default": "Why PPOEESQUE" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Fashion copies." },
+    { "type": "text", "id": "heading_2", "label": "Second line, in grey", "default": "We find the original." },
+    { "type": "richtext", "id": "text", "label": "Text", "default": "<p>Every look you love started somewhere: a designer, a season, a piece made with care. Fast fashion copies it in weeks, and it's thrown away just as fast.</p><p>PPOEESQUE goes the other way. Back to the original, the archive piece and the pre-loved find, and forward to the independent designers making something of their own.</p>" },
+    { "type": "text", "id": "link_label", "label": "Link to About", "default": "About PPOEESQUE" }
+  ],
+  "presets": [{ "name": "Statement" }]
+}
+{% endschema %}

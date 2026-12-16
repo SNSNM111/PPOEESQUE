@@ -25,10 +25,188 @@
         "link_label": "See their work",
         "apply_label": "Are you an independent designer? Get featured"
       }
+    },
+    "example": {
+      "type": "ppq-example",
+      "blocks": {
+        "jacket": {
+          "type": "piece",
+          "settings": {
+            "label": "Feather trim tailored jacket",
+            "likely": "Plein Sud",
+            "text": "Its story, what to check before you buy, and pre-loved listings with a fair price range.",
+            "tags": "Pre-loved, Archive",
+            "x": 8,
+            "y": 6,
+            "w": 38,
+            "h": 50
+          }
+        },
+        "jeans": {
+          "type": "piece",
+          "settings": {
+            "label": "Fringed flare jeans",
+            "likely": "",
+            "text": "Not sure of the designer? We show the closest originals, and independent designers who do it their own way.",
+            "tags": "Independent designers, Pre-loved",
+            "x": 56,
+            "y": 6,
+            "w": 38,
+            "h": 50
+          }
+        },
+        "bag": {
+          "type": "piece",
+          "settings": {
+            "label": "Red python shoulder bag",
+            "likely": "Miu Miu",
+            "text": "Pre-loved and archive listings from shops across Europe. Never a fast-fashion copy.",
+            "tags": "Pre-loved, Archive",
+            "x": 9,
+            "y": 64,
+            "w": 36,
+            "h": 35
+          }
+        }
+      },
+      "block_order": [
+        "jacket",
+        "jeans",
+        "bag"
+      ],
+      "settings": {
+        "kicker": "Example",
+        "heading": "One photo.",
+        "heading_2": "Every piece, found.",
+        "image_alt": "A black feather trim jacket, fringed flare jeans and a red python shoulder bag",
+        "caption": "One photo, three pieces"
+      }
+    },
+    "statement": {
+      "type": "ppq-statement",
+      "settings": {}
+    },
+    "join": {
+      "type": "ppq-join",
+      "blocks": {
+        "b1": {
+          "type": "benefit",
+          "settings": {
+            "title": "Source it for me, first",
+            "text": "Your requests come first. A real person hunts down what you can't find."
+          }
+        },
+        "b2": {
+          "type": "benefit",
+          "settings": {
+            "title": "100 photo searches a month",
+            "text": "Free accounts get 3."
+          }
+        },
+        "b3": {
+          "type": "benefit",
+          "settings": {
+            "title": "Every match",
+            "text": "Free accounts see only the first few."
+          }
+        },
+        "b4": {
+          "type": "benefit",
+          "settings": {
+            "title": "Early access",
+            "text": "New pieces in our own selection, before anyone else."
+          }
+        }
+      },
+      "block_order": [
+        "b1",
+        "b2",
+        "b3",
+        "b4"
+      ],
+      "settings": {
+        "open": false
+      }
+    },
+    "faq": {
+      "type": "ppq-faq",
+      "blocks": {
+        "q1": {
+          "type": "qa",
+          "settings": {
+            "question": "Is it free?",
+            "answer": "<p>Yes. A free account gives you 3 photo searches a month. Membership, with more searches and your sourcing requests first, opens in spring 2027.</p>"
+          }
+        },
+        "q2": {
+          "type": "qa",
+          "settings": {
+            "question": "Where do the results come from?",
+            "answer": "<p>Our own pieces first. Then shops across the web: resale and archive sellers, and independent designers. Under every piece you can also search Vinted, Vestiaire Collective, Catawiki and more in one tap.</p>"
+          }
+        },
+        "q3": {
+          "type": "qa",
+          "settings": {
+            "question": "How do you know it's the original?",
+            "answer": "<p>When we recognise a piece, we name its likely designer, collection and era from your photo. It's a well-informed guess, not a guarantee, so we also tell you what to check before you buy. For an expensive piece, ask the seller for photos of the labels, or use an authentication service.</p>"
+          }
+        },
+        "q4": {
+          "type": "qa",
+          "settings": {
+            "question": "Why no fast fashion?",
+            "answer": "<p>Because it copies designers and is made to be thrown away. We leave out fast-fashion brands completely, new or second-hand, and tell you how many listings we left out.</p>"
+          }
+        },
+        "q5": {
+          "type": "qa",
+          "settings": {
+            "question": "Can you find something I can't?",
+            "answer": "<p>Ask us with Source it for me, under any piece. A real person searches resellers and archives, checks that the piece is genuine and emails you what we find.</p>"
+          }
+        },
+        "q6": {
+          "type": "qa",
+          "settings": {
+            "question": "Do you keep my photo?",
+            "answer": "<p>No. We use it only to run your search and don't keep it afterwards.</p>"
+          }
+        },
+        "q7": {
+          "type": "qa",
+          "settings": {
+            "question": "I'm an independent designer.",
+            "answer": "<p>Every month we feature one independent designer on our homepage and on Instagram, for free. <a href=\"/pages/for-designers\">Here's how to work with us</a>.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "q1",
+        "q2",
+        "q3",
+        "q4",
+        "q5",
+        "q6",
+        "q7"
+      ],
+      "settings": {
+        "kicker": "Questions",
+        "heading": "Good to know."
+      }
+    },
+    "news": {
+      "type": "ppq-newsletter",
+      "settings": {}
     }
   },
   "order": [
     "finder",
-    "designer"
+    "example",
+    "statement",
+    "designer",
+    "join",
+    "faq",
+    "news"
   ]
 }

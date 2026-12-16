@@ -105,6 +105,13 @@
 /* Results */
 .ppq-own{margin-top:4px}
 .ppq-own .ppq-sub{margin-top:28px}
+.ppq .ppq-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:4px 0 18px;border:1px solid var(--ppq-ink)}
+.ppq .ppq-seg:empty{display:none}
+.ppq .ppq-seg button{min-height:46px;padding:0 8px;border:0;border-left:1px solid var(--ppq-ink);border-radius:0;background:#fff;color:var(--ppq-ink);font:inherit;font-size:var(--ppq-label);font-weight:500;letter-spacing:var(--ppq-track);text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.ppq .ppq-seg button:first-child{border-left:0}
+.ppq .ppq-seg button[aria-pressed="true"]{background:var(--ppq-ink);color:#fff}
+.ppq .ppq-seg span{margin-left:4px;opacity:.55;font-weight:400}
+@media(max-width:380px){.ppq .ppq-seg button{letter-spacing:.08em}}
 .ppq-filters{display:flex;flex-wrap:wrap;align-items:center;gap:2px 26px;border-top:1px solid var(--ppq-line);border-bottom:1px solid var(--ppq-line)}
 .ppq-filters label{display:flex;align-items:center;gap:8px;min-height:46px;color:var(--ppq-mut);cursor:pointer}
 .ppq-filters select{appearance:none;-webkit-appearance:none;min-height:46px;font-size:13px;letter-spacing:0;text-transform:none;font-weight:400;border:0;border-radius:0;color:var(--ppq-ink);background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M.5.5 4.5 4.5 8.5.5' fill='none' stroke='%23000'/%3E%3C/svg%3E") right center/9px 6px no-repeat;padding:0 18px 0 0;cursor:pointer}

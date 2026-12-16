@@ -71,21 +71,25 @@ test('bad images are refused before reaching Claude', async () => {
   assert.equal(s.left, 3, 'refused requests do not use a search');
 });
 
-test('search: shop matches first, then independent, pre-loved, on sale; never fast fashion', async () => {
+test('search: shop matches first, then pre-owned and new as separate sections; never fast fashion', async () => {
   const item = { category: 'blazer', color: 'black', hex: '#1d1d1f', pattern: 'solid', styles: ['evening'], gender: 'women' };
   const free = await (await post('/api/search', { item, label: 'Black feather <b>blazer</b>', country: 'de', image: JPEG }, makeToken(901, false, SECRET))).json();
   assert.equal(free.own[0].vendor, 'Plein Sud');
-  assert.equal(free.deals.length, 6);
-  assert.equal(free.more, 18);
+  // Each section gets its own 6 places, so pre-owned listings never crowd out the new ones.
+  assert.equal(free.deals.filter(d => d.group === 'original').length, 6, '6 pre-owned');
+  assert.equal(free.deals.filter(d => d.group === 'independent' || d.group === 'new').length, 6, '6 new');
+  assert.equal(free.deals.length, 12);
+  assert.equal(free.more, 34);
   assert.equal(free.dealsError, false, 'one broken source does not hide the others');
-  assert.equal(free.deals[0].source, 'Sample independent label', 'independent designers first');
+  assert.equal(free.deals.find(d => d.group !== 'original').source, 'Sample independent label', 'new starts with independent designers');
   assert.equal(free.blocked, 1, 'the fast-fashion listing is counted');
   assert.equal(globalThis.__lensCalls.length, 0, 'Google Lens is for members only');
   assert.ok(free.links.some(l => l.name === 'Vinted' && l.url.startsWith('https://www.vinted.de/catalog?search_text=Black%20feather%20b%20blazer%20b')), 'links use the shopper country and a cleaned name');
   const member = await (await post('/api/search', { item, label: 'Black blazer', designer: 'Plein Sud', image: JPEG }, makeToken(902, true, SECRET))).json();
-  assert.equal(member.deals.length, 24);
+  assert.equal(member.deals.filter(d => d.group === 'original').length, 23, 'every pre-owned listing found, Google Lens included');
+  assert.equal(member.deals.filter(d => d.group === 'independent' || d.group === 'new').length, 24, 'up to 24 new');
   assert.equal(member.more, 0);
-  const order = ['independent', 'original', 'new', 'more'];
+  const order = ['original', 'independent', 'new', 'more'];
   assert.ok(member.deals.every((d, i, a) => i === 0 || order.indexOf(a[i - 1].group) <= order.indexOf(d.group)), 'groups in order');
   assert.ok(member.deals.some(d => d.id.startsWith('shop:')) && member.deals.some(d => d.id.startsWith('ebay:')), 'sources mixed');
   assert.ok(!member.deals.some(d => /zara/i.test(d.title)), 'no fast fashion');

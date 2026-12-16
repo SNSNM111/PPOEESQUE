@@ -15,6 +15,9 @@ const MAX_IMAGE_CHARS = 7_000_000; // about 5 MB of JPEG
 const MAX_BODY = 8 * 1024 * 1024;
 const FAILED = Symbol('failed');
 
+// The sections of outside listings, in the order shown: pre-owned, then new, then condition unknown.
+const SECTIONS = [['original'], ['independent', 'new'], ['more']];
+
 /**
  * db: the store from store.js; its methods may return values or promises.
  * sources: outside shops to search, in the order their results are mixed. Each is
@@ -111,11 +114,20 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       ]);
       const { deals: all, blocked } = curator.curate(mix(lists.filter(l => Array.isArray(l))));
       for (const d of all) d.approx = d.currency === config.shopCurrency ? d.price : approx(d.price, d.currency, config.shopCurrency);
+      // Pre-owned and new are separate sections, each with its own places, so one never crowds out
+      // the other. New starts with independent designers. Listings of unknown condition come last.
       const show = user.member ? config.memberDeals : config.freeDeals;
+      const deals = [];
+      let more = 0;
+      for (const groups of SECTIONS) {
+        const part = all.filter(d => groups.includes(d.group));
+        deals.push(...part.slice(0, show));
+        more += Math.max(0, Math.min(part.length, config.memberDeals) - show);
+      }
       return json(200, {
         own,
-        deals: all.slice(0, show),
-        more: Math.max(0, Math.min(all.length, config.memberDeals) - show),
+        deals,
+        more,
         blocked,
         dealsError: lists.length > 0 && lists.every(l => l === FAILED),
         links: searchLinks(query || item.category, country),

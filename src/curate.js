@@ -1,7 +1,8 @@
 // PPOEESQUE's point of view on outside results: "Find the look. Not the copy."
 //  - Fast-fashion brands are left out completely, new or second-hand.
-//  - What's left is shown in this order: independent designers, then pre-loved and archive pieces,
-//    then new pieces from the designer (those on sale first). Listings whose condition is unknown come last.
+//  - What's left is tagged with its group: pre-loved and archive pieces ("original"), independent designers,
+//    new pieces (those on sale first), and listings whose condition is unknown ("more").
+//    The finder shows pre-owned and new as separate sections (see SECTIONS in app.js).
 
 // Names that are only ever a fast-fashion brand: matched in the title, the seller's name or the web address.
 const FAST_FASHION = [

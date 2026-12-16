@@ -2,8 +2,8 @@
 
 *Find the look. Not the copy.* Shoppers upload a photo of an outfit. The app picks out each piece and, when it recognises it, tells the piece's story: likely designer, collection and era, why it matters, what to check before buying, and a rough pre-loved price next to the price range of the listings found. It shows matching pieces from the PPOEESQUE shop first. Then come independent designers, pre-loved and archive pieces, and new pieces from the designer (on sale first) from other shops, using only free sources. Fast fashion is never shown. If nothing fits, the shopper can ask PPOEESQUE to source the piece.
 
-- **Free account:** 3 photo searches a month, top 6 lookalikes per piece.
-- **Member:** up to 100 searches a month (a fair-use cap), up to 36 lookalikes per piece, Google Lens results, saved deals.
+- **Free account:** 3 photo searches a month; per piece, the top 6 pre-owned and top 6 new lookalikes.
+- **Member:** up to 100 searches a month (a fair-use cap), up to 36 pre-owned and 36 new lookalikes per piece, Google Lens results, saved deals.
 
 It has two parts:
 
@@ -30,9 +30,10 @@ Shopper's browser ──photo──▶ your server ──▶ Claude (what's in t
 Results from the sources take turns in the list and repeats are removed. Then PPOEESQUE's point of view is applied (`src/curate.js`):
 
 1. **Fast fashion is left out**, new or second-hand: a built-in list of brands (Shein, Temu, Zara, H&M, Primark, Boohoo and others), matched in the title, the seller's name and the web address. Add more with `BLOCKED_BRANDS`. The finder says how many listings it left out.
-2. **Independent designers** come first: brands or shops listed in `INDEPENDENT_DESIGNERS` (names or web addresses, comma-separated). Add each designer you work with.
-3. **Pre-loved and archive** next: anything a source marks as second-hand, or from a resale shop.
-4. **New from the designer** last, pieces on sale first, then full price. Listings whose condition is unknown (some Google Lens results) come at the very end.
+2. **Pre-owned and new are separate sections**, each with its own places (`FREE_DEALS_PER_ITEM` / `MEMBER_DEALS_PER_ITEM` per section), so one never crowds out the other. A switch above the listings shows *All*, *Pre-owned* or *New*, with how many of each.
+   - **Pre-owned:** anything a source marks as second-hand, or from a resale shop.
+   - **New:** independent designers first (brands or shops listed in `INDEPENDENT_DESIGNERS`, names or web addresses, comma-separated; add each designer you work with), then new pieces on sale, then full price.
+   - Listings whose condition is unknown (some Google Lens results) get a third section, *Other shops*, at the end.
  Shops price in their own currency; "Lowest price" and the price filter compare them with rough exchange rates. Vinted and eBay links, and the shipping filter, follow the shopper's country from your shop (Netherlands if unknown).
 
 Not used, and why: Google Lens has no free official API (SerpApi's free plan is the free route); Bing's image search API closed in August 2025; Google Cloud Vision needs a billing account and returns web pages, not listings with prices; Vinted, Depop, Vestiaire and Zalando offer no public access, and copying their listings automatically breaks their terms.

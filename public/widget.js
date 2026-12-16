@@ -19,7 +19,9 @@
   const SOURCE_FORM = document.getElementById('ppq-source-form');
   const SOURCE_FOR = !SOURCE_FORM ? 'off' : ['all', 'members', 'off'].includes(root.dataset.source) ? root.dataset.source : 'all';
   const KEEP = 'ppq-finder-state';
-  const GROUPS = [['independent', 'Independent designers'], ['original', 'Pre-loved and archive'], ['new', 'New from the designer'], ['more', 'More like this']];
+  // Outside listings are shown in sections: pre-owned and new kept apart (new starts with independent
+  // designers), then listings whose condition the shop doesn't give.
+  const SECTIONS = [['pre', 'Pre-owned', ['original']], ['new', 'New', ['independent', 'new']], ['more', 'Other shops', ['more']]];
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeUrl = u => (typeof u === 'string' && (u.startsWith('https://') || (u.startsWith('/') && !u.startsWith('//')) || (API && u.startsWith(API + '/'))) ? u : '');
@@ -30,7 +32,7 @@
   const money = (v, c) => { try { return new Intl.NumberFormat(LANG, { style: 'currency', currency: c || CURRENCY }).format(v); } catch { return `${Number(v).toFixed(2)} ${c || CURRENCY}`; } };
   const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.4-4.5-9.3-9.1C1.3 8 3.4 4.8 6.6 4.8c2 0 3.4 1.1 4.4 2.5 1-1.4 2.4-2.5 4.4-2.5 3.2 0 5.3 3.2 3.9 6.6-1.9 4.6-9.3 9.1-9.3 9.1z"/></svg>';
 
-  const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, preOnly: false, maxPrice: 0, t0: 0, sourcing: -1, sourced: [], searchId: '', rating: 0, rateNote: '', rateDraft: '', rated: null };
+  const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, cond: 'all', maxPrice: 0, t0: 0, sourcing: -1, sourced: [], searchId: '', rating: 0, rateNote: '', rateDraft: '', rated: null };
 
   root.innerHTML = `
   <div class="ppq">
@@ -317,7 +319,7 @@
     const on = st.saved.has(d.id), img = safeUrl(d.image), url = esc(safeUrl(d.url));
     return `<article class="ppq-card"><a class="ppq-pic" href="${url}" target="_blank" rel="noopener sponsored">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}${d.off > 0 ? `<span class="ppq-off">-${esc(d.off)}%</span>` : ''}</a>
       <button type="button" class="ppq-save" data-act="save" data-id="${esc(d.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove from saved' : 'Save'}">${heart}</button>
-      <p class="ppq-meta">${esc([d.condition, d.source].filter(Boolean).join(' · '))}</p>
+      <p class="ppq-meta">${esc([d.group === 'independent' ? 'Independent designer' : d.condition, d.source].filter(Boolean).join(' · '))}</p>
       <h4><a href="${url}" target="_blank" rel="noopener sponsored">${esc(d.title)}</a></h4>
       <p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}${d.currency && d.currency !== SHOP_CURRENCY && d.approx ? ` <small>≈ ${esc(money0(d.approx, SHOP_CURRENCY))}</small>` : ''}</p></article>`;
   }
@@ -395,11 +397,11 @@
       <h3 class="ppq-sub">Across the web</h3>
       <p class="ppq-promise">Originals only. Never fast-fashion copies${r.blocked > 0 ? `: we left out ${esc(r.blocked)} listing${r.blocked === 1 ? '' : 's'} from fast-fashion brands` : ''}.${r.shipsTo && place(r.shipsTo) ? ` Every listing here ships to ${esc(place(r.shipsTo))}.` : ''}</p>
       ${r.dealsError ? '<div class="ppq-msg">We couldn\'t reach the other shops just now. Try again in a minute.</div>' : `
+      <div class="ppq-seg" id="ppqSeg" role="group" aria-label="Show"></div>
       <div class="ppq-filters">
         <label>Sort<select id="ppqSort"><option value="match">Best match</option><option value="off">Biggest discount</option><option value="low">Lowest price</option></select></label>
         <label>Price<select id="ppqMax"><option value="0">Any price</option><option value="100">Under ${esc(money(100))}</option><option value="250">Under ${esc(money(250))}</option><option value="500">Under ${esc(money(500))}</option></select></label>
         <label class="ppq-check"><input type="checkbox" id="ppqSale"> On sale only</label>
-        <label class="ppq-check"><input type="checkbox" id="ppqPre"> Pre-loved only</label>
       </div>
       <div id="ppqDeals"></div>
       ${st.session.affiliate ? '<p class="ppq-hint ppq-small">PPOEESQUE may earn a commission from some links.</p>' : ''}`}
@@ -407,19 +409,32 @@
       ${rateBlock()}
       ${sourceBlock()}`;
     const sort = $('ppqSort');
-    if (sort) { sort.value = st.sort; $('ppqMax').value = String(st.maxPrice); $('ppqSale').checked = st.saleOnly; $('ppqPre').checked = st.preOnly; renderDeals(); }
+    if (sort) { sort.value = st.sort; $('ppqMax').value = String(st.maxPrice); $('ppqSale').checked = st.saleOnly; renderDeals(); }
   }
   function renderDeals() {
     const r = st.results[st.active], box = $('ppqDeals');
     if (!box || !r || r.status !== 'done') return;
-    let list = r.deals.filter(d => (!st.saleOnly || d.off > 0) && (!st.preOnly || d.preloved === true) && (!st.maxPrice || (d.approx ?? d.price) <= st.maxPrice));
+    let list = r.deals.filter(d => (!st.saleOnly || d.off > 0) && (!st.maxPrice || (d.approx ?? d.price) <= st.maxPrice));
     if (st.sort === 'off') list = [...list].sort((a, b) => b.off - a.off);
     if (st.sort === 'low') list = [...list].sort((a, b) => (a.approx ?? a.price) - (b.approx ?? b.price));
+    const filtered = st.saleOnly || st.maxPrice > 0;
+    const parts = SECTIONS.map(([k, title, groups]) => ({ k, title, ds: list.filter(d => groups.includes(d.group || 'more')) }));
+    // The switch above the listings: All, Pre-owned or New, with how many of each.
+    const seg = $('ppqSeg');
+    if (seg) seg.innerHTML = [{ k: 'all', title: 'All', ds: list }, ...parts.filter(p => p.k !== 'more')]
+      .map(p => `<button type="button" data-act="cond" data-c="${p.k}" aria-pressed="${st.cond === p.k}">${esc(p.title)} <span>${p.ds.length}</span></button>`).join('');
+    // Pre-owned and New always get their heading, so it's clear when one of them found nothing.
+    const shown = parts.filter(p => (st.cond === 'all' ? p.k !== 'more' || p.ds.length : p.k === st.cond));
     const lock = r.more > 0 ? `<article class="ppq-card ppq-lock"><div class="ppq-pic"><div><b>+${esc(r.more)} more</b><span>listings for members</span>${MEMBERSHIP ? `<a class="ppq-lock-cta" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}</div></div></article>` : '';
-    // Listings come in PPOEESQUE's order: independent designers, pre-loved and archive, new on sale.
-    const parts = GROUPS.map(([g, title]) => [title, list.filter(d => (d.group || 'more') === g)]).filter(p => p[1].length);
-    if (!parts.length) { box.innerHTML = lock ? `<div class="ppq-grid">${lock}</div>` : '<p class="ppq-hint">No listings match these filters.</p>'; return; }
-    box.innerHTML = parts.map(([title, ds], n) => `<h4 class="ppq-group">${esc(title)} <span>${ds.length}</span></h4><div class="ppq-grid">${ds.map(dealCard).join('')}${n === parts.length - 1 ? lock : ''}</div>`).join('');
+    const none = k => filtered ? 'None match these filters.'
+      : k === 'pre' ? 'No pre-owned listings found for this piece. Try the resale shops below.'
+      : 'No new listings found for this piece.';
+    box.innerHTML = shown.map((p, n) => {
+      const end = n === shown.length - 1 ? lock : '';
+      return `<h4 class="ppq-group">${esc(p.title)} <span>${p.ds.length}</span></h4>`
+        + (p.ds.length ? '' : `<p class="ppq-hint">${esc(none(p.k))}</p>`)
+        + (p.ds.length || end ? `<div class="ppq-grid">${p.ds.map(dealCard).join('')}${end}</div>` : '');
+    }).join('');
   }
   function renderSaved() {
     const rows = [...st.saved.values()];
@@ -561,6 +576,7 @@
     const b = e.target.closest('[data-act]');
     if (!b || !root.contains(b)) { if (e.target.id === 'ppqDrawer') closeSaved(); return; }
     const a = b.dataset.act;
+    if (a === 'cond') { st.cond = b.dataset.c; renderDeals(); return; }
     if (a === 'upload') { if (!st.session) toast('One moment, the finder is still loading.'); else if (!st.session.loggedIn) askToJoin(); else $('ppqFile').click(); }
     else if (a === 'pick') { st.active = Number(b.dataset.i); renderItems(); renderMain(); search(st.active); if (innerWidth < 900) $('ppqMain').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
     else if (a === 'join') askToJoin();
@@ -591,7 +607,6 @@
     else if (e.target.id === 'ppqSort') { st.sort = e.target.value; renderDeals(); }
     else if (e.target.id === 'ppqMax') { st.maxPrice = Number(e.target.value); renderDeals(); }
     else if (e.target.id === 'ppqSale') { st.saleOnly = e.target.checked; renderDeals(); }
-    else if (e.target.id === 'ppqPre') { st.preOnly = e.target.checked; renderDeals(); }
   });
   root.addEventListener('input', e => { if (e.target.id === 'ppqRateNote') st.rateDraft = e.target.value; });
   root.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ppqDrawer').hidden) closeSaved(); });

@@ -133,7 +133,8 @@
       ],
       "settings": {
         "open": false
-      }
+      },
+      "disabled": true
     },
     "faq": {
       "type": "ppq-faq",
@@ -142,7 +143,7 @@
           "type": "qa",
           "settings": {
             "question": "Is it free?",
-            "answer": "<p>Yes. A free account gives you 3 photo searches a month. Membership, with more searches and your sourcing requests first, opens in spring 2027.</p>"
+            "answer": "<p>Yes. A free account gives you 3 photo searches a month, and they reset on the 1st.</p>"
           }
         },
         "q2": {

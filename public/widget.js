@@ -9,6 +9,8 @@
   const TOKEN = root.dataset.token || '';
   const LOGIN = root.dataset.login || '/account/login';
   const REGISTER = root.dataset.register || '/account/register';
+  // Membership is only offered when it helps: when a shopper runs out of searches, and on the
+  // "+N more listings" card. It isn't advertised anywhere else.
   const MEMBERSHIP = root.dataset.membership || '';
   // The membership's price, such as "€7,99", shown on the Become a member button when the theme knows it.
   const PRICE = (root.dataset.membershipPrice || '').trim().slice(0, 20);
@@ -47,7 +49,6 @@
       <span class="ppq-plan" id="ppqPlan">Loading…</span>
       <button type="button" class="ppq-link" id="ppqSignBtn" data-act="join" hidden>Sign in</button>
       <button type="button" class="ppq-link" id="ppqSavedBtn" data-act="saved">Saved (0)</button>
-      ${MEMBERSHIP ? `<a class="ppq-btn ppq-accent" id="ppqJoin" href="${esc(safeUrl(MEMBERSHIP) || '#')}" hidden>Become a member</a>` : ''}
     </div>
     <div class="ppq-wrap">
       <section class="ppq-side" id="ppqSide" aria-label="Your photo">
@@ -214,8 +215,6 @@
     $('ppqSavedBtn').textContent = `Saved (${st.saved.size})`;
     $('ppqSavedBtn').hidden = !(s && s.loggedIn);
     $('ppqSignBtn').hidden = !(s && !s.loggedIn);
-    const join = $('ppqJoin');
-    if (join) join.hidden = !(s && s.loggedIn && !s.member);
   }
   function renderFrame() {
     const f = $('ppqFrame');
@@ -401,7 +400,7 @@
     if (!r || r.status === 'loading') { m.innerHTML = head + `<p class="ppq-hint">Searching the shop and the web…</p><div class="ppq-grid">${'<div class="ppq-card ppq-sk"><div class="ppq-pic"></div></div>'.repeat(6)}</div>`; return; }
     if (r.status === 'error') { m.innerHTML = head + `<div class="ppq-msg">${esc(r.msg)}</div><button type="button" class="ppq-btn" data-act="retry">Try again</button>` + sourceBlock(); return; }
     m.innerHTML = head + `
-      <div class="ppq-own"><h3 class="ppq-sub">At PPOEESQUE</h3>${r.own.length ? `<div class="ppq-grid">${r.own.map(ownCard).join('')}</div>` : `<p class="ppq-hint">Nothing like this in the shop right now.${st.session.member ? '' : ' Members get early access to new drops.'}</p>`}</div>
+      <div class="ppq-own"><h3 class="ppq-sub">At PPOEESQUE</h3>${r.own.length ? `<div class="ppq-grid">${r.own.map(ownCard).join('')}</div>` : `<p class="ppq-hint">Nothing like this in the shop right now.</p>`}</div>
       <h3 class="ppq-sub">Across the web</h3>
       <p class="ppq-promise">Originals only. Never fast-fashion copies${r.blocked > 0 ? `: we left out ${esc(r.blocked)} listing${r.blocked === 1 ? '' : 's'} from fast-fashion brands` : ''}.${r.shipsTo && place(r.shipsTo) ? ` Every listing here ships to ${esc(place(r.shipsTo))}.` : ''}</p>
       ${r.dealsError ? '<div class="ppq-msg">We couldn\'t reach the other shops just now. Try again in a minute.</div>' : `

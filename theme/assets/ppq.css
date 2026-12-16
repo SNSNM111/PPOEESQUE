@@ -1278,3 +1278,98 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-news) .ppq-foote
     font-size: clamp(56px, 6.6vw, 116px);
   }
 }
+
+/* ---------- Example search: grid, and the painted background ---------- */
+@media screen and (min-width: 900px) {
+  .ppq-ex__grid {
+    grid-template-areas: 'photo head' 'photo list';
+    grid-template-rows: auto 1fr;
+  }
+
+  .ppq-ex__head {
+    grid-area: head;
+  }
+
+  .ppq-ex__photo {
+    grid-area: photo;
+  }
+
+  .ppq-ex__list {
+    grid-area: list;
+    align-self: start;
+  }
+}
+
+.ppq-ex--art {
+  --ppq-paper: #f6f1e7;
+  --ppq-line: #ddd5c6;
+  position: relative;
+  isolation: isolate;
+  border-top: 0;
+  background: #c9b79c var(--ppq-ex-tall) center / cover no-repeat;
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-ex--art {
+    background-image: var(--ppq-ex-wide);
+  }
+}
+
+/* Fine paper grain over the paint. */
+.ppq-ex--art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .24 0 0 0 0 .18 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.ppq-ex--art .ppq-ex__grid {
+  gap: 14px clamp(20px, 3vw, 48px);
+}
+
+.ppq-ex--art .ppq-ex__head,
+.ppq-ex--art .ppq-ex__list,
+.ppq-ex--art .ppq-ex__photo {
+  background: var(--ppq-paper);
+  box-shadow: 0 34px 70px -42px rgba(52, 32, 18, 0.6);
+}
+
+.ppq-ex--art .ppq-ex__head,
+.ppq-ex--art .ppq-ex__list {
+  padding: clamp(26px, 3.2vw, 48px);
+}
+
+.ppq-ex--art .ppq-ex__head {
+  margin: 0;
+}
+
+.ppq-ex--art .ppq-title {
+  font-size: clamp(40px, 4.8vw, 80px);
+}
+
+.ppq-ex--art .ppq-ex__photo {
+  padding: clamp(12px, 1.4vw, 20px) clamp(12px, 1.4vw, 20px) 0;
+}
+
+.ppq-ex--art .ppq-ex__photo figcaption {
+  margin: 0;
+  padding: 14px 0 16px;
+}
+
+.ppq-ex--art .ppq-ex__list li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.ppq-ex--art .ppq-ex__list li + li {
+  border-top-color: var(--ppq-line);
+}
+
+.ppq-ex--art .ppq-ex__list li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}

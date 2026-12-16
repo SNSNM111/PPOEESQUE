@@ -2,13 +2,26 @@
   An example search on the homepage: one photo with each piece marked, and what the finder says about each.
   Uses the outfit photo in the theme's assets unless another photo is chosen.
 {%- endcomment -%}
-<div class="ppq-ex">
+{%- liquid
+  assign art = false
+  if section.settings.background != 'white'
+    assign art = true
+  endif
+  if section.settings.background_image
+    assign bg_wide = section.settings.background_image | image_url: width: 2400
+    assign bg_tall = section.settings.background_image | image_url: width: 1200
+  else
+    assign bg_wide = 'ppq-texture-wide.jpg' | asset_url
+    assign bg_tall = 'ppq-texture-tall.jpg' | asset_url
+  endif
+-%}
+<div class="ppq-ex{% if art %} ppq-ex--art{% endif %}"{% if art %} style="--ppq-ex-wide: url('{{ bg_wide }}'); --ppq-ex-tall: url('{{ bg_tall }}');"{% endif %}>
   <div class="ppq-container">
-    <div class="ppq-sec-head ppq-reveal">
-      <p class="ppq-label ppq-kicker">{{ section.settings.kicker | escape }}</p>
-      <h2 class="ppq-title">{{ section.settings.heading | escape }}{% if section.settings.heading_2 != blank %}<span>{{ section.settings.heading_2 | escape }}</span>{% endif %}</h2>
-    </div>
     <div class="ppq-ex__grid">
+      <div class="ppq-sec-head ppq-ex__head ppq-reveal">
+        <p class="ppq-label ppq-kicker">{{ section.settings.kicker | escape }}</p>
+        <h2 class="ppq-title">{{ section.settings.heading | escape }}{% if section.settings.heading_2 != blank %}<span>{{ section.settings.heading_2 | escape }}</span>{% endif %}</h2>
+      </div>
       <figure class="ppq-ex__photo ppq-reveal">
         <div class="ppq-ex__frame">
           {%- if section.settings.image -%}
@@ -56,7 +69,12 @@
     { "type": "text", "id": "heading_2", "label": "Second line, in grey", "default": "Every piece, found." },
     { "type": "image_picker", "id": "image", "label": "Photo", "info": "Optional. Without one, the outfit photo in the theme is used. Move the boxes with each piece's position settings." },
     { "type": "text", "id": "image_alt", "label": "Photo description", "default": "A black feather trim jacket, fringed flare jeans and a red python shoulder bag" },
-    { "type": "text", "id": "caption", "label": "Caption", "default": "One photo, three pieces" }
+    { "type": "text", "id": "caption", "label": "Caption", "default": "One photo, three pieces" },
+    { "type": "select", "id": "background", "label": "Background", "default": "art", "options": [
+      { "value": "art", "label": "Painted texture" },
+      { "value": "white", "label": "White" }
+    ] },
+    { "type": "image_picker", "id": "background_image", "label": "Background picture", "info": "Optional. Replaces the painted texture." }
   ],
   "blocks": [
     {

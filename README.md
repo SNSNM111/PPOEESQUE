@@ -100,7 +100,7 @@ Visitors who aren't signed in and try to upload (the button on the photo, the up
 
 Under the finder, the homepage shows four short promises (originals not copies, know what you're buying, a real person behind it, made for Europe). Change or hide them in the homepage section under **What makes PPOEESQUE different**.
 
-Further down, the homepage has an **Example search** (the outfit photo with each piece marked), a black **Statement** band, a **Membership teaser** (its button invites people to try the finder for free until you turn on *Membership is open*), **Questions** and an **Email sign-up** (people who sign up appear under Customers with the tag `newsletter`). All their text can be changed in the theme editor.
+Further down, the homepage has an **Example search** (the outfit photo with each piece marked, on paper cards over a painted multicolour background; switch it to white or use your own background picture under **Background** in that section), a black **Statement** band, a **Membership teaser** (its button invites people to try the finder for free until you turn on *Membership is open*), **Questions** and an **Email sign-up** (people who sign up appear under Customers with the tag `newsletter`). All their text can be changed in the theme editor.
 
 **Designer of the month** is a homepage section under the finder. It stays hidden until you fill in a designer's name: open **Online Store → Themes → Customize**, click **Designer of the month** on the homepage, and add the name, a photo of their work (with their permission), two or three sentences and a link to their shop. Change it each month.
 

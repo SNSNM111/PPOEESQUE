@@ -173,7 +173,7 @@ function devPage(config, q, now) {
   const anon = q.get('anon') === '1', member = q.get('member') === '1';
   const token = makeToken(anon ? 0 : 1001, member, config.tokenSecret, Math.floor(now().getTime() / 1000));
   return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Find the look (dev)</title>
-<link rel="stylesheet" href="/widget.css"><style>body{margin:0;font-family:Geist,system-ui,sans-serif;color:#202020}header{padding:18px 5vw;border-bottom:1px solid #e6e6e6;font:700 20px Chivo,sans-serif;letter-spacing:.25em}main{padding:24px 5vw}h1{font:700 34px Chivo,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin:0 0 6px}</style></head>
+<link rel="stylesheet" href="/widget.css"><style>body{margin:0;font-family:Geist,'Helvetica Neue',Arial,sans-serif;color:#000}header{display:flex;justify-content:center;align-items:center;height:64px;border-bottom:1px solid #e4e4e4;font-size:16px;font-weight:500;letter-spacing:.34em}main{padding:48px 3.4vw}h1{font-weight:400;font-size:clamp(46px,8.2vw,132px);line-height:.9;letter-spacing:-.045em;margin:0 0 18px}main>p{color:#6f6f6f;font-size:14px;margin:0 0 48px}</style></head>
 <body><header>PPOEESQUE</header><main><h1>Find the look</h1><p>Local test page. Customer ${anon ? 'not signed in' : member ? '1001, member' : '1001, free plan'}.</p>
 <div id="ppq-finder" data-api="" data-token="${token}" data-login="#login" data-membership="#membership" data-currency="EUR"></div></main>
 <script src="/widget.js" defer></script></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });

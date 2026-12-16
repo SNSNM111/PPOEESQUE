@@ -25,15 +25,14 @@
   <div class="ppq">
     <div class="ppq-bar">
       <span class="ppq-plan" id="ppqPlan">Loading…</span>
-      <button type="button" class="ppq-link" id="ppqSavedBtn" data-act="saved">Saved · 0</button>
+      <button type="button" class="ppq-link" id="ppqSavedBtn" data-act="saved">Saved (0)</button>
       ${MEMBERSHIP ? `<a class="ppq-btn ppq-accent" id="ppqJoin" href="${esc(safeUrl(MEMBERSHIP) || '#')}" hidden>Become a member</a>` : ''}
     </div>
     <div class="ppq-wrap">
       <section class="ppq-side" id="ppqSide" aria-label="Your photo">
         <div class="ppq-frame" id="ppqFrame"></div>
         <div class="ppq-up">
-          <button type="button" class="ppq-btn" data-act="upload">Upload a photo</button>
-          <span class="ppq-hint">or drop or paste one here</span>
+          <button type="button" class="ppq-btn" data-act="upload" id="ppqUpBtn">Upload a photo</button>
           <input type="file" id="ppqFile" accept="image/*" class="ppq-vh" tabindex="-1">
         </div>
         <p class="ppq-hint">We use your photo only for this search and don't keep it.</p>
@@ -116,13 +115,16 @@
   function renderBar() {
     const s = st.session;
     $('ppqPlan').textContent = !s ? 'Loading…' : !s.loggedIn ? 'Sign in to search' : s.member ? 'Member' : `Free plan · ${s.left} of ${s.limit} photo searches left this month`;
-    $('ppqSavedBtn').textContent = `Saved · ${st.saved.size}`;
+    $('ppqSavedBtn').textContent = `Saved (${st.saved.size})`;
     $('ppqSavedBtn').hidden = !(s && s.loggedIn);
     const join = $('ppqJoin');
     if (join) join.hidden = !(s && s.loggedIn && !s.member);
   }
   function renderFrame() {
     const f = $('ppqFrame');
+    f.classList.toggle('ppq-frame--empty', !st.photo);
+    f.classList.toggle('ppq-busy', !!st.photo && st.view === 'detecting');
+    $('ppqUpBtn').textContent = st.photo ? 'Try another photo' : 'Upload a photo';
     if (st.photo) {
       f.innerHTML = '';
       const img = new Image();
@@ -131,7 +133,7 @@
       f.appendChild(img);
       if (st.view === 'detecting') f.insertAdjacentHTML('beforeend', '<div class="ppq-scan"></div>');
     } else {
-      f.innerHTML = '<div class="ppq-empty"><b>Drop a photo of a look here</b><span>A full outfit, a street-style shot or a single piece all work.</span></div>';
+      f.innerHTML = '<button type="button" class="ppq-empty" data-act="upload"><b><span class="ppq-desk">Drop or paste a photo of a look</span><span class="ppq-touch">Add a photo of a look</span></b><span>A full outfit, a street-style shot or a single piece</span></button>';
     }
   }
   function renderItems() {
@@ -142,7 +144,7 @@
     }).join('') : '';
   }
   function steps() {
-    return `<div class="ppq-intro"><h2 class="ppq-h">How it works</h2><ol class="ppq-steps">
+    return `<div class="ppq-intro"><h2 class="ppq-sub">How it works</h2><ol class="ppq-steps">
       <li><b>Upload a photo</b><span>Any look you love: a street-style shot, a runway photo or your own outfit.</span></li>
       <li><b>We pick out each piece</b><span>Jackets, jeans, shoes, bags and more, one by one.</span></li>
       <li><b>See where to find it</b><span>Matching pieces at PPOEESQUE first, then pre-loved and discounted lookalikes from across the web.</span></li></ol></div>`;
@@ -152,12 +154,12 @@
     if (st.view === 'loading') { m.innerHTML = '<p class="ppq-hint">Loading…</p>'; return; }
     if (st.view === 'error') { m.innerHTML = `<div class="ppq-msg">${esc(st.err)}</div>`; return; }
     if (st.view === 'login') {
-      m.innerHTML = `<div class="ppq-card ppq-gate"><h2 class="ppq-h">Sign in to find the look</h2><p>Create a free account to start. Free accounts get ${esc(s ? s.limit : 3)} photo searches a month, and members search as much as they like.</p>
+      m.innerHTML = `<div class="ppq-gate"><h2 class="ppq-h">Sign in to find the look</h2><p>Create a free account to start. Free accounts get ${esc(s ? s.limit : 3)} photo searches a month, and members search as much as they like.</p>
         <div class="ppq-row"><a class="ppq-btn" href="${esc(safeUrl(LOGIN) || '/account/login')}">Sign in</a><a class="ppq-btn ppq-ghost" href="${esc(safeUrl(REGISTER) || '/account/register')}">Create a free account</a></div></div>` + steps();
       return;
     }
     if (st.view === 'limit') {
-      m.innerHTML = `<div class="ppq-card ppq-gate"><h2 class="ppq-h">You've used your free searches this month</h2><p>Free accounts get ${esc(s.limit)} photo searches a month, and they reset on the 1st. Members search as much as they like, see every match and get early access to new drops.</p>
+      m.innerHTML = `<div class="ppq-gate"><h2 class="ppq-h">You've used your free searches this month</h2><p>Free accounts get ${esc(s.limit)} photo searches a month, and they reset on the 1st. Members search as much as they like, see every match and get early access to new drops.</p>
         ${MEMBERSHIP ? `<a class="ppq-btn ppq-accent" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}</div>`;
       return;
     }
@@ -199,7 +201,7 @@
       </div>
       <div id="ppqDeals"></div>
       ${st.session.affiliate ? '<p class="ppq-hint ppq-small">PPOEESQUE may earn a commission from some links.</p>' : ''}`}
-      ${(r.links || []).length ? `<p class="ppq-more"><span>Search more shops:</span> ${r.links.filter(l => safeUrl(l.url)).map(l => `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</p>` : ''}`;
+      ${(r.links || []).length ? `<p class="ppq-more"><span>Search more shops</span> ${r.links.filter(l => safeUrl(l.url)).map(l => `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</p>` : ''}`;
     const sort = $('ppqSort');
     if (sort) { sort.value = st.sort; $('ppqMax').value = String(st.maxPrice); $('ppqSale').checked = st.saleOnly; $('ppqPre').checked = st.preOnly; renderDeals(); }
   }
@@ -209,7 +211,7 @@
     let list = r.deals.filter(d => (!st.saleOnly || d.off > 0) && (!st.preOnly || d.preloved === true) && (!st.maxPrice || (d.approx ?? d.price) <= st.maxPrice));
     if (st.sort === 'off') list = [...list].sort((a, b) => b.off - a.off);
     if (st.sort === 'low') list = [...list].sort((a, b) => (a.approx ?? a.price) - (b.approx ?? b.price));
-    const lock = r.more > 0 ? `<article class="ppq-card ppq-lock"><div class="ppq-pic"><div><b>+${esc(r.more)} more</b><span>listings for members</span>${MEMBERSHIP ? `<a class="ppq-btn ppq-accent" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}</div></div></article>` : '';
+    const lock = r.more > 0 ? `<article class="ppq-card ppq-lock"><div class="ppq-pic"><div><b>+${esc(r.more)} more</b><span>listings for members</span>${MEMBERSHIP ? `<a class="ppq-lock-cta" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}</div></div></article>` : '';
     box.innerHTML = list.length || lock ? `<div class="ppq-grid">${list.map(dealCard).join('')}${lock}</div>` : '<p class="ppq-hint">No listings match these filters.</p>';
   }
   function renderSaved() {

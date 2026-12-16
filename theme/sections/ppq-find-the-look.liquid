@@ -168,6 +168,7 @@
           {%- assign t_key = 'promise_' | append: n | append: '_title' -%}
           {%- assign x_key = 'promise_' | append: n | append: '_text' -%}
           {%- assign i_key = 'promise_' | append: n | append: '_image' -%}
+          {%- assign c_key = 'promise_' | append: n | append: '_caption' -%}
           {%- if section.settings[t_key] != blank -%}
             <li{% if section.settings.promise_photos_on %} class="has-img"{% endif %}>
               {%- if section.settings.promise_photos_on -%}
@@ -175,13 +176,16 @@
                 {%- if pimg != blank -%}
                   <img class="ppq-promise__img" src="{{ pimg | image_url: width: 1000 }}" srcset="{{ pimg | image_url: width: 640 }} 640w, {{ pimg | image_url: width: 1000 }} 1000w" sizes="(min-width: 1000px) 25vw, (min-width: 700px) 50vw, 72vw" width="1000" height="1250" alt="" loading="lazy" style="object-position: {{ pimg.presentation.focal_point | default: '50% 50%' }}">
                 {%- else -%}
-                  {%- comment -%} Photos of real pieces from the shop's own collections; the 4th is a close-up, so its largest file is smaller. {%- endcomment -%}
+                  {%- comment -%} Freely licensed designer photos from Wikimedia Commons (credited under the cards); the 4th source photo is smaller, so its largest file is too. {%- endcomment -%}
                   {%- assign p_sm = 'ppq-promise-' | append: n | append: '-sm.jpg' -%}
                   {%- assign p_lg = 'ppq-promise-' | append: n | append: '-lg.jpg' -%}
-                  {%- assign p_w = '640,1000|640,1000|640,1000|480,560' | split: '|' -%}
+                  {%- assign p_w = '640,1000|640,1000|640,1000|640,848' | split: '|' -%}
                   {%- assign p_w = p_w[forloop.index0] | split: ',' -%}
                   <img class="ppq-promise__img" src="{{ p_lg | asset_url }}" srcset="{{ p_sm | asset_url }} {{ p_w[0] }}w, {{ p_lg | asset_url }} {{ p_w[1] }}w" sizes="(min-width: 1000px) 25vw, (min-width: 700px) 50vw, 72vw" width="800" height="1000" alt="" loading="lazy">
                 {%- endif -%}
+              {%- endif -%}
+              {%- if section.settings.promise_photos_on and section.settings[c_key] != blank -%}
+                <span class="ppq-promise__tag">{{ section.settings[c_key] | escape }}</span>
               {%- endif -%}
               <button type="button" class="ppq-promise" aria-expanded="false" aria-controls="ppq-promise-{{ n }}">
                 <b>{{ section.settings[t_key] | escape }}</b>
@@ -194,6 +198,9 @@
           {%- endif -%}
         {%- endfor -%}
       </ul>
+      {%- if section.settings.promise_photos_on and section.settings.promise_credits != blank -%}
+        <div class="ppq-why__credits">{{ section.settings.promise_credits }}</div>
+      {%- endif -%}
       </div>
       <script>
         document.querySelectorAll('.ppq-promise').forEach(function (b) {
@@ -230,20 +237,25 @@
     { "type": "text", "id": "demo_labels", "label": "What each piece turns out to be", "default": "Pre-loved|Indie designer|New", "info": "Short labels, separated by |, in the same order as the boxes." },
     { "type": "checkbox", "id": "promises_on", "label": "Show under the finder", "default": true },
     { "type": "text", "id": "promises_heading", "label": "Small heading above them", "default": "Why PPOEESQUE" },
-    { "type": "checkbox", "id": "promise_photos_on", "label": "Show a photo behind each card", "default": true, "info": "Pick a photo for each card below. Without one, a card shows a photo from the shop's own collections." },
+    { "type": "checkbox", "id": "promise_photos_on", "label": "Show a photo behind each card", "default": true, "info": "Pick a photo for each card below. Without one, a card shows a designer photo from Wikimedia Commons." },
+    { "type": "richtext", "id": "promise_credits", "label": "Photo credits under the cards", "info": "Needed when you use photos with a Creative Commons licence: name the photographer and the licence, with a link." },
     { "type": "checkbox", "id": "promise_photos_tint", "label": "Tint the photos with the card colours", "default": true, "info": "White and grey backgrounds take on each card's colour, like a coloured studio wall." },
     { "type": "text", "id": "promise_1_title", "label": "1. Title", "default": "Originals, not copies" },
     { "type": "textarea", "id": "promise_1_text", "label": "1. Text", "default": "We never show fast fashion, new or second-hand. Only the original, new or pre-loved, and independent designers." },
     { "type": "image_picker", "id": "promise_1_image", "label": "1. Photo" },
+    { "type": "text", "id": "promise_1_caption", "label": "1. Label on the photo", "info": "Optional, for example the designer and year of the piece in the photo." },
     { "type": "text", "id": "promise_2_title", "label": "2. Title", "default": "Know what you're buying" },
     { "type": "textarea", "id": "promise_2_text", "label": "2. Text", "default": "The likely designer and era, the piece's story, what to check before you buy, and a fair price." },
     { "type": "image_picker", "id": "promise_2_image", "label": "2. Photo" },
+    { "type": "text", "id": "promise_2_caption", "label": "2. Label on the photo", "info": "Optional, for example the designer and year of the piece in the photo." },
     { "type": "text", "id": "promise_3_title", "label": "3. Title", "default": "A real person behind it" },
     { "type": "textarea", "id": "promise_3_text", "label": "3. Text", "default": "Can't find it? We'll source it for you, check that it's genuine and email you what we find." },
     { "type": "image_picker", "id": "promise_3_image", "label": "3. Photo" },
+    { "type": "text", "id": "promise_3_caption", "label": "3. Label on the photo", "info": "Optional, for example the designer and year of the piece in the photo." },
     { "type": "text", "id": "promise_4_title", "label": "4. Title", "default": "Made for Europe" },
     { "type": "textarea", "id": "promise_4_text", "label": "4. Text", "default": "Vinted, Vestiaire Collective, Catawiki and more, with prices in euros." },
     { "type": "image_picker", "id": "promise_4_image", "label": "4. Photo" },
+    { "type": "text", "id": "promise_4_caption", "label": "4. Label on the photo", "info": "Optional, for example the designer and year of the piece in the photo." },
     { "type": "header", "content": "App connection" },
     { "type": "text", "id": "api_url", "label": "App address", "info": "The address of your Find the look server, for example https://ppoeesque.your-name.workers.dev" },
     { "type": "text", "id": "secret", "label": "Secret", "info": "Must match TOKEN_SECRET on the server. Keep it private." },

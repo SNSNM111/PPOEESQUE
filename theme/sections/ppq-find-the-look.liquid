@@ -63,14 +63,17 @@
         <noscript>Find the look needs JavaScript turned on.</noscript>
       </div>
       {%- if section.settings.source_requests != 'off' -%}
-        {%- form 'contact', id: 'ppq-source-form', hidden: 'hidden' -%}
+        {%- comment -%} Kept on the page but out of sight, so Shopify's spam check (hCaptcha) can run. {%- endcomment -%}
+        <div class="ppq-offscreen" aria-hidden="true">
+        {%- form 'contact', id: 'ppq-source-form' -%}
           {%- if form.posted_successfully? -%}<span data-ppq-sent></span>{%- endif -%}
           {%- if form.errors -%}<span data-ppq-error></span>{%- endif -%}
           <input type="hidden" name="contact[email]" value="{{ customer.email | escape }}">
           <input type="hidden" name="contact[name]" value="{{ customer.name | escape }}">
           <input type="hidden" name="contact[Request]" value="Source it for me">
-          <textarea name="contact[body]" aria-label="Request"></textarea>
+          <textarea name="contact[body]" aria-label="Request" tabindex="-1"></textarea>
         {%- endform -%}
+        </div>
       {%- endif -%}
       <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=4">
       <script src="{{ api | escape }}/widget.js?v=4" defer></script>

@@ -62,6 +62,34 @@
   </div>`;
   const $ = id => root.querySelector('#' + id);
 
+  /* ---------- sign-up popup ----------
+     Visitors who aren't signed in and try to upload get a popup asking them to create a free
+     account, instead of the page quietly staying the same. It's a native <dialog> on the page body,
+     so it sits above everything and closes with Escape. */
+  const join = document.createElement('dialog');
+  join.className = 'ppq ppq-dlg';
+  join.setAttribute('aria-labelledby', 'ppqJoinTitle');
+  join.innerHTML = `<div class="ppq-dlg__box">
+      <button type="button" class="ppq-x" data-dlg="close" aria-label="Close">×</button>
+      <p class="ppq-dlg__kick">Free to try</p>
+      <h2 class="ppq-dlg__title" id="ppqJoinTitle">Create a free account to search</h2>
+      <p class="ppq-dlg__text" id="ppqJoinText"></p>
+      <div class="ppq-dlg__actions">
+        <a class="ppq-btn" href="${esc(safeUrl(REGISTER) || '/account/register')}" autofocus>Create a free account</a>
+        <a class="ppq-btn ppq-ghost" href="${esc(safeUrl(LOGIN) || '/account/login')}">I already have an account</a>
+      </div>
+      <p class="ppq-hint">No card needed. We use your photo only for the search and don't keep it.</p>
+    </div>`;
+  document.body.appendChild(join);
+  join.addEventListener('click', e => { if (e.target === join || e.target.closest('[data-dlg="close"]')) join.close(); });
+  function askToJoin() {
+    const n = (st.session && st.session.limit) || 3;
+    join.querySelector('#ppqJoinText').textContent = `Searching is free. Sign up in a minute and get ${n} photo searches a month: upload a look, and we find each piece.`;
+    if (typeof join.showModal === 'function') { if (!join.open) join.showModal(); return; }
+    // Very old browsers without <dialog>: show the sign-in panel in the finder instead.
+    st.view = 'login'; render(); root.scrollIntoView({ block: 'start' });
+  }
+
   /* ---------- server ---------- */
   async function call(path, body) {
     let r;
@@ -311,7 +339,8 @@
   /* ---------- actions ---------- */
   let tick;
   async function onFile(file) {
-    if (!st.session || !st.session.loggedIn) { st.view = 'login'; render(); return; }
+    if (!st.session) { toast('One moment, the finder is still loading.'); return; }
+    if (!st.session.loggedIn) { askToJoin(); return; }
     if (!file || !/^image\//.test(file.type)) { toast("That file isn't a photo. Try a JPG or PNG."); return; }
     if (st.view === 'detecting') return;
     if (st.session.left <= 0) { st.view = 'limit'; render(); return; }
@@ -437,7 +466,7 @@
     const b = e.target.closest('[data-act]');
     if (!b || !root.contains(b)) { if (e.target.id === 'ppqDrawer') closeSaved(); return; }
     const a = b.dataset.act;
-    if (a === 'upload') { if (!st.session || !st.session.loggedIn) { st.view = 'login'; render(); } else $('ppqFile').click(); }
+    if (a === 'upload') { if (!st.session) toast('One moment, the finder is still loading.'); else if (!st.session.loggedIn) askToJoin(); else $('ppqFile').click(); }
     else if (a === 'pick') { st.active = Number(b.dataset.i); renderItems(); renderMain(); search(st.active); if (innerWidth < 900) $('ppqMain').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
     else if (a === 'retry') search(st.active, true);
     else if (a === 'source-open') { st.sourcing = st.active; renderMain(); const t = $('ppqSourceNote'); if (t) t.focus(); }
@@ -448,6 +477,17 @@
     else if (a === 'save' || a === 'unsave') toggleSave(b.dataset.id);
     else if (a === 'saved') openSaved();
     else if (a === 'close') closeSaved();
+  });
+  // "Upload a photo" buttons elsewhere on the page (such as the one on the homepage photo) carry
+  // data-ppq-upload: they open the photo picker, or the sign-up popup for visitors who aren't signed in.
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-ppq-upload]');
+    if (!t || root.contains(t) || !st.session) return;
+    e.preventDefault();
+    if (!st.session.loggedIn) { askToJoin(); return; }
+    root.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    if (st.session.left > 0 && st.view !== 'detecting') $('ppqFile').click();
+    else if (st.session.left <= 0 && !st.items.length) { st.view = 'limit'; render(); }
   });
   root.addEventListener('change', e => {
     if (e.target.id === 'ppqFile') { onFile(e.target.files[0]); e.target.value = ''; }

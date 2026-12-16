@@ -44,10 +44,51 @@
   assign payload = cid | append: '.' | append: mem | append: '.' | append: ts
   assign sig = payload | hmac_sha256: section.settings.secret
 -%}
-<div class="ppq-home">
+{%- if section.settings.hero_image_on -%}
+  {%- comment -%} The headline over a full-width photo. Without a chosen photo, the shoe in the theme is used. {%- endcomment -%}
+  <div class="ppq-hero">
+    <picture class="ppq-hero__bg">
+      {%- if section.settings.hero_image -%}
+        {%- assign fp = section.settings.hero_image.presentation.focal_point | default: '50% 50%' -%}
+        {{ section.settings.hero_image | image_url: width: 2880 | image_tag: fetchpriority: 'high', loading: 'eager', widths: '750, 1200, 1600, 2400, 2880', sizes: '100vw', alt: section.settings.hero_image_alt, style: fp | prepend: 'object-position: ' }}
+      {%- else -%}
+        <source media="(min-width: 900px)" srcset="{{ 'ppq-hero-wide-1600.jpg' | asset_url }} 1600w, {{ 'ppq-hero-wide-2880.jpg' | asset_url }} 2880w" sizes="100vw" width="2880" height="1500">
+        <img
+          src="{{ 'ppq-hero-tall-1200.jpg' | asset_url }}"
+          srcset="{{ 'ppq-hero-tall-750.jpg' | asset_url }} 750w, {{ 'ppq-hero-tall-1200.jpg' | asset_url }} 1200w"
+          sizes="100vw" width="1200" height="2100" fetchpriority="high" loading="eager"
+          alt="{{ section.settings.hero_image_alt | escape }}">
+      {%- endif -%}
+    </picture>
+    <div class="ppq-container ppq-hero__inner">
+      <div class="ppq-hero__words">
+        {%- if section.settings.heading != blank -%}
+          <h1 class="ppq-display ppq-hero__title">
+            {{- section.settings.heading | escape -}}
+            {%- if section.settings.heading_2 != blank -%}
+              <span class="ppq-display__mute"> {{ section.settings.heading_2 | escape }}</span>
+            {%- endif -%}
+          </h1>
+        {%- endif -%}
+        {%- if section.settings.intro != blank -%}
+          <div class="ppq-hero__intro">{{ section.settings.intro }}</div>
+        {%- endif -%}
+        {%- if section.settings.hero_link_label != blank -%}
+          <div class="ppq-hero__actions">
+            <a class="ppq-hero__btn" href="#ppq-finder" data-ppq-upload>{{ section.settings.hero_link_label | escape }}</a>
+            {%- if section.settings.hero_note != blank -%}
+              <span class="ppq-hero__note">{{ section.settings.hero_note | escape }}</span>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+{%- endif -%}
+<div class="ppq-home{% if section.settings.hero_image_on %} ppq-home--after-hero{% endif %}">
   <div class="ppq-container">
-    <div class="ppq-home__head{% if section.settings.hero_image_on %} ppq-home__head--image{% endif %}">
-      <div class="ppq-home__words">
+    {%- unless section.settings.hero_image_on -%}
+      <div class="ppq-home__head">
         {%- if section.settings.heading != blank -%}
           <h1 class="ppq-display">
             {{- section.settings.heading | escape -}}
@@ -59,24 +100,8 @@
         {%- if section.settings.intro != blank -%}
           <div class="ppq-home__intro">{{ section.settings.intro }}</div>
         {%- endif -%}
-        {%- if section.settings.hero_image_on and section.settings.hero_link_label != blank -%}
-          <a class="ppq-arrow ppq-arrow--down" href="#ppq-finder">{{ section.settings.hero_link_label | escape }}</a>
-        {%- endif -%}
       </div>
-      {%- if section.settings.hero_image_on -%}
-        <div class="ppq-home__pic">
-          {%- if section.settings.hero_image -%}
-            {{ section.settings.hero_image | image_url: width: 1600 | image_tag: fetchpriority: 'high', widths: '600, 900, 1200, 1600', sizes: '(min-width: 900px) 45vw, 100vw', alt: section.settings.hero_image_alt }}
-          {%- else -%}
-            <img
-              src="{{ 'ppq-visual-1500.jpg' | asset_url }}"
-              srcset="{{ 'ppq-visual-900.jpg' | asset_url }} 900w, {{ 'ppq-visual-1500.jpg' | asset_url }} 1500w"
-              sizes="(min-width: 900px) 45vw, 100vw"
-              width="1500" height="2000" fetchpriority="high" alt="{{ section.settings.hero_image_alt | escape }}">
-          {%- endif -%}
-        </div>
-      {%- endif -%}
-    </div>
+    {%- endunless -%}
 
     {%- if api == blank or section.settings.secret == blank -%}
       <p>Find the look isn't set up yet. In the theme editor, add the app address and secret to this section.</p>
@@ -108,8 +133,8 @@
         {%- endform -%}
         </div>
       {%- endif -%}
-      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=8">
-      <script src="{{ api | escape }}/widget.js?v=8" defer></script>
+      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=9">
+      <script src="{{ api | escape }}/widget.js?v=9" defer></script>
     {%- endif -%}
 
     {%- comment -%} What makes PPOEESQUE different, under the finder. Empty promises are skipped. {%- endcomment -%}
@@ -135,10 +160,11 @@
   "settings": [
     { "type": "text", "id": "heading", "label": "Heading", "default": "Find the look." },
     { "type": "text", "id": "heading_2", "label": "Second line, in grey", "default": "Not the copy." },
-    { "type": "checkbox", "id": "hero_image_on", "label": "Show a photo next to the heading", "default": true },
-    { "type": "image_picker", "id": "hero_image", "label": "Photo next to the heading", "info": "Optional. Without one, the shoe photo in the theme is used." },
+    { "type": "checkbox", "id": "hero_image_on", "label": "Show a photo behind the heading", "default": true },
+    { "type": "image_picker", "id": "hero_image", "label": "Photo behind the heading", "info": "Optional. Without one, the shoe photo in the theme is used. Choose a calm photo with space for the text; set its focal point in Shopify so the important part stays in view." },
     { "type": "text", "id": "hero_image_alt", "label": "Photo description", "default": "A frosted, sculpted high-heel mule on a grey background" },
-    { "type": "text", "id": "hero_link_label", "label": "Link down to the finder", "default": "Upload a photo" },
+    { "type": "text", "id": "hero_link_label", "label": "Button on the photo", "default": "Upload a photo", "info": "Opens the photo picker. Visitors who aren't signed in are asked to create a free account." },
+    { "type": "text", "id": "hero_note", "label": "Small text next to the button", "default": "Free to try" },
     { "type": "richtext", "id": "intro", "label": "Intro", "default": "<p>Upload a photo of a look you love. We find the original, the pre-loved piece and the independent designer who does it better. Never fast fashion.</p>" },
     { "type": "header", "content": "What makes PPOEESQUE different" },
     { "type": "checkbox", "id": "promises_on", "label": "Show under the finder", "default": true },

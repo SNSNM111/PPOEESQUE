@@ -94,7 +94,9 @@ The `theme/` folder also holds a minimal, finder-first storefront: the homepage 
 
 ### What makes PPOEESQUE different, and Designer of the month
 
-Next to the headline, the homepage shows a large photo (the frosted shoe by default). To use another one, open the homepage section in the theme editor and pick a **Photo next to the heading**, or untick **Show a photo next to the heading** to hide it. A separate **Large photo** section is also available to add further down.
+The homepage headline sits over a full-width photo (the frosted shoe by default), with an **Upload a photo** button that opens the photo picker. To use another photo, open the homepage section in the theme editor and pick a **Photo behind the heading** (set its focal point in Shopify), or untick **Show a photo behind the heading** for a plain white top.
+
+Visitors who aren't signed in and try to upload (the button on the photo, the upload box, or dropping a photo) get a popup asking them to create a free account or sign in. A separate **Large photo** section is also available to add further down.
 
 Under the finder, the homepage shows four short promises (originals not copies, know what you're buying, a real person behind it, made for Europe). Change or hide them in the homepage section under **What makes PPOEESQUE different**.
 

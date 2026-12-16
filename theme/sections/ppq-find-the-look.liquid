@@ -42,16 +42,12 @@
     endif
   endif
   comment
-    The sign-in link returns visitors to this page. With Shopify's customer accounts the login address
-    already has a query string, so the return address is added with & rather than a second ?.
+    Sign-in and sign-up both use the same link, which brings shoppers back to the finder afterwards.
   endcomment
-  assign login_url = routes.account_login_url
-  assign return_path = request.path | url_encode
-  if login_url contains '?'
-    assign login_url = login_url | append: '&return_url=' | append: return_path
-  else
-    assign login_url = login_url | append: '?return_url=' | append: return_path
-  endif
+  capture login_url
+    render 'ppq-login-url'
+  endcapture
+  assign login_url = login_url | strip
   assign payload = cid | append: '.' | append: mem | append: '.' | append: ts
   assign sig = payload | hmac_sha256: section.settings.secret
 -%}
@@ -122,7 +118,7 @@
         data-api="{{ api | escape }}"
         data-token="{{ payload }}.{{ sig }}"
         data-login="{{ login_url | escape }}"
-        data-register="{{ routes.account_register_url }}"
+        data-register="{{ login_url | escape }}"
         data-membership="{{ membership_url | escape }}"
         data-membership-price="{{ membership_price | strip_html | escape }}"
         data-currency="{{ cart.currency.iso_code }}"
@@ -153,8 +149,8 @@
         {%- endform -%}
         </div>
       {%- endif -%}
-      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=13">
-      <script src="{{ api | escape }}/widget.js?v=13" defer></script>
+      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=14">
+      <script src="{{ api | escape }}/widget.js?v=14" defer></script>
     {%- endif -%}
 
     {%- comment -%} What makes PPOEESQUE different, under the finder. Empty promises are skipped. {%- endcomment -%}

@@ -105,6 +105,8 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         blocked,
         dealsError: lists.length > 0 && lists.every(l => l === FAILED),
         links: searchLinks(query || item.category, country),
+        // Set when every source searched only shows listings that ship to the shopper's country.
+        shipsTo: active.length && active.every(s => s.shipsTo) ? country : '',
         member: user.member
       });
     },

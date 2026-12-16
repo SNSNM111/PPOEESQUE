@@ -22,7 +22,12 @@ const DetectedItem = z.object({
   styles: z.array(z.enum(STYLES)),
   gender: z.enum(GENDERS),
   designer: z.string(),
+  collection: z.string(),
   era: z.string(),
+  about: z.string(),
+  checks: z.array(z.string()),
+  price_low_eur: z.number(),
+  price_high_eur: z.number(),
   box: Box
 });
 const Detection = z.object({ items: z.array(DetectedItem), note: z.string() });
@@ -53,7 +58,11 @@ For each item:
 - color: the closest of the listed colours. hex: the item's main colour as #rrggbb.
 - pattern, styles (1 to 3), gender (women, men or unisex).
 - designer: the designer or fashion house, only when you recognise this specific piece or its signature with good confidence: a visible logo or monogram, a famous runway or archive piece, or an unmistakable signature design. For example "Plein Sud", "Miu Miu" or "Jean Paul Gaultier". Never guess from colour or cut alone. If you are not fairly sure, use an empty string.
+- collection: the collection, season or the piece's own known name, only when you recognise this specific piece with good confidence, such as "Spring/Summer 1999" or "Saddle bag". Otherwise an empty string.
 - era: roughly when the piece is from, only when the design itself makes it clear, such as "early 2000s", "1990s" or "SS2007". Otherwise an empty string.
+- about: only when designer is not empty, one or two short sentences (at most 40 words) a collector would want to know: what this piece or signature is and why it matters. Only facts you are confident about, no sales talk. Otherwise an empty string.
+- checks: only when designer is not empty, up to 3 things a buyer can check to tell the genuine piece from a fake, such as the label, logo hardware, stitching or materials, each under 15 words. Otherwise an empty list.
+- price_low_eur and price_high_eur: only when designer is not empty and you know what this kind of piece sells for second-hand, a rough pre-loved price range in euros, as whole numbers. Otherwise 0 and 0.
 - box: the item's bounding box in pixel coordinates of this ${width} x ${height} image, origin at the top left: x_min, y_min, x_max, y_max.
 
 If the photo shows no clothing, shoes, bags or jewellery, return an empty items list and give the reason in note. Otherwise note is an empty string.`;
@@ -148,7 +157,15 @@ export function normalizeItems(items, width, height) {
       box = { x: round(x0 / width), y: round(y0 / height), w: round((x1 - x0) / width), h: round((y1 - y0) / height) };
     }
     const text = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-    return { label: text(it.label, 60) || a.category, ...a, designer: text(it.designer, 40), era: text(it.era, 30), box };
+    const designer = text(it.designer, 40);
+    // The piece's story, what to check and the price guide are only kept when the designer is recognised.
+    const lo = Math.round(Number(it.price_low_eur)), hi = Math.round(Number(it.price_high_eur));
+    const story = designer ? {
+      about: text(it.about, 320),
+      checks: (Array.isArray(it.checks) ? it.checks : []).map(c => text(c, 140)).filter(Boolean).slice(0, 3),
+      price: lo > 0 && hi >= lo && hi <= 500000 ? { low: lo, high: hi } : null
+    } : { about: '', checks: [], price: null };
+    return { label: text(it.label, 60) || a.category, ...a, designer, collection: designer ? text(it.collection, 60) : '', era: text(it.era, 30), ...story, box };
   }).filter(Boolean);
 }
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Number(v)));

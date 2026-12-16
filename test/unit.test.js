@@ -202,9 +202,12 @@ test('Google Lens: stays inside the free monthly limit, keeps priced shop result
 test('search links: right Vinted and eBay site for the shopper country', async () => {
   const { searchLinks } = await import('../src/links.js');
   const nl = searchLinks('Black feather blazer', 'NL');
-  assert.deepEqual(nl.map(l => l.name), ['Vinted', 'Vestiaire Collective', 'Depop', 'eBay']);
+  assert.deepEqual(nl.map(l => l.name), ['Vinted', 'Vestiaire Collective', 'Catawiki', 'Marktplaats', 'Depop', 'eBay'], 'European shops first');
   assert.equal(nl[0].url, 'https://www.vinted.nl/catalog?search_text=Black%20feather%20blazer');
-  assert.equal(nl[3].url, 'https://www.ebay.nl/sch/i.html?_nkw=Black%20feather%20blazer&_sacat=11450');
+  assert.equal(nl[3].url, 'https://www.marktplaats.nl/q/Black%20feather%20blazer/');
+  assert.equal(nl[5].url, 'https://www.ebay.nl/sch/i.html?_nkw=Black%20feather%20blazer&_sacat=11450');
+  assert.equal(searchLinks('Bag', 'BE').find(l => l.name === '2dehands').url, 'https://www.2dehands.be/q/Bag/');
+  assert.ok(!searchLinks('Bag', 'DE').some(l => l.name === 'Marktplaats'));
   const us = searchLinks('Red bag', 'us');
   assert.ok(!us.some(l => l.name === 'Vinted'));
   assert.ok(us.find(l => l.name === 'eBay').url.startsWith('https://www.ebay.com/'));
@@ -290,4 +293,18 @@ test('normalizeItems keeps a likely designer and era, cleaned', () => {
   assert.equal(it.era, 'early 2000s');
   const [none] = normalizeItems([{ label: 'Jeans', category: 'jeans', color: 'blue', hex: '#0000ff', pattern: 'solid', styles: [], gender: 'women', box: { x_min: 0, y_min: 0, x_max: 50, y_max: 50 } }], 100, 100);
   assert.equal(none.designer, '');
+});
+
+test('normalizeItems keeps the piece story only when the designer is recognised', () => {
+  const base = { label: 'Tartan jacket', category: 'blazer', color: 'red', hex: '#aa0000', pattern: 'plaid', styles: ['vintage'], gender: 'women', era: 'mid-2000s', box: { x_min: 0, y_min: 0, x_max: 50, y_max: 50 } };
+  const [it] = normalizeItems([{ ...base, designer: 'Vivienne Westwood', collection: 'Anglomania', about: 'A  signature <b>cut</b>.', checks: ['Orb buttons', '', 'Woven label', 'Lining', 'Extra'], price_low_eur: 180.4, price_high_eur: 420 }], 100, 100);
+  assert.equal(it.collection, 'Anglomania');
+  assert.equal(it.about, 'A signature b cut /b .');
+  assert.deepEqual(it.checks, ['Orb buttons', 'Woven label', 'Lining']);
+  assert.deepEqual(it.price, { low: 180, high: 420 });
+  const [bad] = normalizeItems([{ ...base, designer: 'Vivienne Westwood', collection: '', about: '', checks: [], price_low_eur: 500, price_high_eur: 100 }], 100, 100);
+  assert.equal(bad.price, null, 'a range that runs backwards is dropped');
+  const [unknown] = normalizeItems([{ ...base, designer: '', collection: 'Anglomania', about: 'Guess', checks: ['x'], price_low_eur: 10, price_high_eur: 20 }], 100, 100);
+  assert.deepEqual([unknown.collection, unknown.about, unknown.checks, unknown.price], ['', '', [], null]);
+  assert.equal(unknown.era, 'mid-2000s');
 });

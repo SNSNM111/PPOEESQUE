@@ -1,6 +1,6 @@
 # PPOEESQUE: Find the look
 
-*Find the look. Not the copy.* Shoppers upload a photo of an outfit. The app picks out each piece, names its likely designer and era when it recognises it, and shows matching pieces from the PPOEESQUE shop first. Then come independent designers, pre-loved and archive pieces, and new pieces on sale from other shops, using only free sources. Fast fashion is never shown. If nothing fits, the shopper can ask PPOEESQUE to source the piece.
+*Find the look. Not the copy.* Shoppers upload a photo of an outfit. The app picks out each piece and, when it recognises it, tells the piece's story: likely designer, collection and era, why it matters, what to check before buying, and a rough pre-loved price next to the price range of the listings found. It shows matching pieces from the PPOEESQUE shop first. Then come independent designers, pre-loved and archive pieces, and new pieces on sale from other shops, using only free sources. Fast fashion is never shown. If nothing fits, the shopper can ask PPOEESQUE to source the piece.
 
 - **Free account:** 3 photo searches a month, top 6 lookalikes per piece.
 - **Member:** up to 100 searches a month (a fair-use cap), up to 36 lookalikes per piece, Google Lens results, saved deals.
@@ -25,7 +25,7 @@ Shopper's browser ──photo──▶ your server ──▶ Claude (what's in t
 | Shopify Catalog | Photo search across products from Shopify stores worldwide, many of them resale and designer shops. Pre-loved first, then new; sale prices shown. | Free | Nothing to start. A free key (recommended for launch) raises the limit to 5 searches a second. |
 | eBay | Photo search on eBay | Free, 5,000 calls a day | eBay developer keys |
 | Google Lens (SerpApi) | Lookalikes from shops across the web | Free plan: 250 searches a month. The app stops at the limit, so it never costs anything. | A free SerpApi account |
-| Search links | Under each piece: Vinted, Vestiaire Collective, Depop and eBay, opened with the search filled in (with the likely designer, when there is one) | Free | Nothing |
+| Search links | Under each piece, European shops first: Vinted, Vestiaire Collective, Catawiki, Marktplaats (Netherlands) or 2dehands (Belgium), Depop and eBay, opened with the search filled in (with the likely designer, when there is one) | Free | Nothing |
 
 Results from the sources take turns in the list and repeats are removed. Then PPOEESQUE's point of view is applied (`src/curate.js`):
 
@@ -91,6 +91,12 @@ The `theme/` folder also holds a minimal, finder-first storefront: the homepage 
 2. Replace `templates/index.json`, `templates/page.json`, `sections/header-group.json` and `sections/footer-group.json` with the ones here, then fill in **App address** and **Secret** on the homepage section.
 3. In `layout/theme.liquid`, add `{{ 'ppq.css' | asset_url | stylesheet_tag }}` after `{%- render 'fonts' -%}`.
 4. Preview the copy, then publish it. Your old theme stays in the theme library.
+
+### What makes PPOEESQUE different, and Designer of the month
+
+Under the finder, the homepage shows four short promises (originals not copies, know what you're buying, a real person behind it, made for Europe). Change or hide them in the homepage section under **What makes PPOEESQUE different**.
+
+**Designer of the month** is a homepage section under the finder. It stays hidden until you fill in a designer's name: open **Online Store → Themes → Customize**, click **Designer of the month** on the homepage, and add the name, a photo of their work (with their permission), two or three sentences and a link to their shop. Change it each month.
 
 ### Source it for me
 Under each piece's results, shoppers can ask you to find it: "Can't find it? We'll source it." The request is sent through your shop's contact form (rendered hidden on the homepage), so it arrives by email like any contact message, with Shopify's spam check. It holds the piece's description, the likely designer and era, the shopper's note and the closest finds so far. The photo isn't sent. The shopper's results are kept while the page reloads. Choose who can ask under **Source it for me** in the homepage section: everyone signed in, members only, or nobody.

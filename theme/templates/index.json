@@ -13,9 +13,22 @@
         "source_requests": "all",
         "membership_handle": "ppoeesque-membership"
       }
+    },
+    "designer": {
+      "type": "ppq-designer",
+      "settings": {
+        "label": "Independent designer of the month",
+        "month": "",
+        "name": "",
+        "location": "",
+        "text": "",
+        "link_label": "See their work",
+        "apply_label": "Are you an independent designer? Get featured"
+      }
     }
   },
   "order": [
-    "finder"
+    "finder",
+    "designer"
   ]
 }

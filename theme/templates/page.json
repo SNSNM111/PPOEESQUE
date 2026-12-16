@@ -21,7 +21,7 @@
           "type": "part",
           "settings": {
             "heading": "How it works",
-            "text": "<p>Upload any photo: a runway image, a street-style shot, a screenshot or your own outfit. We pick out each piece in it and search for every one separately.</p><p>When we recognise a piece, we name its likely designer and era. We say likely because we can be wrong, but it helps you look for the original.</p>"
+            "text": "<p>Upload any photo: a runway image, a street-style shot, a screenshot or your own outfit. We pick out each piece in it and search for every one separately.</p><p>When we recognise a piece, we tell you what you're looking at: its likely designer, collection and era, why it matters, what to check before you buy so you don't end up with a fake, and what it usually sells for pre-loved. We say likely because we can be wrong, but it helps you find the original and pay a fair price.</p>"
           }
         },
         "part_3": {
@@ -34,22 +34,22 @@
         "part_4": {
           "type": "part",
           "settings": {
-            "heading": "Source it for me",
-            "text": "<p>Can't find it? Ask us to source it. We search resellers and archives, check that the piece is genuine and email you what we find.</p>"
+            "heading": "A real person behind it",
+            "text": "<p>Can't find it? Ask us to source it. A real person, not a bot, searches resellers and archives, checks that the piece is genuine and emails you what we find.</p>"
           }
         },
         "part_5": {
           "type": "part",
           "settings": {
             "heading": "Free or member",
-            "text": "<p>A free account gives you three photo searches a month. Members get 100 a month, see every match and get early access to new pieces in our selection.</p>"
+            "text": "<p>A free account gives you three photo searches a month. Members get 100 a month, see every match, get early access to new pieces in our selection, and their Source it for me requests come first.</p>"
           }
         },
         "part_6": {
           "type": "part",
           "settings": {
             "heading": "For designers",
-            "text": "<p>Independent designers can be part of the finder. <a href=\"/pages/for-designers\">Here's how it works</a>.</p>"
+            "text": "<p>Every month we feature one independent designer on our homepage and on Instagram. Independent designers can also be part of the finder. <a href=\"/pages/for-designers\">Here's how it works</a>.</p>"
           }
         },
         "part_7": {
@@ -113,6 +113,20 @@
             "heading": "Get in touch",
             "text": "<p>Send us your website, Instagram or anything else that gives us a sense of what you do: <a href=\"mailto:business@ppoeesque.com\">business@ppoeesque.com</a></p>"
           }
+        },
+        "part_europe": {
+          "type": "part",
+          "settings": {
+            "heading": "Made for Europe",
+            "text": "<p>PPOEESQUE is made in the Netherlands for shoppers across Europe. We search European resale shops first, like Vinted, Vestiaire Collective, Catawiki and Marktplaats, show prices in euros, and show listings from other shops that ship to your country.</p>"
+          }
+        },
+        "d_part_feature": {
+          "type": "part",
+          "settings": {
+            "heading": "Designer of the month",
+            "text": "<p>Every month we feature one independent designer on the PPOEESQUE homepage and on Instagram: your work, your story and a link to your own shop. It's free. To be considered, send us your work at <a href=\"mailto:business@ppoeesque.com\">business@ppoeesque.com</a>.</p>"
+          }
         }
       },
       "block_order": [
@@ -121,6 +135,7 @@
         "part_2",
         "part_3",
         "part_4",
+        "part_europe",
         "part_5",
         "part_6",
         "part_7",
@@ -129,6 +144,7 @@
         "d_part_1",
         "d_part_2",
         "d_part_3",
+        "d_part_feature",
         "d_part_4",
         "d_part_5",
         "d_part_6"

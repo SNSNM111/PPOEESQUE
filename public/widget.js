@@ -23,6 +23,10 @@
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeUrl = u => (typeof u === 'string' && (u.startsWith('https://') || (u.startsWith('/') && !u.startsWith('//')) || (API && u.startsWith(API + '/'))) ? u : '');
+  const money0 = (v, c) => { try { return new Intl.NumberFormat(LANG, { style: 'currency', currency: c || CURRENCY, maximumFractionDigits: 0 }).format(v); } catch { return `${Math.round(v)} ${c || CURRENCY}`; } };
+  const place = code => { try { return new Intl.DisplayNames([LANG], { type: 'region' }).of(code) || ''; } catch { return ''; } };
+  // Prices in other currencies are converted by the server into the shop's currency (euros).
+  const SHOP_CURRENCY = 'EUR';
   const money = (v, c) => { try { return new Intl.NumberFormat(LANG, { style: 'currency', currency: c || CURRENCY }).format(v); } catch { return `${Number(v).toFixed(2)} ${c || CURRENCY}`; } };
   const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.4-4.5-9.3-9.1C1.3 8 3.4 4.8 6.6 4.8c2 0 3.4 1.1 4.4 2.5 1-1.4 2.4-2.5 4.4-2.5 3.2 0 5.3 3.2 3.9 6.6-1.9 4.6-9.3 9.1-9.3 9.1z"/></svg>';
 
@@ -154,7 +158,8 @@
     return `<div class="ppq-intro"><h2 class="ppq-sub">How it works</h2><ol class="ppq-steps">
       <li><b>Upload a photo</b><span>Any look you love: a runway image, a street-style shot or your own outfit.</span></li>
       <li><b>We read every piece</b><span>Each piece, one by one. When we recognise it, we name the likely designer and era.</span></li>
-      <li><b>Find the original</b><span>Our own pieces first, then independent designers, pre-loved and archive, and new pieces on sale. Never fast fashion.</span></li></ol></div>`;
+      <li><b>Find the original</b><span>Our own pieces first, then independent designers, pre-loved and archive, and new pieces on sale. Never fast fashion.</span></li>
+      <li><b>Know what you're buying</b><span>The piece's story, what to check before you buy, and a fair price. Can't find it? A real person sources it for you.</span></li></ol></div>`;
   }
   function renderMain() {
     const m = $('ppqMain'), s = st.session;
@@ -191,30 +196,57 @@
       <button type="button" class="ppq-save" data-act="save" data-id="${esc(d.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove from saved' : 'Save'}">${heart}</button>
       <p class="ppq-meta">${esc([d.condition, d.source].filter(Boolean).join(' · '))}</p>
       <h4><a href="${url}" target="_blank" rel="noopener sponsored">${esc(d.title)}</a></h4>
-      <p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}</p></article>`;
+      <p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}${d.currency && d.currency !== SHOP_CURRENCY && d.approx ? ` <small>≈ ${esc(money0(d.approx, SHOP_CURRENCY))}</small>` : ''}</p></article>`;
   }
-  const likely = it => [it.designer, it.era].filter(Boolean).join(' · ');
+  const likely = it => [it.designer, it.collection, it.era].filter(Boolean).join(' · ');
+  /** The middle half of pre-loved prices found, in euros, when there are enough listings to say. */
+  function listingRange(r) {
+    if (!r || r.status !== 'done') return null;
+    const p = (r.deals || []).filter(d => d.preloved === true && Number.isFinite(d.approx ?? d.price)).map(d => d.approx ?? d.price).sort((a, b) => a - b);
+    if (p.length < 3) return null;
+    const at = q => p[Math.min(p.length - 1, Math.max(0, Math.round(q * (p.length - 1))))];
+    return { low: at(0.25), high: at(0.75), n: p.length };
+  }
+  // The piece's story: likely designer, collection and era, why it matters, what to check and what it should cost.
+  function story(it, r) {
+    const line = likely(it), range = listingRange(r), checks = Array.isArray(it.checks) ? it.checks : [];
+    const guide = it.price && it.price.low > 0 ? it.price : null;
+    if (!line && !range) return '';
+    const span = (a, b) => a === b ? money0(a, SHOP_CURRENCY) : `${money0(a, SHOP_CURRENCY)}–${money0(b, SHOP_CURRENCY)}`;
+    const facts = [
+      guide && `<div><dt>Rough guide, pre-loved</dt><dd>${esc(span(guide.low, guide.high))}</dd></div>`,
+      range && `<div><dt>Pre-loved listings we found</dt><dd>${esc(span(range.low, range.high))} <small>${esc(range.n)} listings</small></dd></div>`
+    ].filter(Boolean).join('');
+    return `<div class="ppq-story">
+      ${line ? `<p class="ppq-likely"><span>Likely</span> ${esc(line)}</p>` : ''}
+      ${it.about ? `<p class="ppq-about">${esc(it.about)}</p>` : ''}
+      ${facts ? `<dl class="ppq-facts">${facts}</dl>` : ''}
+      ${checks.length ? `<details class="ppq-checks"><summary>What to check before you buy</summary><ul>${checks.map(c => `<li>${esc(c)}</li>`).join('')}</ul><p class="ppq-hint">Tips to help you spot a fake, not a guarantee. For an expensive piece, ask the seller for photos of the labels, or use an authentication service.</p></details>` : ''}
+      ${line ? '<p class="ppq-hint ppq-small">Our best guess from your photo. It can be wrong.</p>' : ''}
+    </div>`;
+  }
   function sourceBlock() {
     if (SOURCE_FOR === 'off') return '';
     const s = st.session, i = st.active;
     let body;
-    if (st.sourced.includes(i)) body = `<p>Your request is sent. We'll look for this piece and reply to the email on your account.</p>`;
-    else if (SOURCE_FOR === 'members' && !s.member) body = `<p>Members can ask us to find any piece: we search resellers and archives, check that it's genuine and email you what we find.</p>${MEMBERSHIP ? `<a class="ppq-btn" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}`;
+    if (st.sourced.includes(i)) body = `<p>Your request is sent. A real person will look for this piece and reply to the email on your account.</p>`;
+    else if (SOURCE_FOR === 'members' && !s.member) body = `<p>Members can ask us to find any piece. A real person, not a bot, searches resellers and archives, checks that it's genuine and emails you what we find.</p>${MEMBERSHIP ? `<a class="ppq-btn" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}`;
     else if (st.sourcing === i) body = `<p>Tell us anything that helps: your size, your budget, the colour you'd like.</p>
       <label class="ppq-field"><span>Your note (optional)</span><textarea id="ppqSourceNote" rows="3" maxlength="600"></textarea></label>
       <div class="ppq-row"><button type="button" class="ppq-btn" data-act="source-send">Send request</button><button type="button" class="ppq-btn ppq-ghost" data-act="source-close">Cancel</button></div>
       <p class="ppq-hint">We'll reply to the email on your account. Your photo isn't sent, only the description of the piece.</p>`;
-    else body = `<p>We'll source it. We search resellers and archives, check that it's genuine and email you what we find.</p><button type="button" class="ppq-btn" data-act="source-open">Source it for me</button>`;
+    else body = `<p>We'll source it for you. A real person, not a bot, searches resellers and archives, checks that it's genuine and emails you what we find.</p><button type="button" class="ppq-btn" data-act="source-open">Source it for me</button>`;
     return `<div class="ppq-source"><h3 class="ppq-sub">Can't find it?</h3>${body}</div>`;
   }
   function renderResults() {
     const it = st.items[st.active], r = st.results[st.active], m = $('ppqMain');
-    const head = `<h2 class="ppq-h">${esc(it.label)}</h2>${likely(it) ? `<p class="ppq-likely"><span>Likely</span> ${esc(likely(it))}</p>` : ''}`;
+    const head = `<h2 class="ppq-h">${esc(it.label)}</h2>` + story(it, r);
     if (!r || r.status === 'loading') { m.innerHTML = head + `<p class="ppq-hint">Searching the shop and the web…</p><div class="ppq-grid">${'<div class="ppq-card ppq-sk"><div class="ppq-pic"></div></div>'.repeat(6)}</div>`; return; }
     if (r.status === 'error') { m.innerHTML = head + `<div class="ppq-msg">${esc(r.msg)}</div><button type="button" class="ppq-btn" data-act="retry">Try again</button>` + sourceBlock(); return; }
     m.innerHTML = head + `
       <div class="ppq-own"><h3 class="ppq-sub">At PPOEESQUE</h3>${r.own.length ? `<div class="ppq-grid">${r.own.map(ownCard).join('')}</div>` : `<p class="ppq-hint">Nothing like this in the shop right now.${st.session.member ? '' : ' Members get early access to new drops.'}</p>`}</div>
       <h3 class="ppq-sub">Across the web</h3>
+      <p class="ppq-promise">Originals only. Never fast-fashion copies${r.blocked > 0 ? `: we left out ${esc(r.blocked)} listing${r.blocked === 1 ? '' : 's'} from fast-fashion brands` : ''}.${r.shipsTo && place(r.shipsTo) ? ` Every listing here ships to ${esc(place(r.shipsTo))}.` : ''}</p>
       ${r.dealsError ? '<div class="ppq-msg">We couldn\'t reach the other shops just now. Try again in a minute.</div>' : `
       <div class="ppq-filters">
         <label>Sort<select id="ppqSort"><option value="match">Best match</option><option value="off">Biggest discount</option><option value="low">Lowest price</option></select></label>
@@ -223,8 +255,8 @@
         <label class="ppq-check"><input type="checkbox" id="ppqPre"> Pre-loved only</label>
       </div>
       <div id="ppqDeals"></div>
-      <p class="ppq-hint ppq-small">Never fast fashion${r.blocked > 0 ? `: we left out ${esc(r.blocked)} listing${r.blocked === 1 ? '' : 's'} from fast-fashion brands` : ''}.${st.session.affiliate ? ' PPOEESQUE may earn a commission from some links.' : ''}</p>`}
-      ${(r.links || []).length ? `<p class="ppq-more"><span>Search resale shops</span> ${r.links.filter(l => safeUrl(l.url)).map(l => `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</p>` : ''}
+      ${st.session.affiliate ? '<p class="ppq-hint ppq-small">PPOEESQUE may earn a commission from some links.</p>' : ''}`}
+      ${(r.links || []).length ? `<p class="ppq-more"><span>Search resale shops in Europe</span> ${r.links.filter(l => safeUrl(l.url)).map(l => `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</p>` : ''}
       ${sourceBlock()}`;
     const sort = $('ppqSort');
     if (sort) { sort.value = st.sort; $('ppqMax').value = String(st.maxPrice); $('ppqSale').checked = st.saleOnly; $('ppqPre').checked = st.preOnly; renderDeals(); }
@@ -324,6 +356,7 @@
     const abs = u => { try { return new URL(u, location.origin).href; } catch { return ''; } };
     const lines = ['Source it for me', '', `Piece: ${it.label}`];
     if (likely(it)) lines.push(`Likely: ${likely(it)} (the finder's guess, it can be wrong)`);
+    if (it.price && it.price.low > 0) lines.push(`Rough pre-loved price guide: ${money0(it.price.low, SHOP_CURRENCY)}–${money0(it.price.high, SHOP_CURRENCY)}`);
     lines.push(`Details: ${[it.category, it.color, it.hex, it.pattern, (it.styles || []).join(', '), it.gender].filter(Boolean).join(' · ')}`);
     if (note) lines.push('', `Shopper's note: ${note}`);
     const finds = [...(r.own || []).map(p => `${p.title} (at PPOEESQUE) ${abs(p.url)}`), ...(r.deals || []).slice(0, 3).map(d => `${d.title} (${d.source}, ${money(d.price, d.currency)}) ${d.url}`)];

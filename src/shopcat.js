@@ -69,7 +69,8 @@ export function createShopCatalog({ clientId = '', clientSecret = '', excludeDom
     });
   }
 
-  return { searchByImage, keyed: !!(clientId && clientSecret) };
+  // Results are filtered to listings that ship to the shopper's country.
+  return { searchByImage, keyed: !!(clientId && clientSecret), shipsTo: true };
 }
 
 export function mapProduct(p, condition) {

@@ -9,7 +9,7 @@ export function createMockVision() {
       return {
         note: '',
         items: [
-          { label: 'Black tailored jacket', category: 'blazer', color: 'black', hex: '#1d1d1f', pattern: 'solid', styles: ['evening', 'edgy'], gender: 'women', designer: 'Plein Sud', era: 'early 2000s', box: { x: 0.03, y: 0.02, w: 0.47, h: 0.5 } },
+          { label: 'Black tailored jacket', category: 'blazer', color: 'black', hex: '#1d1d1f', pattern: 'solid', styles: ['evening', 'edgy'], gender: 'women', designer: 'Plein Sud', collection: '', era: 'early 2000s', about: 'Sample text for testing: the piece story appears here when the designer is recognised.', checks: ['Sample check: the label at the neck', 'Sample check: even stitching on the lapels'], price: { low: 150, high: 400 }, box: { x: 0.03, y: 0.02, w: 0.47, h: 0.5 } },
           { label: 'Light-wash flare jeans', category: 'jeans', color: 'light blue', hex: '#a8c6e8', pattern: 'solid', styles: ['vintage', 'edgy'], gender: 'women', designer: '', era: '', box: { x: 0.52, y: 0.03, w: 0.44, h: 0.5 } },
           { label: 'Red leather shoulder bag', category: 'bag', color: 'red', hex: '#c8202f', pattern: 'solid', styles: ['vintage', 'classic'], gender: 'women', designer: '', era: '1990s', box: { x: 0.06, y: 0.62, w: 0.42, h: 0.36 } }
         ]

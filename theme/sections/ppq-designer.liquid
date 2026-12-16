@@ -1,0 +1,51 @@
+{%- comment -%}
+  Independent designer of the month, on the homepage under the finder.
+  Hidden until a designer's name is filled in. Change it each month in the theme editor.
+{%- endcomment -%}
+{%- assign s = section.settings -%}
+{%- if s.name != blank -%}
+  <div class="ppq-feature">
+    <div class="ppq-container">
+      <div class="ppq-feature__grid">
+        <div class="ppq-feature__pic">
+          {%- if s.image -%}
+            {{ s.image | image_url: width: 1600 | image_tag: loading: 'lazy', widths: '600, 900, 1200, 1600', sizes: '(min-width: 900px) 50vw, 100vw', alt: s.name }}
+          {%- endif -%}
+        </div>
+        <div class="ppq-feature__text">
+          <p class="ppq-label ppq-feature__kicker">{{ s.label | escape }}{% if s.month != blank %} · {{ s.month | escape }}{% endif %}</p>
+          <h2 class="ppq-feature__name">{{ s.name | escape }}</h2>
+          {%- if s.location != blank -%}<p class="ppq-feature__where">{{ s.location | escape }}</p>{%- endif -%}
+          {%- if s.text != blank -%}<div class="ppq-feature__body">{{ s.text }}</div>{%- endif -%}
+          <div class="ppq-feature__links">
+            {%- if s.link != blank -%}<a class="ppq-feature__link" href="{{ s.link }}" target="_blank" rel="noopener">{{ s.link_label | escape }}</a>{%- endif -%}
+            {%- if s.apply_label != blank -%}<a class="ppq-feature__apply" href="{{ pages['for-designers'].url | default: '/pages/for-designers' }}">{{ s.apply_label | escape }}</a>{%- endif -%}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{%- elsif request.design_mode -%}
+  <div class="ppq-container"><p class="ppq-feature__empty">Designer of the month is hidden. Fill in a designer's name in this section to show it on the homepage.</p></div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Designer of the month",
+  "tag": "section",
+  "class": "section-wrapper",
+  "settings": [
+    { "type": "paragraph", "content": "One independent designer a month, shown under the finder. Leave the name empty to hide it." },
+    { "type": "text", "id": "label", "label": "Small heading", "default": "Independent designer of the month" },
+    { "type": "text", "id": "month", "label": "Month", "info": "For example: January 2027" },
+    { "type": "text", "id": "name", "label": "Designer or label name" },
+    { "type": "text", "id": "location", "label": "Where they work", "info": "For example: Antwerp" },
+    { "type": "image_picker", "id": "image", "label": "Photo of their work", "info": "Use a photo the designer gave you permission to use." },
+    { "type": "richtext", "id": "text", "label": "About them", "info": "Two or three sentences: what they make and what makes it their own." },
+    { "type": "url", "id": "link", "label": "Their shop or Instagram" },
+    { "type": "text", "id": "link_label", "label": "Link text", "default": "See their work" },
+    { "type": "text", "id": "apply_label", "label": "Invitation to other designers", "default": "Are you an independent designer? Get featured" }
+  ],
+  "presets": [{ "name": "Designer of the month" }]
+}
+{% endschema %}

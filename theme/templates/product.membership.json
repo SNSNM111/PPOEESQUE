@@ -7,7 +7,7 @@
           "type": "part",
           "settings": {
             "heading": "What you get",
-            "text": "<p><strong>100 photo searches a month.</strong> Free accounts get 3.</p><p><strong>Every match.</strong> Free accounts see only the first few.</p><p><strong>Early access.</strong> New pieces in our own selection, before anyone else.</p>"
+            "text": "<p><strong>Source it for me, first.</strong> Your requests come first: a real person hunts down the pieces you can't find.</p><p><strong>100 photo searches a month.</strong> Free accounts get 3.</p><p><strong>Every match.</strong> Free accounts see only the first few.</p><p><strong>Early access.</strong> New pieces in our own selection, before anyone else.</p>"
           }
         },
         "how": {
@@ -25,12 +25,16 @@
           }
         }
       },
-      "block_order": ["get", "how", "cancel"],
+      "block_order": [
+        "get",
+        "how",
+        "cancel"
+      ],
       "settings": {
         "open": false,
         "heading": "Membership.",
         "per_period": "a month",
-        "lead": "For people who search often: more photo searches, every match, and a first look at new pieces.",
+        "lead": "For people who search often: a real person to source what you can't find, more photo searches, every match, and a first look at new pieces.",
         "button_label": "Become a member",
         "soon_label": "Opening soon",
         "terms": "Renews every month until you cancel. Use the same email you sign in with.",
@@ -40,5 +44,7 @@
       }
     }
   },
-  "order": ["main"]
+  "order": [
+    "main"
+  ]
 }

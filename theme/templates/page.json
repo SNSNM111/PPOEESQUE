@@ -2,7 +2,61 @@
   "sections": {
     "main": {
       "type": "ppq-page",
-      "settings": {}
+      "blocks": {
+        "intro": {
+          "type": "intro",
+          "settings": {
+            "title": "About PPOEESQUE",
+            "lead": "PPOEESQUE finds the look. Upload a photo of an outfit you love, and we find every piece in it, pre-loved and on sale, from across the web."
+          }
+        },
+        "part_1": {
+          "type": "part",
+          "settings": {
+            "heading": "How it works",
+            "text": "<p>Upload any photo: a street-style shot, a runway look, a screenshot or your own outfit. We pick out each piece in it, from the jacket to the bag, and search for every one separately.</p><p>You see what we have at PPOEESQUE first. Then come pre-loved and reduced lookalikes from shops across the web, each with its price, condition and where to buy it.</p>"
+          }
+        },
+        "part_2": {
+          "type": "part",
+          "settings": {
+            "heading": "Pre-loved first",
+            "text": "<p>The best version of a piece often already exists. We show second-hand and archive pieces first, and new pieces when they're on sale.</p><p>Finding the look shouldn't mean paying full price, or buying new when something just as good is already out there.</p>"
+          }
+        },
+        "part_3": {
+          "type": "part",
+          "settings": {
+            "heading": "Our own selection",
+            "text": "<p>PPOEESQUE also sells a small selection of pre-loved designer pieces, chosen one by one. When something in your photo matches one of them, you'll see it at the top.</p>"
+          }
+        },
+        "part_4": {
+          "type": "part",
+          "settings": {
+            "heading": "Free or member",
+            "text": "<p>A free account gives you three photo searches a month. Members search as often as they like, see every match and get early access to new pieces in our selection.</p>"
+          }
+        },
+        "part_5": {
+          "type": "part",
+          "settings": {
+            "heading": "Your photos",
+            "text": "<p>We use your photo only to run your search. To find matches, it's read by our AI and compared with listings from other shops. We don't keep it afterwards.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "intro",
+        "part_1",
+        "part_2",
+        "part_3",
+        "part_4",
+        "part_5"
+      ],
+      "settings": {
+        "custom_page": "about-us"
+      }
     }
   },
   "order": [

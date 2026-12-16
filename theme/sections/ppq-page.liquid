@@ -1,17 +1,37 @@
 {% comment %}
   Section contract.
   A text page laid out like an editorial: the first heading on the left, the text on the right.
-  Used for About and For designers.
+  Shows the page's own text, except on the page chosen under "Page with its own text", which
+  shows the title, intro and text blocks set here instead (used for About).
   @example
-  <!-- page.json: About PPOEESQUE, then short paragraphs with small section headings -->
+  <!-- page.json: About PPOEESQUE, an intro line, then short parts with small headings -->
 {% endcomment %}
+{%- liquid
+  assign use_blocks = false
+  if section.settings.custom_page != blank and page.handle == section.settings.custom_page.handle and section.blocks.size > 0
+    assign use_blocks = true
+  endif
+-%}
 <div class="ppq-page">
   <div class="ppq-container">
     <div class="ppq-prose">
-      {%- unless page.content contains '<h1' -%}
-        <h1>{{ page.title | escape }}</h1>
-      {%- endunless -%}
-      {{ page.content }}
+      {%- if use_blocks -%}
+        {%- for block in section.blocks -%}
+          {%- case block.type -%}
+            {%- when 'intro' -%}
+              <h1 {{ block.shopify_attributes }}>{{ block.settings.title | escape }}</h1>
+              {%- if block.settings.lead != blank -%}<p>{{ block.settings.lead | escape | newline_to_br }}</p>{%- endif -%}
+            {%- when 'part' -%}
+              {%- if block.settings.heading != blank -%}<h2 {{ block.shopify_attributes }}>{{ block.settings.heading | escape }}</h2>{%- endif -%}
+              {{ block.settings.text }}
+          {%- endcase -%}
+        {%- endfor -%}
+      {%- else -%}
+        {%- unless page.content contains '<h1' -%}
+          <h1>{{ page.title | escape }}</h1>
+        {%- endunless -%}
+        {{ page.content }}
+      {%- endif -%}
     </div>
   </div>
 </div>
@@ -21,6 +41,28 @@
   "name": "PPOEESQUE page",
   "class": "section-wrapper",
   "enabled_on": { "templates": ["page"] },
+  "settings": [
+    { "type": "page", "id": "custom_page", "label": "Page with its own text", "info": "This page shows the title, intro and text blocks below instead of its text from Pages. Other pages show their own text." }
+  ],
+  "blocks": [
+    {
+      "type": "intro",
+      "name": "Title and intro",
+      "limit": 1,
+      "settings": [
+        { "type": "text", "id": "title", "label": "Title", "default": "About PPOEESQUE" },
+        { "type": "textarea", "id": "lead", "label": "Intro" }
+      ]
+    },
+    {
+      "type": "part",
+      "name": "Text",
+      "settings": [
+        { "type": "text", "id": "heading", "label": "Small heading" },
+        { "type": "richtext", "id": "text", "label": "Text" }
+      ]
+    }
+  ],
   "presets": [{ "name": "PPOEESQUE page" }]
 }
 {% endschema %}

@@ -6,6 +6,7 @@
 const https = u => (typeof u === 'string' && u.startsWith('https://') ? u : null);
 const SYMBOL = { '€': 'EUR', '£': 'GBP', 'US$': 'USD', '$': 'USD', 'CHF': 'CHF', 'kr': 'SEK', 'zł': 'PLN' };
 const COUNTER = '__serpapi';
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
 export function createLens({ apiKey = '', country = 'NL', monthlyLimit = 250, db, month, fetchImpl = fetch } = {}) {
   const enabled = !!apiKey && monthlyLimit > 0;
@@ -32,7 +33,7 @@ export function createLens({ apiKey = '', country = 'NL', monthlyLimit = 250, db
     Object.defineProperty(out, 'debug', { value: {
       found: matches.length, kept: out.length,
       sections: Object.keys(data).filter(k => Array.isArray(data[k])),
-      sample: matches.slice(0, 3).map(m => ({ source: String(m?.source || '').slice(0, 40), price: m?.price ?? null }))
+      matches: matches.slice(0, 60).map(m => `${hostOf(m?.link)}${m?.price ? ` ${m.price.extracted_value} ${m.price.currency}` : ''}`)
     } });
     return out;
   }

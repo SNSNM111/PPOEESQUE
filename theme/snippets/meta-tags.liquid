@@ -29,7 +29,7 @@
   assign ppq_description = page_description
   if request.page_type == 'index'
     if template.suffix == 'trending'
-      assign ppq_title = 'Trending now'
+      assign ppq_title = 'Trending items'
       assign ppq_description = 'The trends of the new season, with designer pieces for each one, new and pre-owned. Every piece links straight to the shop that sells it.'
     elsif template.suffix == 'shops'
       assign ppq_title = 'For shops'

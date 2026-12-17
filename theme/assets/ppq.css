@@ -153,7 +153,7 @@
 }
 
 /* Until there is room for five links beside the logo, the menu gets a row of its own. */
-@media screen and (max-width: 1365px) {
+@media screen and (max-width: 1439px) {
   .ppq-header__row {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'logo actions' 'nav nav';
@@ -180,9 +180,21 @@
   }
 }
 
-@media screen and (min-width: 750px) and (max-width: 1365px) {
+@media screen and (min-width: 750px) and (max-width: 1439px) {
   :root {
     --ppq-head-h: 109px;
+  }
+}
+
+/* The smallest phones: a little tighter, so the shopper links still share one row. */
+@media screen and (max-width: 359px) {
+  .ppq-header .ppq-header__nav {
+    gap: 0 14px;
+  }
+
+  .ppq-header .ppq-header__nav a:not(.ppq-header__biz) {
+    font-size: 10px;
+    letter-spacing: 0.1em;
   }
 }
 

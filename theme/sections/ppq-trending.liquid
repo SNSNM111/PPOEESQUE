@@ -42,12 +42,12 @@
 
 {% schema %}
 {
-  "name": "Trending now",
+  "name": "Trending items",
   "tag": "section",
   "enabled_on": { "templates": ["index", "page"] },
   "settings": [
     { "type": "text", "id": "kicker", "label": "Small label", "default": "The edit", "info": "The season is added after it." },
-    { "type": "text", "id": "heading", "label": "Heading", "default": "Trending now." },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Trending items." },
     { "type": "text", "id": "heading_2", "label": "Heading, second line (grey)", "default": "Designers first." },
     { "type": "textarea", "id": "text", "label": "Text", "default": "The trends of the new season, and designer pieces for each one: new and pre-owned, from shops around the world. Every piece links straight to the shop that sells it." },
     { "type": "text", "id": "loading", "label": "While loading", "default": "Finding this season's pieces..." },
@@ -60,6 +60,6 @@
     { "type": "header", "content": "Advanced" },
     { "type": "text", "id": "app_url", "label": "App address", "info": "Leave empty unless the finder's server has moved." }
   ],
-  "presets": [{ "name": "Trending now" }]
+  "presets": [{ "name": "Trending items" }]
 }
 {% endschema %}

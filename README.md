@@ -125,6 +125,19 @@ After a photo search, shoppers can rate it from 1 (not useful) to 5 (spot on) an
 node -e "import('./src/token.js').then(m => console.log(m.ratingsKey(process.argv[1])))" "<your TOKEN_SECRET>"
 ```
 
+### PPOEESQUE for shops (pilot)
+
+Other Shopify shops can put the photo finder on their own website, where it searches only their own pieces. It's free for them during the pilot.
+
+1. **A shop asks to join** at `https://<your shop>/?view=shops` (linked in the footer and on the For designers page). They fill in their shop's name, web address and email. You get a copy by email through the shop's contact form.
+2. **You approve it** on your private shops page: `https://<your worker address>/shops/admin?key=<key>`, with the same key as the ratings page. Approve, pause or remove a shop there, change how many searches it gets, and press **Email their link** to send the shop its dashboard link.
+3. **Their products are read and tagged.** The server reads the shop's public product list (`/products.json`, up to 500 products) and Claude tags each piece, about a third of a cent per product. This runs while your shops page or the shop's dashboard is open, and the list is read again every day.
+4. **The shop pastes two lines** from its dashboard into a Custom Liquid section of its theme: `<div data-ppq-shop="shp_..."></div>` and a script tag for `/embed.js`. The finder takes on the shop's own font and colours and only works on that shop's web address.
+
+A shop that leaves the box ticked also has its pieces shown in PPOEESQUE's own results, linked to its shop: new shops under *Independent designers*, pre-owned shops under *Pre-owned*.
+
+What it can cost is capped: 100 photo searches a month per shop (`SHOP_SEARCHES_PER_MONTH`, or a number per shop on the shops page), 5 a day per visitor (`SHOP_VISITOR_SEARCHES_PER_DAY`), and all of it counts towards the monthly Claude cap. A photo search in a shop costs about 2 to 4 cents. Set `SHOPS=off` to switch the whole pilot off.
+
 ### Source it for me
 Under each piece's results, shoppers can ask you to find it: "Can't find it? We'll source it." The request is sent through your shop's contact form (rendered hidden on the homepage), so it arrives by email like any contact message, with Shopify's spam check. It holds the piece's description, the likely designer and era, the shopper's note and the closest finds so far. The photo isn't sent. The shopper's results are kept while the page reloads. Choose who can ask under **Source it for me** in the homepage section: everyone signed in, members only, or nobody.
 
@@ -203,6 +216,9 @@ Every `/api` call sends the page's token as `Authorization: Bearer <token>`.
 | `POST /api/search` | `{item, label, designer, country, image, maxPrice}` (image = crop of the piece) → `{own, deals, more, blocked, links, dealsError}` for one piece. Each deal has a `group`: independent, original, sale or more. |
 | `POST /api/saved` | `{action: add\|remove, deal\|id}` |
 | `POST /api/app-token` | With a shop sign-in → a longer sign-in for the phone app |
+| `POST /api/shops/apply` | `{name, url, email, kind, listed}` → a shop asks to join the pilot; answers its id and dashboard key. No token. |
+| `POST /api/shops/me`, `/api/shops/update` | `{id, key}` → the shop's dashboard; update takes `listed`, `kind` or `refresh`. No token. |
+| `GET /api/embed/info?shop=`, `POST /api/embed/find` | For `public/embed.js` on a shop's own website: `{shop, image, width, height}` → pieces with the shop's closest products. Answers only to the shop's own web address. |
 
 All settings are listed in `.env.example`.
 
@@ -222,6 +238,7 @@ All settings are listed in `.env.example`.
 - `src/fx.js`: rough exchange rates for sorting
 - `src/catalog.js`: reads and tags shop products
 - `src/match.js`: scores shop pieces against a detected piece
+- `src/shops.js`, `src/shopstore.js`, `public/embed.js`: PPOEESQUE for shops: sign-up, the owner's shops page, reading and tagging each shop's products, and the finder on a shop's own website
 - `src/token.js`, `src/db.js` (SQLite file on Node), `src/config.js`, `src/mock.js`
 - `public/widget.js`, `public/widget.css`: the finder shown on the page
 - `theme/`: the Shopify section and page template

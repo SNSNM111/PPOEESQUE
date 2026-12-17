@@ -31,6 +31,9 @@ const DetectedItem = z.object({
   box: Box
 });
 const Detection = z.object({ items: z.array(DetectedItem), note: z.string() });
+// For a shop's own finder: only what matching against the shop's pieces needs, so it costs less.
+const LeanItem = DetectedItem.pick({ label: true, category: true, color: true, hex: true, pattern: true, styles: true, gender: true, box: true });
+const LeanDetection = z.object({ items: z.array(LeanItem), note: z.string() });
 
 const ProductTags = z.object({
   products: z.array(z.object({
@@ -68,6 +71,21 @@ For each item:
 If the photo shows no clothing, shoes, bags or jewellery, return an empty items list and give the reason in note. Otherwise note is an empty string.`;
 }
 
+function leanPrompt(width, height) {
+  return `You are the visual search step of a fashion shop's "find the look" tool. A shopper uploaded the attached photo, which is ${width} x ${height} pixels.
+
+List the distinct clothing items, shoes, bags and jewellery a shopper might want to buy, most prominent first, at most 4. Describe only the products, never the people wearing them.
+
+For each item:
+- label: a short shopper-friendly name, 2 to 5 words, such as "Black feather trim jacket".
+- category: one of ${categoryGuide}.
+- color: the closest of the listed colours. hex: the item's main colour as #rrggbb.
+- pattern, styles (1 to 3), gender (women, men or unisex).
+- box: the item's bounding box in pixel coordinates of this ${width} x ${height} image, origin at the top left: x_min, y_min, x_max, y_max.
+
+If the photo shows no clothing, shoes, bags or jewellery, return an empty items list and give the reason in note. Otherwise note is an empty string.`;
+}
+
 const productPrompt = list => `These are products from a curated fashion shop that sells independent and pre-loved designer pieces. For each one, decide whether it is a fashion item someone wears or carries (clothing, shoes, bags, jewellery, accessories). Homeware, art and objects are not fashion: set is_fashion to false and fill the other fields with your best guess.
 
 For fashion items give the category (${categoryGuide}), the closest listed colour, the main colour as #rrggbb, the pattern, 1 to 3 styles, and who it is for. Return one entry per product, using its id.
@@ -85,9 +103,10 @@ function toVisionError(err) {
   return new VisionError('failed', err?.message || String(err));
 }
 
-// Built once: turning the schemas into JSON Schema costs CPU time, which Cloudflare's free plan limits.
-let formats = null;
-const getFormats = () => (formats ??= { detect: betaZodOutputFormat(Detection), products: betaZodOutputFormat(ProductTags) });
+// Each built once, on first use: turning a schema into JSON Schema costs CPU time, which Cloudflare's free plan limits.
+const SCHEMAS = { detect: Detection, lean: LeanDetection, products: ProductTags };
+const formats = {};
+const getFormat = name => (formats[name] ??= betaZodOutputFormat(SCHEMAS[name]));
 
 /**
  * onUsage(model, usage): called with the token counts of every answer, to keep track of cost.
@@ -114,13 +133,14 @@ export function createVision({ model, client, apiKey, onUsage, canSpend }) {
     return res.parsed_output;
   }
 
-  async function detect(base64Jpeg, width, height) {
+  /** lean: for a shop's own finder; leaves out the designer, the piece's story and the price guide. */
+  async function detect(base64Jpeg, width, height, { lean = false } = {}) {
     let out;
     try {
       out = await ask([
         { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64Jpeg } },
-        { type: 'text', text: detectPrompt(width, height) }
-      ], getFormats().detect);
+        { type: 'text', text: lean ? leanPrompt(width, height) : detectPrompt(width, height) }
+      ], getFormat(lean ? 'lean' : 'detect'));
     } catch (err) { throw toVisionError(err); }
     return { items: normalizeItems(out.items, width, height), note: out.items.length ? '' : String(out.note || '') };
   }
@@ -130,7 +150,7 @@ export function createVision({ model, client, apiKey, onUsage, canSpend }) {
     for (let i = 0; i < products.length; i += 20) {
       const chunk = products.slice(i, i + 20).map(p => ({ id: p.id, title: p.title, vendor: p.vendor, type: p.type, options: p.options, description: p.description.slice(0, 700) }));
       try {
-        const out = await ask([{ type: 'text', text: productPrompt(chunk) }], getFormats().products);
+        const out = await ask([{ type: 'text', text: productPrompt(chunk) }], getFormat('products'));
         for (const t of out.products) tags.set(String(t.id), { isFashion: t.is_fashion, ...cleanAttrs(t) });
       } catch (err) {
         const e = toVisionError(err);

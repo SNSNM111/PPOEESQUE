@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "main": {
+      "type": "ppq-shops",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

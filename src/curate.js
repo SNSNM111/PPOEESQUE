@@ -130,7 +130,8 @@ export function createCurator({ blocked = [], independent = [], fastFashion = 'l
     return (!!h && onDomain(h, LUXURY_SHOPS)) || luxuryNames.test(plain(d.source));
   }
   function groupOf(d) {
-    if (isIndependent(d)) return 'independent';
+    // independent: true marks a piece from a shop in PPOEESQUE's own pilot (shops.js).
+    if (d.independent === true || isIndependent(d)) return 'independent';
     const h = domainOf(d);
     const preloved = d.preloved ?? (RESALE.test(`${d.source} ${d.title} ${d.condition}`) || (h && onDomain(h, RESALE_SHOPS)) ? true
       : isLuxuryShop(d) ? false : null);

@@ -7,6 +7,7 @@ import { mockListingSvg } from './mock.js';
 import { cleanAttrs, matchOwn } from './match.js';
 import { createCurator } from './curate.js';
 import { LOOKS } from './example.js';
+import { createShops } from './shops.js';
 
 // The Find the look API as one fetch handler, so the same code runs on Cloudflare Workers and on Node.
 // The widget's files (public/) are served next to it: by Cloudflare's static assets, or by server.js.
@@ -26,8 +27,10 @@ const SECTIONS = [['original'], ['independent', 'new'], ['more']];
  * A source that returns null was skipped (for example, over its free monthly limit).
  * fetch(request, ctx): ctx.waitUntil (Cloudflare) keeps background work going after the response.
  */
-export function createHandler({ config, db, vision, sources = [], catalog, budget, now = () => new Date() }) {
+export function createHandler({ config, db, vision, sources = [], catalog, budget, now = () => new Date(), fetchImpl }) {
   let lastContact = null;
+  // PPOEESQUE for shops: other shops' own finders, and their pieces in the results here.
+  const shops = createShops({ config, db, vision, now, ...(fetchImpl ? { fetchImpl } : {}) });
   const month = () => { const d = now(); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
   // A shop token (from the theme, short-lived) or an app token (from the phone app, longer).
   const who = req => {
@@ -206,8 +209,10 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       const opts = { query, country, currency, designer, maxPrice: Math.max(0, Number(body.maxPrice) || 0) };
       const active = sources.filter(s => !s.forUser || s.forUser(user));
       const errors = {};
-      const [own, ...lists] = await Promise.all([
+      const [own, partner, ...lists] = await Promise.all([
         catalog.list(ctx?.waitUntil?.bind(ctx)).then(ps => matchOwn(item, ps)).catch(err => { console.error(`[search] shop products: ${err.message}`); return []; }),
+        // Matching pieces from the shops in the pilot that let PPOEESQUE show them.
+        shops.partnerDeals(item).catch(err => { console.error(`[search] pilot shops: ${err.message}`); return []; }),
         ...active.map(s => cached(s, body.image, opts).catch(err => {
           errors[s.name] = `${err.message} ${err.detail || ''}`.trim().slice(0, 240);
           console.error(`[search] ${s.name}: ${errors[s.name]}`);
@@ -219,7 +224,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         ? { sources: active.map((s, i) => ({ name: s.name, ...(lists[i] === FAILED ? { error: errors[s.name] || 'failed' }
           : lists[i] === null ? { skipped: true } : { found: lists[i].length, ...(lists[i].debug ? { debug: lists[i].debug } : {}) }) })) }
         : {};
-      const { deals: all, blocked } = curator.curate(mix(lists.filter(l => Array.isArray(l))), { designer });
+      const { deals: all, blocked } = curator.curate(mix([...lists.filter(l => Array.isArray(l)), partner]), { designer });
       // approx: the price in the shopper's currency, roughly, for sorting, filtering and showing "≈".
       for (const d of all) d.approx = d.currency === currency ? d.price : approx(d.price, d.currency, currency);
       // Pre-owned and new are separate sections, each with its own places, so one never crowds out
@@ -232,6 +237,8 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         deals.push(...part.slice(0, show));
         more += Math.max(0, Math.min(part.length, config.memberDeals) - show);
       }
+      // After the answer: count the pilot shops' pieces shown, and keep one shop's products fresh.
+      ctx?.waitUntil?.(Promise.all([shops.noteShown(deals), shops.housekeep()]).catch(err => console.error(`[search] pilot shops: ${err.message}`)));
       return json(200, {
         own,
         deals,
@@ -318,7 +325,12 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
 
   return {
     async fetch(req, ctx) {
-      const { pathname, searchParams } = new URL(req.url);
+      const url = new URL(req.url), { pathname, searchParams } = url;
+      // Shops' own finders (any website may ask; shops.js decides per shop) and the owner's shops page.
+      if (pathname.startsWith('/api/embed/') || pathname.startsWith('/shops/admin')) {
+        const res = await shops.handle(req, url, ctx);
+        if (res) return res;
+      }
       if (pathname.startsWith('/api/')) {
         // Only the shop's own pages may call the API from a browser.
         const origin = req.headers.get('origin');
@@ -334,6 +346,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
           else if (pathname === '/api/reviews' && req.method === 'GET') { res = json(200, await publicReviews()); res.headers.set('Cache-Control', 'public, max-age=60'); }
           // The homepage's live example: no sign-in needed. Browsers may keep it 5 minutes.
           else if (pathname === '/api/example' && req.method === 'GET') { res = json(200, await example(req, searchParams.get('look'), searchParams.get('country'))); res.headers.set('Cache-Control', 'public, max-age=300'); }
+          else if (pathname.startsWith('/api/shops/')) res = await shops.api(req, pathname, ctx);
           else if (pathname === '/api/looks' && req.method === 'GET') { res = json(200, { looks: looks(req.url) }); res.headers.set('Cache-Control', 'public, max-age=3600'); }
           else res = await api(req, pathname, ctx);
         } catch (err) {
@@ -448,7 +461,7 @@ header{display:flex;justify-content:space-between;align-items:baseline;border-bo
 .big{font-size:72px;letter-spacing:-.04em;line-height:1;margin:0}.big small{font-size:22px;color:#6f6f6f;letter-spacing:0}.count{color:#6f6f6f;margin:8px 0 20px}
 .bar{display:grid;grid-template-columns:16px 1fr 36px;gap:10px;align-items:center;font-size:13px;margin:6px 0}.bar i{height:8px;background:#eee;display:block}.bar b{display:block;height:100%;background:#000}.bar span:last-child{text-align:right;color:#6f6f6f}
 h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:500;border-top:1px solid #000;padding-top:14px}table{width:100%;border-collapse:collapse;font-size:14px}td{border-bottom:1px solid #e4e4e4;padding:12px 8px 12px 0;vertical-align:top}td.n{font-weight:600;font-size:16px}.m{color:#6f6f6f;font-size:12px}td:first-child{white-space:nowrap;color:#6f6f6f;font-size:12px}h2{margin-top:48px}.acts{white-space:nowrap}.acts form{display:inline}.acts button{font:inherit;font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:10px 14px;margin:0 6px 6px 0;border:1px solid #000;background:#fff;color:#000;cursor:pointer}.acts button:hover{background:#000;color:#fff}</style></head>
-<body><main><header><span>PPOEESQUE · Ratings</span><span>Private page</span></header>
+<body><main><header><span>PPOEESQUE · Ratings</span><span><a href="/shops/admin?key=${esc(encodeURIComponent(rv.key || ''))}" style="color:inherit">Shops</a></span></header>
 <div class="grid"><section><p class="k">All time</p><p class="big">${avg(all)}<small> / 5</small></p><p class="count">${all.count} rating${all.count === 1 ? '' : 's'}</p>${bars(all)}</section>
 <section><p class="k">This month</p><p class="big">${avg(month)}<small> / 5</small></p><p class="count">${month.count} rating${month.count === 1 ? '' : 's'}</p>${bars(month)}</section></div>
 <h2 id="reviews">Reviews waiting (${rv.pending.length})</h2><p class="m">Approve to show a review on the website. Hide spam, abuse and personal details only: by EU consumer rules, bad reviews must be shown like good ones.</p>${reviewRows(rv.pending, rv.key, ['approved', 'hidden'])}

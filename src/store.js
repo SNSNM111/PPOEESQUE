@@ -2,6 +2,8 @@
 // each shop product, and shoppers' 1 to 5 ratings of their searches. Runs on any SQLite that takes one statement at a time: node:sqlite when the app
 // runs on Node, and a Durable Object's built-in SQLite on Cloudflare.
 //   sql: { get(query, ...args) -> row or undefined, all(query, ...args) -> rows, run(query, ...args) }
+// The shops of the pilot (PPOEESQUE for shops) are in shopstore.js and share this store.
+import { createShopStore, SHOP_METHODS } from './shopstore.js';
 
 const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS usage (customer TEXT NOT NULL, month TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (customer, month))',
@@ -16,9 +18,11 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS reviews (customer TEXT PRIMARY KEY, name TEXT NOT NULL, stars INTEGER NOT NULL, text TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'pending\', created INTEGER NOT NULL, updated INTEGER NOT NULL)'
 ];
 
-export function createStore(sql) {
+/** fetchImpl: how the store reads a shop's public product list (default: fetch). */
+export function createStore(sql, { fetchImpl } = {}) {
   for (const s of SCHEMA) sql.run(s);
   return {
+    ...createShopStore(sql, fetchImpl ? { fetchImpl } : {}),
     usage: (customer, month) => sql.get('SELECT count FROM usage WHERE customer = ? AND month = ?', customer, month)?.count ?? 0,
     addUsage: (customer, month) => { sql.run('INSERT INTO usage (customer, month, count) VALUES (?, ?, 1) ON CONFLICT (customer, month) DO UPDATE SET count = count + 1', customer, month); },
     addUsageBy: (customer, month, n) => { sql.run('INSERT INTO usage (customer, month, count) VALUES (?, ?, ?) ON CONFLICT (customer, month) DO UPDATE SET count = count + excluded.count', customer, month, n); },
@@ -62,4 +66,4 @@ export function createStore(sql) {
 }
 
 /** The store's method names, for calling it from outside a Durable Object. */
-export const STORE_METHODS = ['usage', 'addUsage', 'addUsageBy', 'saved', 'savedCount', 'save', 'unsave', 'attrs', 'putAttrs', 'kept', 'keep', 'rate', 'ratingSummary', 'recentRatings', 'myReview', 'putReview', 'reviews', 'reviewSummary', 'setReview'];
+export const STORE_METHODS = ['usage', 'addUsage', 'addUsageBy', 'saved', 'savedCount', 'save', 'unsave', 'attrs', 'putAttrs', 'kept', 'keep', 'rate', 'ratingSummary', 'recentRatings', 'myReview', 'putReview', 'reviews', 'reviewSummary', 'setReview', ...SHOP_METHODS];

@@ -3652,3 +3652,91 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 .ppq-rv__form .ppq-cta { justify-self: start; margin-top: 12px; }
 .ppq-rv__form .ppq-cta[disabled] { opacity: 0.5; cursor: default; }
 .ppq-rv__msg { margin: 4px 0 0; min-height: 1.5em; font-size: 14px; color: var(--ppq-mut); }
+
+/* ---------- For shops (sections/ppq-shops.liquid) ---------- */
+.ppq-shops { color: var(--ppq-ink); }
+.ppq-shops [hidden] { display: none !important; }
+.ppq-shops__head { padding-block: clamp(72px, 10vw, 168px) clamp(56px, 7vw, 112px); }
+.ppq-shops__lede { margin: 32px 0 36px; max-width: 46ch; font-size: clamp(18px, 1.7vw, 24px); line-height: 1.42; letter-spacing: -0.01em; }
+.ppq-shops__steps { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--ppq-ink); }
+.ppq-shops__steps li { padding: 28px 0 36px; border-bottom: 1px solid var(--ppq-line); }
+.ppq-shops__steps .ppq-label { color: var(--ppq-mut); }
+.ppq-shops__steps h2 { margin: 14px 0 10px; font-family: var(--font-heading--family); font-weight: 400; font-size: clamp(24px, 2.4vw, 34px); line-height: 1.05; letter-spacing: -0.03em; text-transform: none; }
+.ppq-shops__steps p { margin: 0; max-width: 38ch; color: var(--ppq-mut); font-size: 16px; line-height: 1.55; }
+@media screen and (min-width: 900px) {
+  .ppq-shops__steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ppq-shops__steps li { padding: 32px clamp(24px, 3vw, 48px) 56px 0; border-bottom: 0; }
+  .ppq-shops__steps li + li { padding-left: clamp(24px, 3vw, 48px); border-left: 1px solid var(--ppq-line); }
+}
+.ppq-shops__facts { margin: 0; padding-block: clamp(40px, 5vw, 72px) clamp(72px, 9vw, 144px); display: grid; gap: 28px clamp(24px, 3vw, 48px); border-top: 1px solid var(--ppq-line); }
+@media screen and (min-width: 600px) { .ppq-shops__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media screen and (min-width: 1100px) { .ppq-shops__facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ppq-shops__facts dt { margin: 0 0 8px; font-size: 17px; font-weight: 500; letter-spacing: -0.01em; }
+.ppq-shops__facts dd { margin: 0; max-width: 34ch; color: var(--ppq-mut); font-size: 15px; line-height: 1.55; }
+
+.ppq-shops__join { padding-block: clamp(88px, 11vw, 176px); background: #f3f3f1; scroll-margin-top: 72px; }
+.ppq-shops__grid { display: grid; gap: 40px clamp(40px, 6vw, 112px); }
+@media screen and (min-width: 900px) { .ppq-shops__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.ppq-shops__text { margin: 28px 0 0; max-width: 40ch; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.45; letter-spacing: -0.01em; }
+.ppq-shops__form { display: grid; gap: 28px; align-content: start; }
+.ppq-shops__field { display: grid; gap: 8px; }
+.ppq-shops__field--short { max-width: 420px; margin-top: 24px; }
+.ppq-shops__field .ppq-label { color: var(--ppq-mut); }
+.ppq-shops__field input, .ppq-shops__field select {
+  width: 100%; min-height: 52px; padding: 0; border: 0; border-bottom: 1px solid var(--ppq-ink); border-radius: 0; background: transparent;
+  font: inherit; font-size: 18px; color: var(--ppq-ink); outline: none; -webkit-appearance: none; appearance: none;
+}
+.ppq-shops__field input::placeholder { color: rgba(0, 0, 0, 0.38); }
+.ppq-shops__field select {
+  padding-right: 28px; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/svg%3E") right 4px center / 12px 8px no-repeat;
+}
+.ppq-shops__field input:focus-visible, .ppq-shops__field select:focus-visible { border-bottom-width: 2px; }
+.ppq-shops__check { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 14px; align-items: start; font-size: 16px; line-height: 1.5; cursor: pointer; }
+.ppq-shops__check input { width: 24px; height: 24px; margin: 0; border: 1px solid var(--ppq-ink); border-radius: 0; background: #fff; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.ppq-shops__check input:checked { background: var(--ppq-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") center / 20px no-repeat; }
+.ppq-shops__check input:focus-visible { outline: 2px solid var(--ppq-ink); outline-offset: 2px; }
+.ppq-shops__check input:disabled, .ppq-shops__field select:disabled { opacity: 0.5; }
+.ppq-shops__trap { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.ppq-shops__msg { margin: 0; font-size: 15px; line-height: 1.5; color: #b00020; }
+.ppq-shops__msg.is-good { color: var(--ppq-ink); }
+.ppq-shops__send { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+.ppq-shops__fine { margin: 0; max-width: 62ch; color: var(--ppq-mut); font-size: 13px; line-height: 1.55; }
+.ppq-shops .ppq-cta[disabled] { opacity: 0.5; cursor: default; }
+.ppq-cta--ghost { background: transparent; color: var(--ppq-ink); }
+.ppq-cta--ghost:hover { background: var(--ppq-ink); color: #fff; }
+
+.ppq-shops__dash { padding-block: clamp(56px, 8vw, 128px) clamp(88px, 11vw, 176px); }
+.ppq-shops__dash .ppq-title { font-size: clamp(40px, 5.4vw, 88px); overflow-wrap: anywhere; }
+.ppq-shops__status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 20px 0 0; font-size: 17px; color: var(--ppq-mut); }
+.ppq-shops__pill { padding: 6px 10px; border: 1px solid var(--ppq-ink); color: var(--ppq-ink); }
+.ppq-shops__pill[data-state="approved"] { background: var(--ppq-ink); color: #fff; }
+.ppq-shops__pill:empty { display: none; }
+.ppq-shops__note { margin: 36px 0 0; max-width: 60ch; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.45; letter-spacing: -0.01em; }
+.ppq-shops__keep { margin-top: 36px; padding: clamp(20px, 3vw, 32px); background: #f3f3f1; max-width: 860px; }
+.ppq-shops__keep h2, .ppq-shops__panel h2 { margin: 0 0 12px; }
+.ppq-shops__keep p { margin: 0 0 16px; max-width: 56ch; font-size: 15px; line-height: 1.55; }
+.ppq-shops__copy { display: grid; gap: 12px; }
+@media screen and (min-width: 700px) { .ppq-shops__copy { grid-template-columns: minmax(0, 1fr) auto; } }
+.ppq-shops__copy input { width: 100%; min-height: 52px; padding: 0 14px; border: 1px solid var(--ppq-ink); border-radius: 0; background: #fff; color: var(--ppq-ink); font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.ppq-shops__stats { margin: 48px 0 0; display: grid; border-top: 1px solid var(--ppq-ink); }
+.ppq-shops__stats > div { padding: 20px 0 24px; border-bottom: 1px solid var(--ppq-line); }
+.ppq-shops__stats dt { color: var(--ppq-mut); }
+.ppq-shops__stats dd { margin: 10px 0 0; font-family: var(--font-heading--family); font-size: clamp(44px, 5vw, 72px); line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.ppq-shops__stats dd.ppq-shops__sub { margin-top: 10px; max-width: 32ch; font-family: inherit; font-size: 14px; line-height: 1.5; letter-spacing: 0; color: var(--ppq-mut); }
+@media screen and (min-width: 900px) {
+  .ppq-shops__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ppq-shops__stats > div { padding: 24px clamp(20px, 3vw, 40px) 32px 0; }
+  .ppq-shops__stats > div + div { padding-left: clamp(20px, 3vw, 40px); border-left: 1px solid var(--ppq-line); }
+}
+.ppq-shops__bar { height: 2px; background: var(--ppq-line); }
+.ppq-shops__bar i { display: block; height: 100%; width: 0; background: var(--ppq-ink); transition: width 0.6s; }
+.ppq-shops__panel { margin-top: clamp(48px, 6vw, 88px); max-width: 860px; }
+.ppq-shops__how { margin: 0 0 20px; padding-left: 20px; display: grid; gap: 8px; font-size: 16px; line-height: 1.55; }
+.ppq-shops__code { margin: 0 0 16px; padding: 18px; background: #111; color: #fff; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+.ppq-shops__panel .ppq-cta + .ppq-shops__fine { margin-top: 16px; }
+.ppq-shops__panel .ppq-shops__send { margin-top: 28px; }
+.ppq-shops__try { margin-top: 20px; padding: clamp(16px, 3vw, 32px); border: 1px solid var(--ppq-line); }
+.ppq-shops__foot { margin: clamp(56px, 7vw, 96px) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; color: var(--ppq-mut); font-size: 14px; }
+.ppq-shops__foot a { color: var(--ppq-ink); text-underline-offset: 4px; }
+.ppq-shops__leave { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ppq-mut); font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }

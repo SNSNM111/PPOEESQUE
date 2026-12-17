@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createStore } from './store.js';
 
 // The store in a SQLite file, for running the app on Node.
-export function openDb(file) {
+export function openDb(file, options = {}) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
   const db = new DatabaseSync(file);
   if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL');
@@ -14,6 +14,6 @@ export function openDb(file) {
     get: (q, ...a) => prep(q).get(...a),
     all: (q, ...a) => prep(q).all(...a),
     run: (q, ...a) => { prep(q).run(...a); }
-  });
+  }, options);
   return { ...store, close: () => db.close() };
 }

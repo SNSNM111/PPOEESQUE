@@ -2,7 +2,7 @@
   Section contract.
   The PPOEESQUE footer: one quiet line with the copyright and a few links.
   @example
-  <!-- Footer group: the logo and "© 2026" on the left, About, For designers, Contact and policies on the right -->
+  <!-- Footer group: the logo and "© 2026" on the left, About, For designers, For shops, Contact and policies on the right -->
 {% endcomment %}
 <div class="ppq-footer ppq-label">
   <div class="ppq-container ppq-footer__row">
@@ -21,6 +21,7 @@
         {%- assign designers = pages['for-designers'] -%}
         {%- if designers.url != blank -%}<a href="{{ designers.url }}">For designers</a>{%- endif -%}
       {%- endif -%}
+      {%- if section.settings.show_shops -%}<a href="{{ routes.root_url }}?view=shops">For shops</a>{%- endif -%}
       {%- if section.settings.contact_url != blank -%}
         <a href="{{ section.settings.contact_url }}">{{ section.settings.contact_label | default: 'Contact' | escape }}</a>
       {%- endif -%}
@@ -42,6 +43,7 @@
     { "type": "link_list", "id": "menu", "label": "Footer links", "info": "Optional. Without a menu, About and For designers are shown." },
     { "type": "url", "id": "instagram_url", "label": "Instagram" },
     { "type": "text", "id": "contact_label", "label": "Contact link", "default": "Contact" },
+    { "type": "checkbox", "id": "show_shops", "label": "Show the For shops link", "default": true, "info": "Goes to the page where other shops sign up for the photo finder." },
     { "type": "text", "id": "contact_url", "label": "Contact link goes to", "default": "/pages/about-us#contact", "info": "The contact form at the bottom of the About page. Leave empty to hide the link." }
   ],
   "presets": [{ "name": "PPOEESQUE footer" }]

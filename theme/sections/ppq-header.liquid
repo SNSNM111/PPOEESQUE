@@ -22,7 +22,7 @@
 <div class="ppq-header">
   <div class="ppq-container ppq-header__row">
     <nav class="ppq-header__nav" aria-label="Main">
-      <a href="{{ finder_url }}"{% if request.path == finder_url or template.name == 'index' and finder_url == routes.root_url %} aria-current="page"{% endif %}>{{ home_label | escape }}</a>
+      <a href="{{ finder_url }}"{% if template.suffix != 'shops' and request.path == finder_url or template.name == 'index' and finder_url == routes.root_url %} aria-current="page"{% endif %}>{{ home_label | escape }}</a>
       <a href="{{ about_url }}"{% if request.path == about_url %} aria-current="page"{% endif %}>{{ about_label | escape }}</a>
     </nav>
     <a class="ppq-wordmark" href="{{ routes.root_url }}" aria-label="{{ shop.name | escape }}, home">{% render 'ppq-logo' %}</a>

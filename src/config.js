@@ -61,6 +61,16 @@ export function loadConfig(env = process.env) {
       exampleMonthly: num(env.EXAMPLE_MONTHLY_SEARCHES, 30),
       exampleKeepDays: num(env.EXAMPLE_KEEP_DAYS, 7)
     },
+    // PPOEESQUE for shops (the pilot): other shops put the finder on their own site.
+    shops: {
+      enabled: env.SHOPS !== 'off',
+      // Photo searches a shop's visitors may make in a month, and one visitor in a day.
+      monthly: num(env.SHOP_SEARCHES_PER_MONTH, 100),
+      visitorDaily: num(env.SHOP_VISITOR_SEARCHES_PER_DAY, 5),
+      // The most products read from one shop, and how often its list is read again.
+      maxProducts: num(env.SHOP_MAX_PRODUCTS, 500),
+      refreshHours: num(env.SHOP_REFRESH_HOURS, 24)
+    },
     ebay: {
       clientId: env.EBAY_CLIENT_ID || '',
       clientSecret: env.EBAY_CLIENT_SECRET || '',

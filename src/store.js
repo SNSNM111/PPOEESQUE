@@ -7,6 +7,8 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS usage (customer TEXT NOT NULL, month TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (customer, month))',
   'CREATE TABLE IF NOT EXISTS saved (customer TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (customer, id))',
   'CREATE TABLE IF NOT EXISTS product_attrs (id TEXT PRIMARY KEY, updated TEXT NOT NULL, data TEXT NOT NULL)',
+  // Results kept between visits, such as the homepage example's Google Shopping listings.
+  'CREATE TABLE IF NOT EXISTS kept (key TEXT PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL)',
   // One rating per photo search: rating the same search again replaces it.
   'CREATE TABLE IF NOT EXISTS ratings (customer TEXT NOT NULL, search TEXT NOT NULL, stars INTEGER NOT NULL, note TEXT NOT NULL DEFAULT \'\', member INTEGER NOT NULL DEFAULT 0, found INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, PRIMARY KEY (customer, search))'
 ];
@@ -23,6 +25,9 @@ export function createStore(sql) {
     unsave: (customer, id) => { sql.run('DELETE FROM saved WHERE customer = ? AND id = ?', customer, id); },
     attrs: id => { const r = sql.get('SELECT updated, data FROM product_attrs WHERE id = ?', id); return r ? { updated: r.updated, data: JSON.parse(r.data) } : null; },
     putAttrs: (id, updated, data) => { sql.run('INSERT OR REPLACE INTO product_attrs (id, updated, data) VALUES (?, ?, ?)', id, updated, JSON.stringify(data)); },
+    /** A kept result and when it was kept (milliseconds), or null. */
+    kept: key => { const r = sql.get('SELECT at, data FROM kept WHERE key = ?', key); return r ? { at: Number(r.at), data: JSON.parse(r.data) } : null; },
+    keep: (key, data) => { sql.run('INSERT OR REPLACE INTO kept (key, at, data) VALUES (?, ?, ?)', key, Date.now(), JSON.stringify(data)); },
     rate: (customer, search, stars, note, member, found) => {
       sql.run('INSERT INTO ratings (customer, search, stars, note, member, found, created) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (customer, search) DO UPDATE SET stars = excluded.stars, note = CASE WHEN excluded.note <> \'\' THEN excluded.note ELSE ratings.note END, created = excluded.created',
         customer, search, stars, note, member ? 1 : 0, found ? 1 : 0, Date.now());
@@ -40,4 +45,4 @@ export function createStore(sql) {
 }
 
 /** The store's method names, for calling it from outside a Durable Object. */
-export const STORE_METHODS = ['usage', 'addUsage', 'addUsageBy', 'saved', 'savedCount', 'save', 'unsave', 'attrs', 'putAttrs', 'rate', 'ratingSummary', 'recentRatings'];
+export const STORE_METHODS = ['usage', 'addUsage', 'addUsageBy', 'saved', 'savedCount', 'save', 'unsave', 'attrs', 'putAttrs', 'kept', 'keep', 'rate', 'ratingSummary', 'recentRatings'];

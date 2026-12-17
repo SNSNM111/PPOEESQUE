@@ -55,7 +55,11 @@ export function loadConfig(env = process.env) {
       forAll: env.LENS_FOR === 'all',
       // Which SerpApi searches to run for each piece, sharing the monthly searches: 'shopping'
       // (Google Shopping, by the piece's description) and/or 'lens' (Google Lens, by its picture).
-      use: list(env.SERPAPI_USE || 'shopping').filter(u => u === 'shopping' || u === 'lens')
+      use: list(env.SERPAPI_USE || 'shopping').filter(u => u === 'shopping' || u === 'lens'),
+      // The homepage example's share: its Google Shopping listings are kept EXAMPLE_KEEP_DAYS and
+      // refreshed with at most EXAMPLE_MONTHLY_SEARCHES of the monthly searches (the rest are shoppers').
+      exampleMonthly: num(env.EXAMPLE_MONTHLY_SEARCHES, 30),
+      exampleKeepDays: num(env.EXAMPLE_KEEP_DAYS, 7)
     },
     ebay: {
       clientId: env.EBAY_CLIENT_ID || '',

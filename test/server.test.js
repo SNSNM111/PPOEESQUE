@@ -163,6 +163,40 @@ test('homepage example: live listings for a real photo, no sign-in, no paid sour
   assert.equal((await (await fetch(base + '/api/example?look=nope')).json()).look, 'denim', 'unknown looks fall back to the first');
 });
 
+test('homepage example: Google Shopping listings are kept between visits and capped per month', async () => {
+  const db = openDb(':memory:');
+  const vision = createMockVision();
+  const catalog = createCatalog({ shopDomain: 'ppoeesque.com', currency: 'EUR', refreshMinutes: 60, fixture: new URL('./fixtures/products.json', import.meta.url).pathname, db, describeProducts: vision.describeProducts });
+  const calls = [];
+  const shopping = {
+    name: 'Google Shopping', forUser: () => true, left: async () => 250 - calls.length,
+    async searchByImage(img, opts) {
+      calls.push(opts.query);
+      return [{ id: `gs:${calls.length}`, source: 'Dior.com', title: `Dior ${opts.query}`, price: 2600, currency: 'EUR', was: null, off: 0, condition: '', preloved: false, url: `https://www.google.com/search?ibp=oshop&q=${calls.length}` }];
+    }
+  };
+  const cfg = { ...config, independentDesigners: [], lens: { exampleMonthly: 4, exampleKeepDays: 7 } };
+  const sources = [{ name: 'Shopify stores', ...createMockShopCatalog('https://example.test') }, shopping];
+  const get = (app, look) => app.fetch(new Request(`https://app.test/api/example?look=${look}`)).then(r => r.json());
+  const first = createApp({ config: cfg, db, vision, sources, catalog });
+  const denim = await get(first, 'denim');
+  assert.equal(calls.length, 3, 'one Google Shopping search per piece');
+  for (const p of denim.pieces) assert.ok(p.new.some(d => d.source === 'Dior.com'), p.key);
+  const gown = await get(first, 'gown');
+  assert.equal(calls.length, 4);
+  assert.equal(gown.pieces[0].new[0].source, 'Dior.com', 'the recognised designer comes first in New');
+  // Another server (another Cloudflare isolate) uses the kept listings: no new searches.
+  const second = createApp({ config: cfg, db, vision, sources, catalog });
+  const again = await get(second, 'denim');
+  assert.equal(calls.length, 4);
+  assert.ok(again.pieces.every(p => p.new.some(d => d.source === 'Dior.com')));
+  // The month's example searches are used up: nothing new is searched, and pieces without kept listings still show the free sources.
+  const wrap = await get(second, 'wrap');
+  assert.equal(calls.length, 4);
+  assert.ok(!wrap.pieces[0].new.some(d => d.source === 'Dior.com'));
+  assert.ok(wrap.pieces[0].preowned.length > 0);
+});
+
 test('saved deals: add, list, remove', async () => {
   const t = makeToken(333, false, SECRET);
   const deal = { id: 'ebay:mock-1', source: 'eBay', title: 'Sample', price: 99.99, currency: 'EUR', url: 'https://www.ebay.com/', image: 'https://example.test/x.svg' };

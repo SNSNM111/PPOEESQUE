@@ -217,7 +217,7 @@ All settings are listed in `.env.example`.
 - `src/ebay.js`: eBay token and image search
 - `src/lens.js`: Google Lens through SerpApi, capped at the free plan
 - `src/curate.js`: puts outside results in PPOEESQUE's order: designers first, fast fashion last
-- `src/example.js` (made by a script from the photos in `public/example/`): the homepage's Example results: three free Unsplash street photos, shown from the shoulders down and read once by the photo reader, with their pieces. `GET /api/looks` lists the photos and pieces; `GET /api/example?look=<key>` searches one photo's pieces live with the free sources only, no sign-in and no Claude, kept 10 minutes per country
+- `src/example.js` (made by a script from the photos in `public/example/`): the homepage's Example results: three free Unsplash street photos, shown from the shoulders down and read once by the photo reader, with their pieces. `GET /api/looks` lists the photos and pieces; `GET /api/example?look=<key>[&country=NL]` searches one photo's pieces, no sign-in and no Claude: Shopify stores live (kept 10 minutes), and Google Shopping kept `EXAMPLE_KEEP_DAYS` (7) and refreshed with at most `EXAMPLE_MONTHLY_SEARCHES` (30) of the monthly SerpApi searches, then the last kept listings are shown. Shopify results are kept 10 minutes per country
 - `src/links.js`: search links to resale shops
 - `src/fx.js`: rough exchange rates for sorting
 - `src/catalog.js`: reads and tags shop products

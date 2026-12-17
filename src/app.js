@@ -88,30 +88,52 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
     return data;
   }
 
-  // The homepage's example: a few real photos (src/example.js), and live listings for the pieces of
+  // The homepage's example: a few real photos (src/example.js), and real listings for the pieces of
   // one of them, so the example only ever shows real pieces for sale. No sign-in and no Claude: each
-  // photo was read once, and only free sources without a monthly limit are searched.
-  // GET /api/looks lists the photos and their pieces; GET /api/example?look=<key> searches one look,
-  // kept 10 minutes per look and country. Photos and tab pictures are served from /example/.
+  // photo was read once. Free sources without a monthly limit (Shopify stores) are searched live,
+  // kept 10 minutes per look and country. Sources with a monthly limit (Google Shopping) are kept
+  // for EXAMPLE_KEEP_DAYS and refreshed with at most EXAMPLE_MONTHLY_SEARCHES a month; when that runs
+  // out, the last listings kept are shown, however old.
+  // GET /api/looks lists the photos and their pieces; GET /api/example?look=<key> searches one look.
+  // Photos and tab pictures are served from /example/.
   const looks = base => LOOKS.map(L => ({
     key: L.key, label: L.label, alt: L.alt, credit: L.credit, width: L.width, height: L.height,
     photo: new URL('/' + L.photo, base).href,
     pieces: L.pieces.map(p => ({ key: p.key, label: p.label, designer: p.designer, box: p.box, thumb: new URL('/' + p.thumb, base).href }))
   }));
   const exampleCache = new Map();
-  async function example(req, key) {
+  const EXAMPLE_COUNTER = '__example_searches';
+  async function keptSearch(source, piece, look, opts) {
+    const key = `example:${source.name}:${look}:${piece.key}:${opts.country}:${opts.query}`;
+    const old = await db.kept(key);
+    const fresh = old && Date.now() - old.at < (config.lens?.exampleKeepDays ?? 7) * 86_400_000;
+    if (fresh) return old.data;
+    const monthly = config.lens?.exampleMonthly ?? 30;
+    if (await db.usage(EXAMPLE_COUNTER, month()) >= monthly || (source.left && await source.left() <= 0)) return old ? old.data : null;
+    await db.addUsage(EXAMPLE_COUNTER, month());
+    const data = await source.searchByImage(piece.image, opts);
+    if (!Array.isArray(data)) return old ? old.data : null;
+    await db.keep(key, data);
+    return data;
+  }
+  async function example(req, key, countryParam) {
     const look = LOOKS.find(L => L.key === key) || LOOKS[0];
-    const { country, currency } = shopperOf(req, {});
+    // The country from the page (?country=, as Shopify knows it), else Cloudflare's guess.
+    const { country, currency } = shopperOf(req, { country: countryParam });
     const id = `${look.key}:${country}`;
     const hit = exampleCache.get(id);
     if (hit && Date.now() - hit.at < 10 * 60_000) return hit.data;
     const free = sources.filter(s => !s.left && !s.forUser);
+    const limited = sources.filter(s => s.left && s.name === 'Google Shopping');
     const pieces = await Promise.all(look.pieces.map(async p => {
       // The same search the finder makes: the likely designer, when recognised, comes first.
       const designer = p.designer || '';
       const query = (designer && !p.query.toLowerCase().includes(designer.toLowerCase()) ? `${designer} ${p.query}` : p.query).slice(0, 100);
       const opts = { query, country, currency, maxPrice: 0 };
-      const lists = await Promise.all(free.map(s => cached(s, p.image, opts).catch(err => { console.error(`[example] ${s.name}: ${err.message} ${err.detail || ''}`); return FAILED; })));
+      const lists = await Promise.all([
+        ...free.map(s => cached(s, p.image, opts).catch(err => { console.error(`[example] ${s.name}: ${err.message} ${err.detail || ''}`); return FAILED; })),
+        ...limited.map(s => keptSearch(s, p, look.key, opts).catch(err => { console.error(`[example] ${s.name}: ${err.message} ${err.detail || ''}`); return null; }))
+      ]);
       const { deals: all } = curator.curate(mix(lists.filter(l => Array.isArray(l))), { designer });
       for (const d of all) d.approx = d.currency === currency ? d.price : approx(d.price, d.currency, currency);
       // The same range the finder shows: the middle half of the pre-loved prices found.
@@ -123,7 +145,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         preowned: all.filter(d => d.group === 'original').slice(0, 6),
         new: all.filter(d => d.group === 'independent' || d.group === 'new').slice(0, 6),
         range: pre.length >= 3 ? { low: at(0.25), high: at(0.75), n: pre.length } : null,
-        error: lists.length > 0 && lists.every(l => l === FAILED)
+        error: lists.length > 0 && lists.every(l => l === FAILED || l === null)
       };
     }));
     const data = { country, currency, affiliate: free.some(s => s.affiliate), look: look.key, pieces };
@@ -279,7 +301,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
           // The average rating, for showing on the site: no sign-in needed.
           else if (pathname === '/api/rating-summary' && req.method === 'GET') res = json(200, await publicSummary());
           // The homepage's live example: no sign-in needed. Browsers may keep it 5 minutes.
-          else if (pathname === '/api/example' && req.method === 'GET') { res = json(200, await example(req, searchParams.get('look'))); res.headers.set('Cache-Control', 'public, max-age=300'); }
+          else if (pathname === '/api/example' && req.method === 'GET') { res = json(200, await example(req, searchParams.get('look'), searchParams.get('country'))); res.headers.set('Cache-Control', 'public, max-age=300'); }
           else if (pathname === '/api/looks' && req.method === 'GET') { res = json(200, { looks: looks(req.url) }); res.headers.set('Cache-Control', 'public, max-age=3600'); }
           else res = await api(req, pathname, ctx);
         } catch (err) {

@@ -4724,6 +4724,19 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   color: #fff;
 }
 
+/* Who took the photo, small, under everything. */
+.ppq-hunt__credit {
+  margin: clamp(28px, 4vw, 48px) 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #8c8c8c;
+}
+
+.ppq-hunt__credit a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
 /* The searches pile up and the pieces are found one after another, each time a way is shown. */
 @media (prefers-reduced-motion: no-preference) {
   .ppq-hunt__side.is-play .ppq-hunt__q,

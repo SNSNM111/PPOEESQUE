@@ -38,10 +38,10 @@
   assign k = p | append: 'link_label'
   assign link_label = s[k]
   comment
-    Where the first three pieces are in the built-in photo (the coat, the bag, the boots), as a
+    Where the first three pieces are in the built-in photo (the dress, the bag, the boots), as a
     share of its width and height.
   endcomment
-  assign spots = '47% 27%|70% 60%|48% 84%' | split: '|'
+  assign spots = '42% 40%|67% 62%|45% 85%' | split: '|'
 -%}
 <section class="ppq-hunt" data-ppq-hunt {{ attrs }}>
   <div class="ppq-container">
@@ -85,7 +85,7 @@
         {%- comment -%} The same look with PPOEESQUE: one photo, and every piece in it found. Tap a piece to see it in the photo. {%- endcomment -%}
         <div class="ppq-hunt__found">
           <span class="ppq-hunt__photo">
-            <img src="{{ 'ppq-look-sm.jpg' | asset_url }}" srcset="{{ 'ppq-look-sm.jpg' | asset_url }} 360w, {{ 'ppq-runway-1-lg.jpg' | asset_url }} 1000w" sizes="(min-width: 900px) 240px, 45vw" alt="A red and black printed coat with a matching bag and black boots with a red cuff, on a runway" loading="lazy" width="360" height="480">
+            <img src="{{ 'ppq-compare-look-sm.jpg' | asset_url }}" srcset="{{ 'ppq-compare-look-sm.jpg' | asset_url }} 360w, {{ 'ppq-compare-look-lg.jpg' | asset_url }} 900w" sizes="(min-width: 900px) 240px, 45vw" alt="A red and white striped shirt dress with a wide leather belt, a black and red leather bucket bag and black boots with a white cuff, on a runway" loading="lazy" width="360" height="480">
             <em class="ppq-label">One photo</em>
             {%- assign n = 0 -%}
             {%- for piece in new_pieces -%}
@@ -131,6 +131,8 @@
         </div>
       </div>
     {%- endif -%}
+    {%- comment -%} The photo is free to use with a credit (CC BY 2.0), cut at the neck so no face shows. {%- endcomment -%}
+    <p class="ppq-hunt__credit">Photo: <a href="https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(51000367266).jpg" target="_blank" rel="noopener">Alexander McQueen, Fall/Winter 2018</a>, by Christopher Macsurak, <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a>, cropped</p>
   </div>
 </section>
 <script>

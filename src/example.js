@@ -147,7 +147,7 @@ export const LOOKS = [
    {
     "key": "dress",
     "label": "Satin wrap dress",
-    "query": "Mustard satin wrap dress",
+    "query": "Mustard yellow silk wrap midi dress",
     "designer": "",
     "item": {
      "category": "dress",

@@ -52,21 +52,20 @@
   assign sig = payload | hmac_sha256: section.settings.secret
 -%}
 {%- if section.settings.hero_image_on -%}
-  {%- comment -%} The headline over a full-width photo. Without a chosen photo, the shoe in the theme is used. {%- endcomment -%}
+  {%- comment -%}
+    The headline at the top of the homepage. With a chosen photo: white words over the photo.
+    Without one: a paper card over the theme's painted background, which is PPOEESQUE's own
+    artwork, so there is no photo to get permission for.
+  {%- endcomment -%}
+  {%- if section.settings.hero_image -%}
   <div class="ppq-hero">
     <picture class="ppq-hero__bg">
-      {%- if section.settings.hero_image -%}
-        {%- assign fp = section.settings.hero_image.presentation.focal_point | default: '50% 50%' -%}
-        {{ section.settings.hero_image | image_url: width: 2880 | image_tag: fetchpriority: 'high', loading: 'eager', widths: '750, 1200, 1600, 2400, 2880', sizes: '100vw', alt: section.settings.hero_image_alt, style: fp | prepend: 'object-position: ' }}
-      {%- else -%}
-        <source media="(min-width: 900px)" srcset="{{ 'ppq-hero-wide-1600.jpg' | asset_url }} 1600w, {{ 'ppq-hero-wide-2880.jpg' | asset_url }} 2880w" sizes="100vw" width="2880" height="1500">
-        <img
-          src="{{ 'ppq-hero-tall-1200.jpg' | asset_url }}"
-          srcset="{{ 'ppq-hero-tall-750.jpg' | asset_url }} 750w, {{ 'ppq-hero-tall-1200.jpg' | asset_url }} 1200w"
-          sizes="100vw" width="1200" height="2100" fetchpriority="high" loading="eager"
-          alt="{{ section.settings.hero_image_alt | escape }}">
-      {%- endif -%}
+      {%- assign fp = section.settings.hero_image.presentation.focal_point | default: '50% 50%' -%}
+      {{ section.settings.hero_image | image_url: width: 2880 | image_tag: fetchpriority: 'high', loading: 'eager', widths: '750, 1200, 1600, 2400, 2880', sizes: '100vw', alt: section.settings.hero_image_alt, style: fp | prepend: 'object-position: ' }}
     </picture>
+  {%- else -%}
+  <div class="ppq-hero ppq-hero--art" style="--ppq-hero-wide: url('{{ 'ppq-texture-wide.jpg' | asset_url }}'); --ppq-hero-tall: url('{{ 'ppq-texture-tall.jpg' | asset_url }}');">
+  {%- endif -%}
     <div class="ppq-container ppq-hero__inner">
       <div class="ppq-hero__words">
         {%- if section.settings.heading != blank -%}
@@ -139,7 +138,7 @@
           {%- if section.settings.demo_image %}
             data-demo="{{ section.settings.demo_image | image_url: width: 900 }}"
           {%- else %}
-            data-demo="{{ 'ppq-example-look.jpg' | asset_url }}"
+            data-demo="{{ 'ppq-runway-1-lg.jpg' | asset_url }}"
           {%- endif %}
           data-demo-boxes="{{ section.settings.demo_boxes | escape }}"
           data-demo-labels="{{ section.settings.demo_labels | escape }}"
@@ -289,20 +288,20 @@
     {
       "type": "checkbox",
       "id": "hero_image_on",
-      "label": "Show a photo behind the heading",
+      "label": "Show the large top with a picture behind the heading",
       "default": true
     },
     {
       "type": "image_picker",
       "id": "hero_image",
       "label": "Photo behind the heading",
-      "info": "Optional. Without one, the shoe photo in the theme is used. Choose a calm photo with space for the text; set its focal point in Shopify so the important part stays in view."
+      "info": "Optional. Without one, the painted background in the theme is used. Only use a photo you took yourself or have written permission to use. Choose a calm photo with space for the text; set its focal point in Shopify so the important part stays in view."
     },
     {
       "type": "text",
       "id": "hero_image_alt",
       "label": "Photo description",
-      "default": "A frosted, sculpted high-heel mule on a grey background"
+      "info": "For a photo you chose above: say what it shows, for people who can't see it."
     },
     {
       "type": "text",
@@ -367,16 +366,16 @@
       "default": false,
       "info": "Hunting for a look piece by piece, next to one photo that finds every piece. The same band as on the About page."
     },
-    {"type": "text", "id": "hunt_kicker", "label": "Small heading", "default": "The problem with shopping"},
+    {"type": "text", "id": "hunt_kicker", "label": "Small heading", "default": "The problem, and the fix"},
     {"type": "text", "id": "hunt_heading", "label": "Heading", "default": "You see it. You want it."},
-    {"type": "text", "id": "hunt_heading_2", "label": "Second line, in grey", "default": "Then the hunt starts."},
-    {"type": "richtext", "id": "hunt_text", "label": "Text", "default": "<p>A look on Instagram, on the runway, on someone walking past. Nothing tells you what it is or where to buy it. So you search for it one piece at a time, on one website after another.</p><p><strong>PPOEESQUE changes that.</strong></p>"},
+    {"type": "text", "id": "hunt_heading_2", "label": "Second line, in grey", "default": "We find every piece."},
+    {"type": "richtext", "id": "hunt_text", "label": "Text", "default": "<p>A look on Instagram, on the runway, on someone walking past. Nothing tells you what it is or where to buy it.</p><p><strong>Without PPOEESQUE, you hunt for it piece by piece. With PPOEESQUE, you add one photo.</strong></p>"},
     {"type": "text", "id": "hunt_old_label", "label": "Left side: label", "default": "Without PPOEESQUE"},
-    {"type": "textarea", "id": "hunt_old_searches", "label": "Left side: searches in the picture", "default": "sheer printed mesh top long sleeve\nbag with antler handle, who makes it\nblack layered tulle skirt designer\nsame skirt, in stock, in my size\nprinted mesh top, second hand", "info": "One per line."},
+    {"type": "textarea", "id": "hunt_old_searches", "label": "Left side: searches in the picture", "default": "red and black printed coat\nbag in the same print, who makes it\nblack boots with a red cuff\nsame coat, in stock, in my size\nprinted coat, second hand", "info": "One per line."},
     {"type": "textarea", "id": "hunt_old_steps", "label": "Left side: steps", "default": "Guess what each piece is called\nSearch for it, one piece at a time\nOpen shop after shop to compare\nStart again for the next piece", "info": "One per line."},
     {"type": "text", "id": "hunt_old_sum", "label": "Left side: closing line", "default": "3 pieces. 3 hunts. Tab after tab."},
     {"type": "text", "id": "hunt_new_label", "label": "Right side: label", "default": "With PPOEESQUE"},
-    {"type": "textarea", "id": "hunt_new_pieces", "label": "Right side: pieces in the picture", "default": "Printed mesh top\nAntler handle bag\nLayered tulle skirt", "info": "One per line."},
+    {"type": "textarea", "id": "hunt_new_pieces", "label": "Right side: pieces in the picture", "default": "Printed coat\nMatching bag\nRed-cuff boots", "info": "One per line."},
     {"type": "textarea", "id": "hunt_new_steps", "label": "Right side: steps", "default": "Upload one photo of the look\nEvery piece is picked out for you\nNew and pre-owned, from shops around the world\nAll in one place, one tap from the shop", "info": "One per line."},
     {"type": "text", "id": "hunt_new_sum", "label": "Right side: closing line", "default": "3 pieces. 1 photo. 1 place."},
     {"type": "text", "id": "hunt_line", "label": "Large line at the end", "default": "One photo. Every piece. One place."},
@@ -497,20 +496,20 @@
       "type": "image_picker",
       "id": "demo_image",
       "label": "Example photo",
-      "info": "Optional. Without one, the outfit photo in the theme is used."
+      "info": "Optional. Without one, the runway photo in the theme is used (free to use, credited under How it works)."
     },
     {
       "type": "text",
       "id": "demo_boxes",
       "label": "Boxes around the pieces",
-      "default": "13,22,36,22;30,47,62,36;2,84,92,15",
+      "default": "23,2,52,66;57,45,21,29;41,70,17,27",
       "info": "One box per piece, as left,top,width,height in % of the photo, separated by ;"
     },
     {
       "type": "text",
       "id": "demo_labels",
       "label": "What each piece turns out to be",
-      "default": "Pre-loved|Indie designer|New",
+      "default": "Pre-owned|Pre-owned|New",
       "info": "Short labels, separated by |, in the same order as the boxes."
     },
     {

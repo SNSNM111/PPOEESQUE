@@ -1,6 +1,6 @@
 {%- comment -%}
   A large photo with a headline: on wide screens the photo fills the right half to the edge of the screen.
-  Uses the photo in the theme's assets unless another one is chosen.
+  Without a chosen photo it shows the theme's painted background (PPOEESQUE's own artwork).
 {%- endcomment -%}
 {%- assign s = section.settings -%}
 <div class="ppq-visual">
@@ -9,11 +9,7 @@
       {%- if s.image -%}
         {{ s.image | image_url: width: 1800 | image_tag: loading: 'lazy', widths: '600, 900, 1200, 1800', sizes: '(min-width: 900px) 50vw, 100vw', alt: s.image_alt }}
       {%- else -%}
-        <img
-          src="{{ 'ppq-visual-1500.jpg' | asset_url }}"
-          srcset="{{ 'ppq-visual-900.jpg' | asset_url }} 900w, {{ 'ppq-visual-1500.jpg' | asset_url }} 1500w"
-          sizes="(min-width: 900px) 50vw, 100vw"
-          width="1500" height="2000" loading="lazy" alt="{{ s.image_alt | escape }}">
+        <img src="{{ 'ppq-texture-tall.jpg' | asset_url }}" width="1200" height="2400" loading="lazy" alt="">
       {%- endif -%}
     </div>
     <div class="ppq-visual__text ppq-reveal">
@@ -31,8 +27,8 @@
   "tag": "section",
   "class": "section-wrapper",
   "settings": [
-    { "type": "image_picker", "id": "image", "label": "Photo", "info": "Optional. Without one, the photo in the theme is used. A tall photo works best." },
-    { "type": "text", "id": "image_alt", "label": "Photo description", "default": "A frosted, sculpted high-heel mule on a grey background" },
+    { "type": "image_picker", "id": "image", "label": "Photo", "info": "Optional. Without one, the painted background in the theme is used. Only use a photo you took yourself or have written permission to use. A tall photo works best." },
+    { "type": "text", "id": "image_alt", "label": "Photo description" },
     { "type": "text", "id": "kicker", "label": "Small heading", "default": "Find the look" },
     { "type": "text", "id": "heading", "label": "Heading", "default": "Every piece" },
     { "type": "text", "id": "heading_2", "label": "Second line, in grey", "default": "has an original." },

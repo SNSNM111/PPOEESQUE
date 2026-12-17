@@ -4594,3 +4594,101 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
     transform: translateX(-18px);
   }
 }
+
+/* ---------- Homepage top without a photo: a paper card over our own painted background ---------- */
+.ppq-hero--art {
+  --ppq-paper: #f6f1e7;
+  min-height: 0;
+  background: #c9b79c var(--ppq-hero-tall) center / cover no-repeat;
+  color: var(--ppq-ink);
+}
+
+/* Fine paper grain over the paint, in place of the shade a photo gets. */
+.ppq-hero--art::before {
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .24 0 0 0 0 .18 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.ppq-hero--art .ppq-hero__inner {
+  padding-block: 44px;
+}
+
+.ppq-hero--art .ppq-hero__words {
+  width: 100%;
+  padding: clamp(26px, 3.4vw, 56px);
+  background: var(--ppq-paper);
+  box-shadow: 0 34px 70px -42px rgba(52, 32, 18, 0.6);
+}
+
+.ppq-hero--art .ppq-display {
+  color: #000;
+}
+
+.ppq-hero--art .ppq-display__mute {
+  color: #6e6a62;
+}
+
+.ppq-hero--art .ppq-hero__intro {
+  color: #1c1b19;
+}
+
+.ppq-hero--art .ppq-hero__btn {
+  border-color: #000;
+  background: #000;
+  color: #fff;
+}
+
+.ppq-hero--art .ppq-hero__btn:hover {
+  background: transparent;
+  color: #000;
+}
+
+.ppq-hero--art .ppq-hero__btn:focus-visible {
+  outline-color: #000;
+}
+
+.ppq-hero--art .ppq-hero__note {
+  color: #5e5a52;
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-hero--art {
+    min-height: max(520px, min(calc(100svh - var(--ppq-head-h)), 740px));
+    min-height: max(520px, min(calc(100dvh - var(--ppq-head-h)), 740px));
+    background-image: var(--ppq-hero-wide);
+  }
+
+  .ppq-hero--art .ppq-hero__inner {
+    align-items: flex-end;
+    padding-block: 64px clamp(48px, 6vw, 88px);
+  }
+
+  .ppq-hero--art .ppq-hero__words {
+    width: auto;
+  }
+
+  .ppq-hero--art .ppq-display {
+    font-size: clamp(52px, 5.8vw, 100px);
+  }
+}
+
+/* ---------- How it works: the small credit for the free runway photo ---------- */
+.ppq-journey__credit {
+  margin: 18px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #767676;
+  text-align: center;
+}
+
+.ppq-journey__credit a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-journey__credit {
+    text-align: right;
+  }
+}

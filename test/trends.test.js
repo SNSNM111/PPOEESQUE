@@ -118,7 +118,8 @@ function app({ fail = false } = {}) {
   };
   const config = { tokenSecret: 's', tokenTtl: 3600, appTokenTtl: 86400, allowedOrigins: ['https://ppoeesque.com'], shopDomain: 'ppoeesque.com', buyerCountry: 'NL', shopCurrency: 'EUR',
     freeSearches: 3, memberSearches: 300, freeDeals: 6, memberDeals: 24, searchesPerHour: 100, independentDesigners: [], blockedBrands: [], shops: { enabled: false }, trends: { enabled: true, pieces: 10 } };
-  let t = Date.UTC(2026, 11, 17, 12);
+  // The store stamps what it keeps with the real clock, so the test's clock starts at the real time too.
+  let t = Date.now();
   const handler = createHandler({ config, db: openDb(':memory:'), vision: {}, sources: [source], now: () => new Date(t) });
   const get = (path, headers = {}) => handler.fetch(new Request(`https://finder.test${path}`, { headers }), {});
   return { get, calls, later: ms => { t += ms; } };
@@ -149,7 +150,10 @@ test('the page gets the list of trends, and one trend\'s pieces with fresh price
   // Asked again within 9 minutes: no new searches. After that, prices are fetched again.
   await get('/api/trends/skirts');
   assert.equal(calls.length, skirts.searches.length);
-  later(9 * 60_000 + 1);
+  later(8 * 60_000);
+  await get('/api/trends/skirts');
+  assert.equal(calls.length, skirts.searches.length);
+  later(2 * 60_000);
   await get('/api/trends/skirts');
   assert.equal(calls.length, skirts.searches.length * 2);
 

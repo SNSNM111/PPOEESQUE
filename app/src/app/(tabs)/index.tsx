@@ -102,13 +102,15 @@ export default function Find() {
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 56 }}>
         {view === 'start' ? (
           <>
-            <ImageBackground source={require('../../../assets/images/hero.jpg')} style={[s.hero, { height: Math.min(520, width * 1.15) }]} resizeMode="cover">
-              <View style={s.heroShade} />
-              <View style={[s.wrap, s.heroIn]}>
-                <Label light style={{ opacity: 0.85 }}>Find the look</Label>
-                <Title light size={Math.min(64, width * 0.13)} style={{ marginTop: 14 }}>Find the look.</Title>
-                <Title light size={Math.min(64, width * 0.13)} style={{ opacity: 0.62 }}>In one search.</Title>
-                <Body light style={{ marginTop: 16, maxWidth: 320 }}>You see a look you love, then hunt for it piece by piece, website by website. Not here. Upload the photo and we find every piece, new and pre-owned, in one place.</Body>
+            {/* A paper card over PPOEESQUE's own painted background, the same as the top of the website. */}
+            <ImageBackground source={require('../../../assets/images/paint.jpg')} style={s.hero} resizeMode="cover">
+              <View style={s.wrap}>
+                <View style={s.heroCard}>
+                  <Label muted>Find the look</Label>
+                  <Title size={Math.min(60, width * 0.115)} style={{ marginTop: 14 }}>Find the look.</Title>
+                  <Title size={Math.min(60, width * 0.115)} style={{ color: '#6e6a62' }}>In one search.</Title>
+                  <Body style={{ marginTop: 16, maxWidth: 420 }}>You see a look you love, then hunt for it piece by piece, website by website. Not here. Upload the photo and we find every piece, new and pre-owned, in one place.</Body>
+                </View>
               </View>
             </ImageBackground>
 
@@ -240,9 +242,8 @@ function PhotoWithBoxes({ photo, width, items, active, onPick, scanning }: { pho
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.white },
   wrap: { width: '100%', maxWidth: MAX, alignSelf: 'center', paddingHorizontal: GUTTER },
-  hero: { width: '100%', justifyContent: 'flex-end' },
-  heroShade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.28)' },
-  heroIn: { paddingBottom: 28 },
+  hero: { width: '100%', paddingVertical: 36, backgroundColor: '#c9b79c' },
+  heroCard: { backgroundColor: '#f6f1e7', paddingHorizontal: 24, paddingVertical: 28 },
   out: { backgroundColor: C.ink, alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24 },
   outCount: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', paddingVertical: 7, paddingHorizontal: 12 },
   outNote: { backgroundColor: C.ink, paddingVertical: 12, paddingHorizontal: 14, marginTop: 12 },

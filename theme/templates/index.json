@@ -231,6 +231,10 @@
     "reviews": {
       "type": "ppq-reviews",
       "settings": {}
+    },
+    "partners": {
+      "type": "ppq-partners",
+      "settings": {}
     }
   },
   "order": [
@@ -239,6 +243,7 @@
     "sample",
     "statement",
     "designer",
+    "partners",
     "join",
     "reviews",
     "faq",

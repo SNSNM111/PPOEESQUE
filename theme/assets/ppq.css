@@ -73,6 +73,8 @@
 .ppq-header__nav a {
   display: inline-flex;
   align-items: center;
+  flex: none;
+  white-space: nowrap;
   min-height: 44px;
   background: linear-gradient(currentColor, currentColor) left calc(50% + 0.95em) / 0 1px no-repeat;
   transition: background-size 0.25s ease;
@@ -145,11 +147,15 @@
   }
 }
 
-@media screen and (max-width: 749px) {
+.ppq-nav__short {
+  display: none;
+}
+
+/* Until there is room for four links beside the logo, the menu gets a row of its own. */
+@media screen and (max-width: 1149px) {
   .ppq-header__row {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'logo actions' 'nav nav';
-    padding-top: 6px;
   }
 
   .ppq-wordmark {
@@ -157,12 +163,46 @@
     justify-self: start;
   }
 
-  .ppq-wordmark .ppq-logo {
-    height: 11px;
-  }
-
   .ppq-header__actions {
     grid-area: actions;
+  }
+
+  .ppq-header__nav {
+    grid-area: nav;
+    border-top: 1px solid var(--ppq-line);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ppq-header__nav::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media screen and (min-width: 750px) and (max-width: 1149px) {
+  :root {
+    --ppq-head-h: 109px;
+  }
+}
+
+/* Small phones: "Designers" and "Shops", spread across the row. */
+@media screen and (max-width: 429px) {
+  .ppq-nav__full {
+    display: none;
+  }
+
+  .ppq-nav__short {
+    display: inline;
+  }
+}
+
+@media screen and (max-width: 749px) {
+  .ppq-header__row {
+    padding-top: 6px;
+  }
+
+  .ppq-wordmark .ppq-logo {
+    height: 11px;
   }
 
   .ppq-header header-actions {
@@ -170,9 +210,8 @@
   }
 
   .ppq-header__nav {
-    grid-area: nav;
-    gap: 24px;
-    border-top: 1px solid var(--ppq-line);
+    gap: 12px;
+    justify-content: space-between;
   }
 
   .ppq-header .cart-bubble {
@@ -3740,3 +3779,33 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 .ppq-shops__foot { margin: clamp(56px, 7vw, 96px) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; color: var(--ppq-mut); font-size: 14px; }
 .ppq-shops__foot a { color: var(--ppq-ink); text-underline-offset: 4px; }
 .ppq-shops__leave { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ppq-mut); font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+/* ---------- For designers and shops, on the homepage (sections/ppq-partners.liquid) ---------- */
+.ppq-partners { padding-block: clamp(72px, 9vw, 144px); color: var(--ppq-ink); }
+.ppq-partners__grid { display: grid; gap: 16px; }
+@media screen and (min-width: 800px) { .ppq-partners__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 1.6vw, 24px); } }
+.ppq-partners a.ppq-partners__card {
+  display: flex; flex-direction: column; align-items: flex-start;
+  min-height: clamp(340px, 34vw, 520px); padding: clamp(24px, 3.2vw, 48px);
+  background: #f3f3f1; color: var(--ppq-ink); text-decoration: none;
+  transition: background-color 0.3s, color 0.3s;
+}
+.ppq-partners a.ppq-partners__card--dark { background: #000; color: #fff; }
+.ppq-partners__tag { opacity: 0.6; }
+.ppq-partners__title {
+  margin: auto 0 0; padding-top: 48px; max-width: 13ch;
+  font-family: var(--font-heading--family); font-weight: 400; font-size: clamp(34px, 4vw, 64px); line-height: 0.96; letter-spacing: -0.04em; text-transform: none; color: inherit;
+}
+.ppq-partners__text { margin: 20px 0 0; max-width: 44ch; font-size: 16px; line-height: 1.55; opacity: 0.72; }
+.ppq-partners__go {
+  display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 20px;
+  font-size: var(--ppq-label); font-weight: 500; letter-spacing: var(--ppq-track); text-transform: uppercase;
+  background: linear-gradient(currentColor, currentColor) left calc(50% + 0.95em) / 100% 1px no-repeat;
+}
+.ppq-partners__go::after { content: '→'; letter-spacing: 0; font-size: 14px; transition: transform 0.25s; }
+@media (hover: hover) {
+  .ppq-partners a.ppq-partners__card:hover { background: #000; color: #fff; }
+  .ppq-partners a.ppq-partners__card--dark:hover { background: #f3f3f1; color: var(--ppq-ink); }
+  .ppq-partners a.ppq-partners__card:hover .ppq-partners__go::after { transform: translateX(6px); }
+}
+.ppq-partners a.ppq-partners__card:focus-visible { outline: 2px solid var(--ppq-ink); outline-offset: 3px; }

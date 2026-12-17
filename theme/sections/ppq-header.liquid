@@ -1,9 +1,9 @@
 {% comment %}
   Section contract.
-  The PPOEESQUE header: two links, the wordmark, then account and cart.
+  The PPOEESQUE header: the menu links, the wordmark, then account and cart.
   Account and cart reuse the theme's own header actions, so the cart drawer keeps working.
   @example
-  <!-- Header group: wordmark centred, "Find the look" and "About" on the left -->
+  <!-- Header group: wordmark centred; Find the look, About, For designers and For shops on the left -->
 {% endcomment %}
 {%- liquid
   assign about_url = section.settings.about_page.url | default: '/pages/about-us'
@@ -18,12 +18,25 @@
   if finder_page.url != blank
     assign finder_url = finder_page.url
   endif
+  comment
+    For designers and For shops. On small phones the links drop the word "For" so all four fit.
+  endcomment
+  assign designers_url = pages['for-designers'].url | default: '/pages/for-designers'
+  assign designers_label = section.settings.designers_label
+  assign shops_url = routes.root_url | append: '?view=shops'
+  assign shops_label = section.settings.shops_label
 -%}
 <div class="ppq-header">
   <div class="ppq-container ppq-header__row">
     <nav class="ppq-header__nav" aria-label="Main">
       <a href="{{ finder_url }}"{% if template.suffix != 'shops' and request.path == finder_url or template.name == 'index' and finder_url == routes.root_url %} aria-current="page"{% endif %}>{{ home_label | escape }}</a>
       <a href="{{ about_url }}"{% if request.path == about_url %} aria-current="page"{% endif %}>{{ about_label | escape }}</a>
+      {%- if designers_label != blank -%}
+        <a href="{{ designers_url }}"{% if request.path == designers_url %} aria-current="page"{% endif %}><span class="ppq-nav__full">{{ designers_label | escape }}</span><span class="ppq-nav__short">{{ designers_label | remove_first: 'For ' | escape }}</span></a>
+      {%- endif -%}
+      {%- if shops_label != blank -%}
+        <a href="{{ shops_url }}"{% if template.suffix == 'shops' %} aria-current="page"{% endif %}><span class="ppq-nav__full">{{ shops_label | escape }}</span><span class="ppq-nav__short">{{ shops_label | remove_first: 'For ' | escape }}</span></a>
+      {%- endif -%}
     </nav>
     <a class="ppq-wordmark" href="{{ routes.root_url }}" aria-label="{{ shop.name | escape }}, home">{% render 'ppq-logo' %}</a>
     <div class="ppq-header__actions">
@@ -40,6 +53,8 @@
     { "type": "text", "id": "home_label", "label": "Homepage link", "default": "Find the look" },
     { "type": "page", "id": "about_page", "label": "About page" },
     { "type": "text", "id": "about_label", "label": "About link", "default": "About" },
+    { "type": "text", "id": "designers_label", "label": "For designers link", "default": "For designers", "info": "Leave empty to hide it." },
+    { "type": "text", "id": "shops_label", "label": "For shops link", "default": "For shops", "info": "Leave empty to hide it." },
     { "type": "select", "id": "actions_font", "label": "Account and cart font", "default": "body", "options": [ { "value": "body", "label": "Body" }, { "value": "heading", "label": "Heading" } ] }
   ],
   "presets": [{ "name": "PPOEESQUE header" }]

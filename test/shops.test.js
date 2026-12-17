@@ -85,7 +85,7 @@ test('joining: the form is checked, and only Shopify shops get in', async () => 
 
 test('a shop that is waiting has a dashboard, but no finder yet', async () => {
   const d = await me();
-  assert.deepEqual([d.status, d.products, d.ready, d.loading, d.currency, d.listed], ['pending', 5, 5, false, 'GBP', true]);
+  assert.deepEqual([d.status, d.products, d.ready, d.loading, d.currency, d.listed], ['pending', 5, 0, false, 'GBP', true]);
   assert.equal((await post('/api/shops/me', { id: shop.id, key: 'wrong' })).status, 404);
   assert.deepEqual(await (await fetch(`${base}/api/embed/info?shop=${shop.id}`)).json(), { ok: false });
   assert.equal((await find('https://atelier-nine.com')).status, 404);

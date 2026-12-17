@@ -43,6 +43,8 @@ export function createShops({ config, db, vision, now = () => new Date(), fetchI
   const month = () => now().toISOString().slice(0, 7);
   const day = () => now().toISOString().slice(0, 10);
   const limitOf = shop => (shop.monthly > 0 ? shop.monthly : opt.monthly);
+  // Pieces read and tagged. Before the first read, the number of products is only what the shop says it has.
+  const readyOf = shop => (shop.synced ? Math.max(0, shop.products - shop.untagged) : 0);
   const dashboardLink = shop => `${site}/?view=shops#shop=${shop.id}.${shop.secret}`;
   const sameKey = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y); };
   // Who is asking, as a short hash: enough to count a visitor's searches without keeping their address.
@@ -151,7 +153,7 @@ export function createShops({ config, db, vision, now = () => new Date(), fetchI
     const [used, shown] = await Promise.all([db.usage(`shop:${shop.id}`, month()), db.usage(`shown:${shop.id}`, month())]);
     return {
       id: shop.id, name: shop.name, domain: shop.domain, status: shop.status, kind: shop.kind, listed: !!shop.listed, currency: shop.currency,
-      products: shop.products, ready: Math.max(0, shop.products - shop.untagged),
+      products: shop.products, ready: readyOf(shop),
       loading: shop.status === 'approved' && !shop.error && (!shop.synced || shop.untagged > 0),
       problem: shop.error ? 'products' : '', refreshed: shop.synced || 0, limitProducts: opt.maxProducts,
       searches: { used, limit: limitOf(shop) }, visitorDaily: opt.visitorDaily, shown,
@@ -224,7 +226,7 @@ export function createShops({ config, db, vision, now = () => new Date(), fetchI
   async function info(id) {
     const shop = await shopRow(id);
     if (!opt.enabled || !shop || shop.status !== 'approved') return { ok: false };
-    return { ok: true, name: shop.name, ready: shop.products - shop.untagged > 0, open: (await usedThisMonth(id)) < limitOf(shop) };
+    return { ok: true, name: shop.name, ready: readyOf(shop) > 0, open: (await usedThisMonth(id)) < limitOf(shop) };
   }
   async function find(req, body, ctx) {
     const shop = await shopRow(String(body.shop || ''));
@@ -366,7 +368,7 @@ export function createShops({ config, db, vision, now = () => new Date(), fetchI
         const id = String(searchParams.get('shop') || '').slice(0, 40);
         await tick(id);
         const s = await db.shop(id);
-        return json(200, s ? { products: s.products, ready: Math.max(0, s.products - s.untagged), loading: s.status === 'approved' && !s.error && (!s.synced || s.untagged > 0), error: s.error } : { error: 'missing' });
+        return json(200, s ? { products: s.products, ready: readyOf(s), loading: s.status === 'approved' && !s.error && (!s.synced || s.untagged > 0), error: s.error } : { error: 'missing' });
       }
       // The owner's check that photo reading for shops works: reads one photo the way a shop's
       // finder does and answers what it saw. Counts towards Claude's monthly budget only.
@@ -395,7 +397,7 @@ export function adminPage(shops, stats, { key, limitOf, dashboardLink, opt }) {
   const liveRow = s => {
     const st = stats.get(s.id) || { used: 0, shown: 0 }, loading = !s.error && (!s.synced || s.untagged > 0);
     return `<tr><td>${esc(date(s.created))}</td>${who(s)}
-<td><span data-load="${loading ? esc(s.id) : ''}">${s.error ? `<b>Products can't be read</b><br><span class="m">${esc(s.error)}</span>` : loading ? `Reading products… ${Math.max(0, s.products - s.untagged)} of ${s.products}` : `${s.products} products`}</span><br><span class="m">${st.used} of ${limitOf(s)} photo searches this month · shown ${st.shown} times on PPOEESQUE</span></td>
+<td><span data-load="${loading ? esc(s.id) : ''}">${s.error ? `<b>Products can't be read</b><br><span class="m">${esc(s.error)}</span>` : loading ? `Reading products… ${s.synced ? Math.max(0, s.products - s.untagged) : 0} of ${s.products}` : `${s.products} products`}</span><br><span class="m">${st.used} of ${limitOf(s)} photo searches this month · shown ${st.shown} times on PPOEESQUE</span></td>
 <td class="acts">${act(s, 'limit', 'Save', `<label class="m">Searches a month <input name="monthly" type="number" min="0" max="5000" value="${limitOf(s)}"></label>`)}<a class="b" href="${esc(mail(s))}">Email their link</a>${act(s, 'pause', 'Pause')}${act(s, 'remove', 'Remove')}<details><summary class="m">Their dashboard link</summary><input readonly value="${esc(dashboardLink(s))}" onfocus="this.select()"></details></td></tr>`;
   };
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Shops · PPOEESQUE</title>

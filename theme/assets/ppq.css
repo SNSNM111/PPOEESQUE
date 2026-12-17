@@ -3679,7 +3679,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 @media screen and (min-width: 900px) { .ppq-shops__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .ppq-shops__text { margin: 28px 0 0; max-width: 40ch; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.45; letter-spacing: -0.01em; }
 .ppq-shops__form { display: grid; gap: 28px; align-content: start; }
-.ppq-shops__field { display: grid; gap: 8px; }
+.ppq-shops label.ppq-shops__field { display: grid; gap: 8px; }
 .ppq-shops__field--short { max-width: 420px; margin-top: 24px; }
 .ppq-shops__field .ppq-label { color: var(--ppq-mut); }
 .ppq-shops__field input, .ppq-shops__field select {
@@ -3692,7 +3692,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/svg%3E") right 4px center / 12px 8px no-repeat;
 }
 .ppq-shops__field input:focus-visible, .ppq-shops__field select:focus-visible { border-bottom-width: 2px; }
-.ppq-shops__check { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 14px; align-items: start; font-size: 16px; line-height: 1.5; cursor: pointer; }
+.ppq-shops label.ppq-shops__check { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 14px; align-items: start; font-size: 16px; line-height: 1.5; cursor: pointer; }
 .ppq-shops__check input { width: 24px; height: 24px; margin: 0; border: 1px solid var(--ppq-ink); border-radius: 0; background: #fff; -webkit-appearance: none; appearance: none; cursor: pointer; }
 .ppq-shops__check input:checked { background: var(--ppq-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") center / 20px no-repeat; }
 .ppq-shops__check input:focus-visible { outline: 2px solid var(--ppq-ink); outline-offset: 2px; }

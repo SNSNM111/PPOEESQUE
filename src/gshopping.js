@@ -45,7 +45,9 @@ export function createShopping({ apiKey = '', monthlyLimit = 250, designerBrands
     const labels = designer || designerBrands <= 0 ? [] : plain.brands.filter(b => isDesignerName(b.text)).slice(0, designerBrands);
     let dear = [], dearError = '';
     if (labels.length && await left() > 0) {
-      dear = await one({ ...base, shoprs: labels.map(b => b.shoprs).join('||') })
+      // The filter token carries the search words, so they aren't sent again.
+      const { q: _q, ...rest } = base;
+      dear = await one({ ...rest, shoprs: labels.map(b => b.shoprs).join('||') })
         .catch(err => { dearError = `${err.message} ${err.detail || ''}`.trim(); return []; });
     }
     // Taken in turns, the designer search first, so each tier shows designer pieces early.
@@ -59,7 +61,7 @@ export function createShopping({ apiKey = '', monthlyLimit = 250, designerBrands
     }
     const out = items.map(m => mapProduct(m, currency)).filter(Boolean);
     // For the owner's check (/api/search?key=<ratings key>).
-    const list = ms => ms.slice(0, 40).map(m => `${String(m?.source || '').slice(0, 30)} ${m?.price || ''}${m?.second_hand_condition ? ` (${m.second_hand_condition})` : ''}`);
+    const list = ms => ms.slice(0, 40).map(m => `${String(m?.source || '').slice(0, 30)} ${m?.price || ''}${m?.second_hand_condition ? ` (${m.second_hand_condition})` : ''} ${String(m?.title || '').slice(0, 40)}`);
     Object.defineProperty(out, 'debug', { value: {
       found: plain.length + dear.length, kept: out.length, labels: labels.map(b => b.text),
       matches: list(plain), filters: plain.filters || [], ...(labels.length ? { designers: list(dear), designersError: dearError } : {})

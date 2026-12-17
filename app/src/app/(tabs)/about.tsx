@@ -21,7 +21,7 @@ const STEPS = [
   ['You see a look', 'On Instagram, on the runway, on the street. Screenshot it.'],
   ['Upload the photo', 'Any photo works: a runway image, a screenshot or your own outfit.'],
   ['We read every piece', 'Each piece is picked out, with the likely designer and era when we recognise it.'],
-  ['New and pre-owned, side by side', 'New pieces from designers and originals from resale shops come first. High-street brands come last.'],
+  ['New and pre-owned, side by side', 'Listings for every piece from shops around the world, in one place. Designers come first, high-street brands last.'],
   ['Save it, buy it, or ask us', 'Keep your finds, buy from the shop, or ask us to source it for you.']
 ];
 
@@ -38,14 +38,14 @@ export default function About() {
         <Label muted style={{ marginTop: 28 }}>About</Label>
         <Title size={44} style={{ marginTop: 12 }}>About PPOEESQUE</Title>
         <Body style={{ marginTop: 18, fontSize: 18, lineHeight: 26 }}>
-          Find the look. Not the copy. PPOEESQUE is a fashion finder with a point of view: upload a photo of a look you love, and we find the original, new or pre-loved, and the independent designer who does it better.
+          You see a look you love, and then the hunt starts: what is it, who makes it, where do you buy it? PPOEESQUE does the hunting. Upload the photo and we find every piece, new and pre-owned, from shops around the world, in one place.
         </Body>
       </View>
 
       <View style={s.section}>
         <View style={s.wrap}>
           <Label muted>From the runway</Label>
-          <Title size={32} style={{ marginTop: 10 }}>The original, not the copy.</Title>
+          <Title size={32} style={{ marginTop: 10 }}>It starts with a look.</Title>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={card + 12} decelerationRate="fast" contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 12, marginTop: 22 }}>
           {RUNWAY.map((r, i) => (
@@ -69,17 +69,17 @@ export default function About() {
 
       <View style={[s.section, s.wrap]}>
         <Label muted>What we believe</Label>
-        {['Find the look.', 'Not the copy.', 'Designers first.', 'Always the original.'].map((l, i) => (
+        {['See it.', 'Upload it.', 'Find every piece.', 'Designers first.'].map((l, i) => (
           <Title key={l} size={Math.min(46, width * 0.105)} style={{ marginTop: i ? 0 : 16, paddingLeft: i % 2 ? 28 : 0 }}>{l}</Title>
         ))}
-        <Body style={{ marginTop: 22 }}>Most of what fashion copies is made fast and thrown away fast. We'd rather help you find the real thing: the archive piece, the second-hand original, or something new from a designer who works with care.</Body>
-        <Body style={{ marginTop: 12 }}>That's why designers always come first. High-street brands only show up after them, clearly marked.</Body>
+        <Body style={{ marginTop: 22 }}>Finding a piece shouldn't take longer than falling for it. But shopping still works one item and one shop at a time, so finding a whole look means doing the same search again and again.</Body>
+        <Body style={{ marginTop: 12 }}>We do that search for you. And we put designers first while we're at it: high-street brands only show up after them, clearly marked.</Body>
       </View>
 
       <View style={[s.section, { backgroundColor: C.soft, paddingBottom: 40 }]}>
         <View style={s.wrap}>
           <Label muted>The journey</Label>
-          <Title size={32} style={{ marginTop: 10 }}>From a look you love to the original.</Title>
+          <Title size={32} style={{ marginTop: 10 }}>From a look you love to every piece.</Title>
           <View style={{ marginTop: 22, borderTopWidth: 1, borderTopColor: C.ink }}>
             {STEPS.map(([t, x], i) => (
               <Pressable key={t} onPress={() => setStep(i)} style={[s.step, step === i && s.stepOn]} accessibilityRole="button" accessibilityState={{ expanded: step === i }}>

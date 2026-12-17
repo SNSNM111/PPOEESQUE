@@ -281,7 +281,7 @@
   const HOW = [
     ['Upload a photo', 'Any look you love: a runway image, a street-style shot or your own outfit.'],
     ['We read every piece', 'Each piece, one by one. When we recognise it, we name the likely designer and era, what to check before you buy and a fair price.'],
-    ['Find the original', 'New from the designer, pre-loved and archive, and independent designers who do it their way. Designers always come first.']
+    ['Shop every piece', 'New and pre-owned listings for each piece, from shops around the world, in one place. Designers always come first.']
   ];
   // Shopify gives image addresses without the scheme (//shop.com/cdn/...).
   const DEMO = safeUrl(String(root.dataset.demo || '').replace(/^\/\/(?=[^/])/, 'https://'));

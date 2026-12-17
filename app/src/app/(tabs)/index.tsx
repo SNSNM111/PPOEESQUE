@@ -107,8 +107,8 @@ export default function Find() {
               <View style={[s.wrap, s.heroIn]}>
                 <Label light style={{ opacity: 0.85 }}>Find the look</Label>
                 <Title light size={Math.min(64, width * 0.13)} style={{ marginTop: 14 }}>Find the look.</Title>
-                <Title light size={Math.min(64, width * 0.13)} style={{ opacity: 0.62 }}>Not the copy.</Title>
-                <Body light style={{ marginTop: 16, maxWidth: 320 }}>Upload a photo of a look you love. We find the original, pre-owned or new. Designers always come first.</Body>
+                <Title light size={Math.min(64, width * 0.13)} style={{ opacity: 0.62 }}>In one search.</Title>
+                <Body light style={{ marginTop: 16, maxWidth: 320 }}>You see a look you love, then hunt for it piece by piece, website by website. Not here. Upload the photo and we find every piece, new and pre-owned, in one place.</Body>
               </View>
             </ImageBackground>
 
@@ -152,7 +152,7 @@ export default function Find() {
                 {[
                   ['01', 'Upload a photo', 'Any look: a runway image, a screenshot or your own outfit.'],
                   ['02', 'We pick out every piece', 'With the likely designer and era when we recognise it.'],
-                  ['03', 'New and pre-owned, side by side', 'New pieces from designers and originals from resale shops come first. High-street brands come last.']
+                  ['03', 'New and pre-owned, side by side', 'Listings for every piece from shops around the world, in one place. Designers come first, high-street brands last.']
                 ].map(([n, t, x]) => (
                   <View key={n} style={s.step}>
                     <Text style={s.stepN}>{n}</Text>

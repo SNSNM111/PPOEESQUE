@@ -1,0 +1,141 @@
+{%- comment -%}
+  The problem PPOEESQUE solves, shown side by side on a black band: hunting for a look one piece
+  and one website at a time, next to one photo that finds every piece. Used on the homepage
+  (inside ppq-find-the-look, right under the finder) and on the About page (a block of ppq-page),
+  so both look exactly the same.
+  Usage: render 'ppq-hunt', s: section.settings, p: 'hunt_', attrs: '', href: '#ppq-finder', upload: true, about: about_url
+  s holds the settings kicker, heading, heading_2, text, old_label, old_searches, old_steps,
+  old_sum, new_label, new_pieces, new_steps, new_sum, line, button and link_label, each with the
+  prefix p in front of its name. Lists are one item per line.
+  href: where the button goes. upload: true when the finder is on the same page, so the button
+  opens the photo picker. about: the About page's address for the text link, or blank for none.
+{%- endcomment -%}
+{%- liquid
+  assign k = p | append: 'kicker'
+  assign kicker = s[k]
+  assign k = p | append: 'heading'
+  assign heading = s[k]
+  assign k = p | append: 'heading_2'
+  assign heading_2 = s[k]
+  assign k = p | append: 'text'
+  assign text = s[k]
+  assign k = p | append: 'old_label'
+  assign old_label = s[k]
+  assign k = p | append: 'old_searches'
+  assign old_searches = s[k] | newline_to_br | split: '<br />'
+  assign k = p | append: 'old_steps'
+  assign old_steps = s[k] | newline_to_br | split: '<br />'
+  assign k = p | append: 'old_sum'
+  assign old_sum = s[k]
+  assign k = p | append: 'new_label'
+  assign new_label = s[k]
+  assign k = p | append: 'new_pieces'
+  assign new_pieces = s[k] | newline_to_br | split: '<br />'
+  assign k = p | append: 'new_steps'
+  assign new_steps = s[k] | newline_to_br | split: '<br />'
+  assign k = p | append: 'new_sum'
+  assign new_sum = s[k]
+  assign k = p | append: 'line'
+  assign line = s[k]
+  assign k = p | append: 'button'
+  assign button = s[k]
+  assign k = p | append: 'link_label'
+  assign link_label = s[k]
+-%}
+<section class="ppq-hunt" {{ attrs }}>
+  <div class="ppq-container">
+    <div class="ppq-hunt__head">
+      <div class="ppq-reveal">
+        {%- if kicker != blank -%}<p class="ppq-label ppq-kicker">{{ kicker | escape }}</p>{%- endif -%}
+        {%- if heading != blank -%}
+          <h2 class="ppq-title ppq-hunt__title">{{ heading | escape }}{% if heading_2 != blank %}<span>{{ heading_2 | escape }}</span>{% endif %}</h2>
+        {%- endif -%}
+      </div>
+      {%- if text != blank -%}<div class="ppq-hunt__lede ppq-reveal">{{ text }}</div>{%- endif -%}
+    </div>
+
+    <div class="ppq-hunt__grid">
+      <div class="ppq-hunt__side ppq-hunt__side--old ppq-reveal">
+        {%- if old_label != blank -%}<h3 class="ppq-label ppq-hunt__tag">{{ old_label | escape }}</h3>{%- endif -%}
+        {%- comment -%} A picture of the hunt: a row of open tabs over one search after another. Decoration only. {%- endcomment -%}
+        <div class="ppq-hunt__pile" aria-hidden="true">
+          <span class="ppq-hunt__tabs"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          {%- for q in old_searches -%}
+            {%- assign t = q | strip -%}
+            {%- if t != blank -%}
+              <span class="ppq-hunt__q" style="--i: {{ forloop.index0 }};">
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6 14 14"/></svg>
+                <span>{{ t | escape }}</span>
+              </span>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+        <ul class="ppq-hunt__list" role="list">
+          {%- for step in old_steps -%}
+            {%- assign t = step | strip -%}
+            {%- if t != blank -%}
+              <li><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg><span>{{ t | escape }}</span></li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+        {%- if old_sum != blank -%}<p class="ppq-hunt__sum">{{ old_sum | escape }}</p>{%- endif -%}
+      </div>
+
+      <div class="ppq-hunt__side ppq-hunt__side--new ppq-reveal">
+        {%- if new_label != blank -%}<h3 class="ppq-label ppq-hunt__tag">{{ new_label | escape }}</h3>{%- endif -%}
+        {%- comment -%} The same look with PPOEESQUE: one photo, and every piece in it found. Decoration only. {%- endcomment -%}
+        <div class="ppq-hunt__found" aria-hidden="true">
+          <span class="ppq-hunt__photo">
+            <img src="{{ 'ppq-example-look-sm.jpg' | asset_url }}" alt="" loading="lazy" width="360" height="480">
+            <em class="ppq-label">One photo</em>
+          </span>
+          <ol role="list">
+            {%- assign n = 0 -%}
+            {%- for piece in new_pieces -%}
+              {%- assign t = piece | strip -%}
+              {%- if t != blank -%}
+                {%- assign n = n | plus: 1 -%}
+                <li style="--i: {{ forloop.index0 }};">
+                  <span class="ppq-label">0{{ n }}</span>
+                  <b>{{ t | escape }}</b>
+                  <i class="ppq-label"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 8.5l3.5 3.5 7.5-8"/></svg>Found</i>
+                </li>
+              {%- endif -%}
+            {%- endfor -%}
+          </ol>
+        </div>
+        <ul class="ppq-hunt__list" role="list">
+          {%- for step in new_steps -%}
+            {%- assign t = step | strip -%}
+            {%- if t != blank -%}
+              <li><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8"/></svg><span>{{ t | escape }}</span></li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+        {%- if new_sum != blank -%}<p class="ppq-hunt__sum">{{ new_sum | escape }}</p>{%- endif -%}
+      </div>
+    </div>
+
+    {%- if line != blank or button != blank -%}
+      <div class="ppq-hunt__close ppq-reveal">
+        {%- if line != blank -%}
+          {%- comment -%} Each sentence stays whole, so the line only ever breaks between sentences. {%- endcomment -%}
+          {%- assign parts = line | split: '. ' -%}
+          <p class="ppq-hunt__line">
+            {%- for part in parts -%}
+              <span>{{ part | escape }}{% unless forloop.last %}.{% endunless %}</span>{% unless forloop.last %} {% endunless %}
+            {%- endfor -%}
+          </p>
+        {%- endif -%}
+        <div class="ppq-hunt__actions">
+          {%- if button != blank -%}
+            <a class="ppq-hero__btn" href="{{ href }}"{% if upload %} data-ppq-upload{% endif %}>{{ button | escape }}</a>
+          {%- endif -%}
+          {%- if link_label != blank and about != blank -%}
+            <a class="ppq-arrow" href="{{ about }}">{{ link_label | escape }}</a>
+          {%- endif -%}
+        </div>
+      </div>
+    {%- endif -%}
+  </div>
+</section>

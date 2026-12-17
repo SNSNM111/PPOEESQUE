@@ -160,8 +160,8 @@
         {%- endform -%}
         </div>
       {%- endif -%}
-      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=17">
-      <script src="{{ api | escape }}/widget.js?v=17" defer></script>
+      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=18">
+      <script src="{{ api | escape }}/widget.js?v=18" defer></script>
       {%- comment -%}
         A floating "Upload a photo" button, shown once the photo at the top and the finder are both
         out of sight, so the finder is always one tap away. It works like the button on the photo.
@@ -185,11 +185,21 @@
         </script>
       {%- endif -%}
     {%- endif -%}
-  {%- comment -%} How it works: the same customer journey as the About page, full width, between the finder and the promises. {%- endcomment -%}
-  {%- if section.settings.journey_on -%}
+  {%- comment -%}
+    Full width, between the finder and the promises: first the problem PPOEESQUE solves (a black
+    band, the same as on the About page), then How it works (the same customer journey as there).
+  {%- endcomment -%}
+  {%- if section.settings.hunt_on or section.settings.journey_on -%}
   </div>
-  {%- render 'ppq-journey', s: section.settings, p: 'journey_', attrs: '' -%}
-  <script src="{{ 'ppq-page.js' | asset_url }}" defer></script>
+  {%- if section.settings.hunt_on -%}
+    <div class="ppq-home__band">
+      {%- render 'ppq-hunt', s: section.settings, p: 'hunt_', attrs: '', href: '#ppq-finder', upload: true, about: pages['about-us'].url -%}
+    </div>
+  {%- endif -%}
+  {%- if section.settings.journey_on -%}
+    {%- render 'ppq-journey', s: section.settings, p: 'journey_', attrs: '' -%}
+    <script src="{{ 'ppq-page.js' | asset_url }}" defer></script>
+  {%- endif -%}
   <div class="ppq-container">
   {%- endif -%}
 
@@ -274,7 +284,7 @@
       "type": "text",
       "id": "heading_2",
       "label": "Second line, in grey",
-      "default": "Not the copy."
+      "default": "In one search."
     },
     {
       "type": "checkbox",
@@ -311,7 +321,7 @@
       "type": "richtext",
       "id": "intro",
       "label": "Intro",
-      "default": "<p>Upload a photo of a look you love. We find the original, new or pre-loved, and the independent designer who does it better. Designers always come first.</p>"
+      "default": "<p>You see a look you love, then hunt for it piece by piece, website by website. Not here. Upload the photo and we find every piece, new and pre-owned, in one place.</p>"
     },
     {
       "type": "header",
@@ -348,6 +358,38 @@
     },
     {
       "type": "header",
+      "content": "The problem, and what PPOEESQUE changes (black band)"
+    },
+    {
+      "type": "checkbox",
+      "id": "hunt_on",
+      "label": "Show the black band under the finder",
+      "default": false,
+      "info": "Hunting for a look piece by piece, next to one photo that finds every piece. The same band as on the About page."
+    },
+    {"type": "text", "id": "hunt_kicker", "label": "Small heading", "default": "The problem with shopping"},
+    {"type": "text", "id": "hunt_heading", "label": "Heading", "default": "You see it. You want it."},
+    {"type": "text", "id": "hunt_heading_2", "label": "Second line, in grey", "default": "Then the hunt starts."},
+    {"type": "richtext", "id": "hunt_text", "label": "Text", "default": "<p>A look on Instagram, on the runway, on someone walking past. Nothing tells you what it is or where to buy it. So you search for it one piece at a time, on one website after another.</p><p><strong>PPOEESQUE changes that.</strong></p>"},
+    {"type": "text", "id": "hunt_old_label", "label": "Left side: label", "default": "Without PPOEESQUE"},
+    {"type": "textarea", "id": "hunt_old_searches", "label": "Left side: searches in the picture", "default": "sheer printed mesh top long sleeve\nbag with antler handle, who makes it\nblack layered tulle skirt designer\nsame skirt, in stock, in my size\nprinted mesh top, second hand", "info": "One per line."},
+    {"type": "textarea", "id": "hunt_old_steps", "label": "Left side: steps", "default": "Guess what each piece is called\nSearch for it, one piece at a time\nOpen shop after shop to compare\nStart again for the next piece", "info": "One per line."},
+    {"type": "text", "id": "hunt_old_sum", "label": "Left side: closing line", "default": "3 pieces. 3 hunts. Tab after tab."},
+    {"type": "text", "id": "hunt_new_label", "label": "Right side: label", "default": "With PPOEESQUE"},
+    {"type": "textarea", "id": "hunt_new_pieces", "label": "Right side: pieces in the picture", "default": "Printed mesh top\nAntler handle bag\nLayered tulle skirt", "info": "One per line."},
+    {"type": "textarea", "id": "hunt_new_steps", "label": "Right side: steps", "default": "Upload one photo of the look\nEvery piece is picked out for you\nNew and pre-owned, from shops around the world\nAll in one place, one tap from the shop", "info": "One per line."},
+    {"type": "text", "id": "hunt_new_sum", "label": "Right side: closing line", "default": "3 pieces. 1 photo. 1 place."},
+    {"type": "text", "id": "hunt_line", "label": "Large line at the end", "default": "One photo. Every piece. One place."},
+    {"type": "text", "id": "hunt_button", "label": "Button", "default": "Upload a photo"},
+    {
+      "type": "text",
+      "id": "hunt_link_label",
+      "label": "Link to About",
+      "default": "About PPOEESQUE",
+      "info": "Leave empty to hide."
+    },
+    {
+      "type": "header",
       "content": "How it works (customer journey)"
     },
     {
@@ -367,7 +409,7 @@
       "type": "text",
       "id": "journey_heading",
       "label": "Heading",
-      "default": "From a look you love to the original."
+      "default": "From a look you love to every piece."
     },
     {
       "type": "image_picker",
@@ -427,7 +469,7 @@
       "type": "text",
       "id": "journey_step_4_text",
       "label": "Step 4 text",
-      "default": "New pieces from designers and originals from resale shops come first. High-street brands come last."
+      "default": "Listings for every piece from shops around the world, in one place. Designers come first, high-street brands last."
     },
     {
       "type": "text",

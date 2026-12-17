@@ -1,4 +1,4 @@
-// PPOEESQUE's point of view on outside results: "Find the look. Not the copy." Designers first.
+// PPOEESQUE's point of view on outside results: designers first.
 //  - Every listing is tagged with its group: pre-loved and archive pieces ("original"), independent
 //    designers, new pieces, and listings whose condition is unknown ("more"). The finder shows pre-owned
 //    and new as separate sections (see SECTIONS in app.js).

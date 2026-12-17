@@ -7,7 +7,7 @@
           "type": "intro",
           "settings": {
             "title": "About PPOEESQUE",
-            "lead": "Find the look. Not the copy. PPOEESQUE is a fashion finder with a point of view: upload a photo of a look you love, and we find the original, new or pre-loved, and the independent designer who does it better."
+            "lead": "You see a look you love, and then the hunt starts: what is it, who makes it, where do you buy it? PPOEESQUE does the hunting. Upload the photo and we find every piece, new and pre-owned, from shops around the world, in one place."
           }
         },
         "part_2": {
@@ -134,7 +134,7 @@
           "type": "runway",
           "settings": {
             "kicker": "From the runway",
-            "heading": "The original, not the copy.",
+            "heading": "It starts with a look.",
             "credits": "<p>Photos 01, 02, 04 and 05: Alexander McQueen, Fall/Winter 2018. Photos by Christopher Macsurak, <a href=\"https://creativecommons.org/licenses/by/2.0\" target=\"_blank\">CC BY 2.0</a> (<a href=\"https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(50999667638).jpg\" target=\"_blank\">01</a>, <a href=\"https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(51000373511).jpg\" target=\"_blank\">02</a>, <a href=\"https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(51000496941).jpg\" target=\"_blank\">04</a>, <a href=\"https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(50998006231).jpg\" target=\"_blank\">05</a>). Photo 03: Givenchy Couture by Alexander McQueen, Fall/Winter 1998, Adnan Ege Kutay Collection. Photo by <a href=\"https://commons.wikimedia.org/wiki/File:Couture_Givenchy_by_Alexander_McQueen_F-W_1998.jpg\" target=\"_blank\">Titit</a>, <a href=\"https://creativecommons.org/licenses/by-sa/4.0\" target=\"_blank\">CC BY-SA 4.0</a>. All via Wikimedia Commons, cropped by PPOEESQUE.</p>"
           }
         },
@@ -142,15 +142,15 @@
           "type": "manifesto",
           "settings": {
             "kicker": "What we believe",
-            "lines": "Find the look.\nNot the copy.\nDesigners first.\nAlways the original.",
-            "text": "<p>Most of what fashion copies is made fast and thrown away fast. We'd rather help you find the real thing: the archive piece, the second-hand original, or something new from a designer who works with care.</p><p>That's why designers always come first. High-street brands only show up after them, clearly marked.</p>"
+            "lines": "See it.\nUpload it.\nFind every piece.\nDesigners first.",
+            "text": "<p>Finding a piece shouldn't take longer than falling for it. But shopping still works one item and one shop at a time, so finding a whole look means doing the same search again and again.</p><p>We do that search for you. And we put designers first while we're at it: high-street brands only show up after them, clearly marked.</p>"
           }
         },
         "journey": {
           "type": "journey",
           "settings": {
             "kicker": "The journey",
-            "heading": "From a look you love to the original.",
+            "heading": "From a look you love to every piece.",
             "designer": "Alexander McQueen",
             "step_1_title": "You see a look",
             "step_1_text": "On Instagram, on the runway, on the street. Screenshot it.",
@@ -159,7 +159,7 @@
             "step_3_title": "We read every piece",
             "step_3_text": "Each piece is picked out, with the likely designer and era when we recognise it.",
             "step_4_title": "New and pre-owned, side by side",
-            "step_4_text": "New pieces from designers and originals from resale shops come first. High-street brands come last.",
+            "step_4_text": "Listings for every piece from shops around the world, in one place. Designers come first, high-street brands last.",
             "step_5_title": "Save it, buy it, or ask us",
             "step_5_text": "Keep your finds, buy from the shop, or ask us to source it for you."
           }
@@ -181,13 +181,20 @@
           "type": "cta",
           "settings": {
             "heading": "Seen a look you love?",
-            "text": "Upload it and find the original.",
+            "text": "Upload it and find every piece.",
             "button": "Find the look"
+          }
+        },
+        "hunt": {
+          "type": "hunt",
+          "settings": {
+            "kicker": "Why we built it"
           }
         }
       },
       "block_order": [
         "intro",
+        "hunt",
         "runway",
         "manifesto",
         "journey",

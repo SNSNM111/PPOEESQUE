@@ -3347,8 +3347,14 @@ body:has(.ppq-page > .ppq-endcta:last-child) .ppq-footer {
 }
 
 /* The customer journey on the homepage, between the finder and the promises (same look as About). */
-.ppq-home > .ppq-journey {
+.ppq-home > .ppq-journey,
+.ppq-home > .ppq-home__band {
   margin-top: clamp(48px, 7vw, 104px);
+}
+
+/* The black band comes first when both are on, and How it works follows it without a gap. */
+.ppq-home > .ppq-home__band + .ppq-journey {
+  margin-top: 0;
 }
 
 /* ---------- Contact form (About and For designers pages) ---------- */
@@ -4195,4 +4201,367 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   font-size: 12px;
   line-height: 1.6;
   color: var(--ppq-mut);
+}
+
+/* ---------- The hunt: the problem with shopping a look, and what PPOEESQUE changes ---------- */
+.ppq-hunt {
+  --ppq-mut: #8c8c8c;
+  padding-block: clamp(88px, 11vw, 176px);
+  background: #000;
+  color: #fff;
+}
+
+.ppq-hunt__head {
+  display: grid;
+  gap: 28px clamp(40px, 6vw, 112px);
+}
+
+.ppq-hunt__title {
+  font-size: clamp(42px, 7vw, 116px);
+  text-wrap: balance;
+}
+
+.ppq-hunt__title span {
+  text-wrap: balance;
+}
+
+.ppq-hunt__lede {
+  max-width: 540px;
+  font-size: clamp(17px, 1.5vw, 21px);
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: #d6d6d6;
+}
+
+.ppq-hunt__lede p {
+  margin: 0 0 0.9em;
+}
+
+.ppq-hunt__lede p:last-child {
+  margin-bottom: 0;
+}
+
+.ppq-hunt__lede strong {
+  color: #fff;
+  font-weight: 500;
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-hunt__head {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+    align-items: end;
+  }
+
+  .ppq-hunt__lede {
+    padding-bottom: 0.5em;
+  }
+}
+
+/* The two sides: the hunt in the dark, PPOEESQUE in the light. */
+.ppq-hunt__grid {
+  display: grid;
+  gap: 14px;
+  margin-top: clamp(48px, 6vw, 96px);
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-hunt__grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+}
+
+.ppq-hunt__side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(24px, 3vw, 48px);
+  border: 1px solid #2b2b2b;
+}
+
+.ppq-hunt__side--old {
+  background: #0c0c0c;
+  color: #b4b4b4;
+}
+
+.ppq-hunt__side--new {
+  --ppq-mut: #6f6f6f;
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+}
+
+.ppq-hunt__tag {
+  margin: 0 0 clamp(20px, 2.4vw, 32px);
+  color: var(--ppq-mut);
+  font-family: inherit;
+}
+
+.ppq-hunt__side--new .ppq-hunt__tag {
+  color: #000;
+}
+
+/* A picture of the hunt: open tabs over one search after another. */
+.ppq-hunt__pile,
+.ppq-hunt__found {
+  min-height: clamp(196px, 20vw, 264px);
+  margin-bottom: clamp(24px, 3vw, 40px);
+}
+
+.ppq-hunt__pile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 12px 14px;
+  border: 1px solid #262626;
+  overflow: hidden;
+}
+
+.ppq-hunt__tabs {
+  display: flex;
+  align-self: stretch;
+  gap: 3px;
+  margin: 0 -12px 8px;
+  padding: 8px 8px 0;
+  border-bottom: 1px solid #262626;
+}
+
+.ppq-hunt__tabs i {
+  flex: 1 1 0;
+  height: 18px;
+  border: 1px solid #333;
+  border-bottom: 0;
+  background: #161616;
+}
+
+.ppq-hunt__tabs i:nth-child(n + 6) { opacity: 0.6; }
+.ppq-hunt__tabs i:nth-child(n + 7) { opacity: 0.35; }
+.ppq-hunt__tabs i:last-child { opacity: 0.15; }
+
+.ppq-hunt__q {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid #333;
+  background: #161616;
+  color: #9a9a9a;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.ppq-hunt__q svg {
+  flex: none;
+  color: #6b6b6b;
+}
+
+.ppq-hunt__q span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ppq-hunt__q:nth-of-type(3) { margin-left: 9%; }
+.ppq-hunt__q:nth-of-type(4) { margin-left: 3%; }
+.ppq-hunt__q:nth-of-type(5) { margin-left: 15%; }
+.ppq-hunt__q:nth-of-type(6) { margin-left: 6%; opacity: 0.45; }
+
+@media screen and (min-width: 900px) {
+  .ppq-hunt__pile {
+    gap: 10px;
+    padding-bottom: 18px;
+  }
+
+  .ppq-hunt__q {
+    padding: 12px 16px;
+    font-size: 14px;
+  }
+}
+
+/* With PPOEESQUE: one photo, and every piece in it found. */
+.ppq-hunt__found {
+  display: grid;
+  grid-template-columns: clamp(96px, 26%, 168px) minmax(0, 1fr);
+  gap: 16px clamp(16px, 2vw, 28px);
+  align-items: center;
+}
+
+.ppq-hunt__photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #ecebe8;
+}
+
+.ppq-hunt__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ppq-hunt__photo em {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 4px 7px;
+  background: #fff;
+  color: #000;
+  font-size: 9px;
+  font-style: normal;
+}
+
+.ppq-hunt__found ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ppq-hunt__found li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: baseline;
+  padding: 13px 0;
+  border-top: 1px solid #e4e4e4;
+}
+
+.ppq-hunt__found li:last-child {
+  border-bottom: 1px solid #e4e4e4;
+}
+
+.ppq-hunt__found li span {
+  color: var(--ppq-mut);
+  font-size: 10px;
+}
+
+.ppq-hunt__found li b {
+  font-size: clamp(14px, 1.2vw, 17px);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.ppq-hunt__found li i {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px;
+  font-style: normal;
+}
+
+/* On a narrow phone the tick alone says it, so the piece's name stays on one line. */
+@media screen and (max-width: 479px) {
+  .ppq-hunt__found li i {
+    font-size: 0;
+    gap: 0;
+  }
+}
+
+/* What each side takes, step by step. */
+.ppq-hunt__list {
+  display: grid;
+  margin: 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.ppq-hunt__list li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 13px 0;
+  border-top: 1px solid #262626;
+  font-size: clamp(15px, 1.25vw, 18px);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.ppq-hunt__list li svg {
+  margin-top: 0.28em;
+}
+
+.ppq-hunt__side--old .ppq-hunt__list li svg {
+  color: #6b6b6b;
+}
+
+.ppq-hunt__side--new .ppq-hunt__list li {
+  border-top-color: #e4e4e4;
+}
+
+.ppq-hunt__sum {
+  margin: clamp(24px, 3vw, 44px) 0 0;
+  font-family: var(--font-heading--family);
+  font-size: clamp(24px, 2.6vw, 40px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: #6f6f6f;
+}
+
+.ppq-hunt__side--new .ppq-hunt__sum {
+  color: #000;
+}
+
+/* The line it all comes down to, and the way in. */
+.ppq-hunt__close {
+  display: grid;
+  gap: 28px clamp(40px, 6vw, 112px);
+  align-items: end;
+  margin-top: clamp(48px, 6vw, 96px);
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-hunt__close {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+.ppq-hunt__line span {
+  white-space: nowrap;
+}
+
+.ppq-hunt__line {
+  margin: 0;
+  font-family: var(--font-heading--family);
+  font-size: clamp(34px, 5.2vw, 88px);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+
+.ppq-hunt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+}
+
+.ppq-hunt__actions .ppq-arrow {
+  margin-top: 0;
+  color: #fff;
+}
+
+/* The searches and the found pieces slide in one after another, where the browser supports it. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ppq-hunt__q,
+    .ppq-hunt__found li {
+      animation: ppq-hunt-in linear both;
+      animation-timeline: view();
+      animation-range: entry calc(10% + var(--i, 0) * 14%) entry calc(60% + var(--i, 0) * 14%);
+    }
+  }
+}
+
+@keyframes ppq-hunt-in {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
 }

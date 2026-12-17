@@ -18,11 +18,38 @@
   content=""
 >
 
+{%- comment -%}
+  PPOEESQUE: what search engines and link previews say. The homepage and its views (Trending now,
+  For shops) have no title or description of their own in Shopify, and About's description comes
+  from old page text, so they are written here. A homepage title or description set in
+  Online Store > Preferences wins over the ones here.
+{%- endcomment -%}
 {%- liquid
-  assign og_title = page_title | default: shop.name
+  assign ppq_title = page_title
+  assign ppq_description = page_description
+  if request.page_type == 'index'
+    if template.suffix == 'trending'
+      assign ppq_title = 'Trending now'
+      assign ppq_description = 'The trends of the new season, with designer pieces for each one, new and pre-owned. Every piece links straight to the shop that sells it.'
+    elsif template.suffix == 'shops'
+      assign ppq_title = 'For shops'
+      assign ppq_description = 'Put the PPOEESQUE photo search on your own shop. Your customers add a photo and see the pieces you sell that match. Free during our pilot, for shops on Shopify.'
+    elsif template.suffix == blank
+      if page_title == shop.name
+        assign ppq_title = shop.name | append: ' | Find every piece of a look, from one photo'
+      endif
+      if page_description == blank
+        assign ppq_description = 'See a look you love? Stop searching for it piece by piece, website by website. Upload the photo and PPOEESQUE finds every piece, new and pre-owned, in one place.'
+      endif
+    endif
+  elsif request.page_type == 'page' and page.handle == 'about-us'
+    assign ppq_description = 'PPOEESQUE finds every piece of a look from one photo: new and pre-owned, from shops around the world, in one place. No more searching piece by piece, website by website.'
+  endif
+
+  assign og_title = ppq_title | default: shop.name
   assign og_url = canonical_url | default: request.origin
   assign og_type = 'website'
-  assign og_description = page_description | default: shop.description | default: shop.name
+  assign og_description = ppq_description | default: shop.description | default: shop.name
 
   if request.page_type == 'product'
     assign og_type = 'product'
@@ -111,10 +138,10 @@
 >
 
 <title>
-  {{ page_title }}
+  {{ ppq_title }}
   {%- if current_tags %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
   {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
-  {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
+  {%- unless ppq_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
 </title>
 
 <link
@@ -122,9 +149,9 @@
   href="{{ canonical_url }}"
 >
 
-{% if page_description %}
+{% if ppq_description != blank %}
   <meta
     name="description"
-    content="{{ page_description | escape }}"
+    content="{{ ppq_description | escape }}"
   >
 {% endif %}

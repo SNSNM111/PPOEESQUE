@@ -134,6 +134,10 @@
         {%- when 'journey' -%}
           {%- render 'ppq-journey', s: block.settings, p: '', attrs: block.shopify_attributes -%}
 
+        {%- when 'hunt' -%}
+          {%- capture finder_url -%}{{ routes.root_url }}#ppq-finder{%- endcapture -%}
+          {%- render 'ppq-hunt', s: block.settings, p: '', attrs: block.shopify_attributes, href: finder_url, upload: false, about: '' -%}
+
         {%- when 'facts' -%}
           <section class="ppq-facts" {{ block.shopify_attributes }}>
             <div class="ppq-container">
@@ -226,7 +230,7 @@
       "name": "Runway photos",
       "settings": [
         { "type": "text", "id": "kicker", "label": "Small heading", "default": "From the runway" },
-        { "type": "text", "id": "heading", "label": "Heading", "default": "The original, not the copy." },
+        { "type": "text", "id": "heading", "label": "Heading", "default": "It starts with a look." },
         { "type": "image_picker", "id": "image_1", "label": "Photo 1" },
         { "type": "text", "id": "caption_1", "label": "Caption 1" },
         { "type": "image_picker", "id": "image_2", "label": "Photo 2" },
@@ -241,11 +245,31 @@
       ]
     },
     {
+      "type": "hunt",
+      "name": "The problem and the fix",
+      "settings": [
+        {"type": "text", "id": "kicker", "label": "Small heading", "default": "The problem with shopping"},
+        {"type": "text", "id": "heading", "label": "Heading", "default": "You see it. You want it."},
+        {"type": "text", "id": "heading_2", "label": "Second line, in grey", "default": "Then the hunt starts."},
+        {"type": "richtext", "id": "text", "label": "Text", "default": "<p>A look on Instagram, on the runway, on someone walking past. Nothing tells you what it is or where to buy it. So you search for it one piece at a time, on one website after another.</p><p><strong>PPOEESQUE changes that.</strong></p>"},
+        {"type": "text", "id": "old_label", "label": "Left side: label", "default": "Without PPOEESQUE"},
+        {"type": "textarea", "id": "old_searches", "label": "Left side: searches in the picture", "default": "sheer printed mesh top long sleeve\nbag with antler handle, who makes it\nblack layered tulle skirt designer\nsame skirt, in stock, in my size\nprinted mesh top, second hand", "info": "One per line."},
+        {"type": "textarea", "id": "old_steps", "label": "Left side: steps", "default": "Guess what each piece is called\nSearch for it, one piece at a time\nOpen shop after shop to compare\nStart again for the next piece", "info": "One per line."},
+        {"type": "text", "id": "old_sum", "label": "Left side: closing line", "default": "3 pieces. 3 hunts. Tab after tab."},
+        {"type": "text", "id": "new_label", "label": "Right side: label", "default": "With PPOEESQUE"},
+        {"type": "textarea", "id": "new_pieces", "label": "Right side: pieces in the picture", "default": "Printed mesh top\nAntler handle bag\nLayered tulle skirt", "info": "One per line."},
+        {"type": "textarea", "id": "new_steps", "label": "Right side: steps", "default": "Upload one photo of the look\nEvery piece is picked out for you\nNew and pre-owned, from shops around the world\nAll in one place, one tap from the shop", "info": "One per line."},
+        {"type": "text", "id": "new_sum", "label": "Right side: closing line", "default": "3 pieces. 1 photo. 1 place."},
+        {"type": "text", "id": "line", "label": "Large line at the end", "default": "One photo. Every piece. One place."},
+        {"type": "text", "id": "button", "label": "Button", "default": "Find the look"}
+      ]
+    },
+    {
       "type": "manifesto",
       "name": "Manifesto",
       "settings": [
         { "type": "text", "id": "kicker", "label": "Small heading", "default": "What we believe" },
-        { "type": "textarea", "id": "lines", "label": "Lines", "info": "One per line. Each lights up while scrolling.", "default": "Find the look.\nNot the copy.\nDesigners first.\nAlways the original." },
+        { "type": "textarea", "id": "lines", "label": "Lines", "info": "One per line. Each lights up while scrolling.", "default": "See it.\nUpload it.\nFind every piece.\nDesigners first." },
         { "type": "richtext", "id": "text", "label": "Text" }
       ]
     },
@@ -254,7 +278,7 @@
       "name": "Customer journey",
       "settings": [
         { "type": "text", "id": "kicker", "label": "Small heading", "default": "The journey" },
-        { "type": "text", "id": "heading", "label": "Heading", "default": "From a look you love to the original." },
+        { "type": "text", "id": "heading", "label": "Heading", "default": "From a look you love to every piece." },
         { "type": "image_picker", "id": "photo", "label": "Look on the phone", "info": "A full-length outfit photo, portrait 4:5. Leave empty for the runway look." },
         { "type": "text", "id": "designer", "label": "Likely designer shown", "default": "Alexander McQueen" },
         { "type": "text", "id": "step_1_title", "label": "Step 1", "default": "You see a look" },
@@ -264,7 +288,7 @@
         { "type": "text", "id": "step_3_title", "label": "Step 3", "default": "We read every piece" },
         { "type": "text", "id": "step_3_text", "label": "Step 3 text", "default": "Each piece is picked out, with the likely designer and era when we recognise it." },
         { "type": "text", "id": "step_4_title", "label": "Step 4", "default": "New and pre-owned, side by side" },
-        { "type": "text", "id": "step_4_text", "label": "Step 4 text", "default": "New pieces from designers and originals from resale shops come first. High-street brands come last." },
+        { "type": "text", "id": "step_4_text", "label": "Step 4 text", "default": "Listings for every piece from shops around the world, in one place. Designers come first, high-street brands last." },
         { "type": "text", "id": "step_5_title", "label": "Step 5", "default": "Save it, buy it, or ask us" },
         { "type": "text", "id": "step_5_text", "label": "Step 5 text", "default": "Keep your finds, buy from the shop, or ask us to source it for you." }
       ]
@@ -288,7 +312,7 @@
       "name": "Closing button",
       "settings": [
         { "type": "text", "id": "heading", "label": "Heading", "default": "Seen a look you love?" },
-        { "type": "text", "id": "text", "label": "Text", "default": "Upload it and find the original." },
+        { "type": "text", "id": "text", "label": "Text", "default": "Upload it and find every piece." },
         { "type": "text", "id": "button", "label": "Button", "default": "Find the look" },
         { "type": "url", "id": "link", "label": "Link", "info": "Leave empty for the homepage finder." },
         { "type": "image_picker", "id": "photo", "label": "Background photo", "info": "Leave empty for a runway photo." }

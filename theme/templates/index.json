@@ -4,12 +4,12 @@
       "type": "ppq-find-the-look",
       "settings": {
         "heading": "Find the look.",
-        "intro": "<p>Upload a photo of a look you love. We find the original, new or pre-loved, and the independent designer who does it better. Designers always come first.</p>",
+        "intro": "<p>You see a look you love, then hunt for it piece by piece, website by website. Not here. Upload the photo and we find every piece, new and pre-owned, in one place.</p>",
         "api_url": "https://ppoeesque.nullarchive111.workers.dev",
         "secret": "",
         "member_tag": "member",
         "membership_url": "",
-        "heading_2": "Not the copy.",
+        "heading_2": "In one search.",
         "source_requests": "all",
         "membership_handle": "ppoeesque-membership",
         "promise_1_caption": "Paul Poiret, c. 1920",
@@ -24,7 +24,7 @@
         "promise_3_title": "Sourced for you",
         "journey_on": true,
         "journey_kicker": "How it works",
-        "journey_heading": "From a look you love to the original.",
+        "journey_heading": "From a look you love to every piece.",
         "journey_designer": "Alexander McQueen",
         "journey_step_1_title": "You see a look",
         "journey_step_1_text": "On Instagram, on the runway, on the street. Screenshot it.",
@@ -33,10 +33,11 @@
         "journey_step_3_title": "We read every piece",
         "journey_step_3_text": "Each piece is picked out, with the likely designer and era when we recognise it.",
         "journey_step_4_title": "New and pre-owned, side by side",
-        "journey_step_4_text": "New pieces from designers and originals from resale shops come first. High-street brands come last.",
+        "journey_step_4_text": "Listings for every piece from shops around the world, in one place. Designers come first, high-street brands last.",
         "journey_step_5_title": "Save it, buy it, or ask us",
         "journey_step_5_text": "Keep your finds, buy from the shop, or ask us to source it for you.",
-        "hero_note": "Free to use, anywhere in the world"
+        "hero_note": "Free to use, anywhere in the world",
+        "hunt_on": true
       }
     },
     "designer": {
@@ -106,10 +107,6 @@
         "image_alt": "A model in a printed mesh top and a black tulle skirt, carrying a leather bag with an antler handle",
         "caption": "One photo, three pieces"
       }
-    },
-    "statement": {
-      "type": "ppq-statement",
-      "settings": {}
     },
     "join": {
       "type": "ppq-join",
@@ -205,9 +202,17 @@
             "question": "I'm an independent designer.",
             "answer": "<p>Every month we feature one independent designer on our homepage and on Instagram, for free. <a href=\"/pages/for-designers\">Here's how to work with us</a>.</p>"
           }
+        },
+        "q0": {
+          "type": "qa",
+          "settings": {
+            "question": "What does PPOEESQUE do?",
+            "answer": "<p>It finds every piece of a look from one photo. Instead of searching for each piece on one website after another, you upload the photo and see where to buy every piece, new and pre-owned, from shops around the world, in one place.</p>"
+          }
         }
       },
       "block_order": [
+        "q0",
         "q1",
         "q2",
         "q3",
@@ -242,7 +247,6 @@
     "finder",
     "example",
     "sample",
-    "statement",
     "designer",
     "partners",
     "join",

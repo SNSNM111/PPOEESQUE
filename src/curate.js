@@ -150,7 +150,8 @@ export function createCurator({ blocked = [], independent = [], fastFashion = 'l
       const tier = ff ? 3 : likely && (likely.test(plain(d.title)) || likely.test(plain(d.source))) ? 0 : isDesigner(d) || isLuxuryShop(d) ? 1 : 2;
       if (ff) highStreet++;
       // Sources that don't name the condition get the one their group stands for.
-      const condition = rest.condition || (g === 'original' ? 'Pre-owned' : g === 'new' ? 'New' : '');
+      const named = String(rest.condition || '').trim();
+      const condition = named ? named[0].toUpperCase() + named.slice(1) : g === 'original' ? 'Pre-owned' : g === 'new' ? 'New' : '';
       groups[g].push({ ...rest, condition, group: g, ...(ff ? { highStreet: true } : {}), _tier: tier });
     }
     // Stable sort: by tier, then (new pieces) on sale before full price; otherwise the order stays as matched.

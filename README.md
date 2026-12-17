@@ -149,8 +149,15 @@ The homepage shows a taste of it: a row of trending items to swipe through, righ
 - **To leave a shop out**, add its web address to `SKIP_SITES` in `src/trends.js`. `TRENDS=off` switches the page's data off.
 - The pictures and prices are the shops' own listings. Links from this page earn a commission only with Shopify's promoted placements (`SHOPIFY_CATALOG_ID`, by invitation); say so on the page when that is on.
 
-### Source it for me
-Under each piece's results, shoppers can ask you to find it: "Can't find it? We'll source it." The request is sent through your shop's contact form (rendered hidden on the homepage), so it arrives by email like any contact message, with Shopify's spam check. It holds the piece's description, the likely designer and era, the shopper's note and the closest finds so far. The photo isn't sent. The shopper's results are kept while the page reloads. Choose who can ask under **Source it for me** in the homepage section: everyone signed in, members only, or nobody.
+### Ask our shops (requests)
+The first step of a marketplace that starts from the shopper's photo: the shopper says what they want, and shops come to them.
+
+1. Under each piece's results, a signed-in shopper taps **Ask for this piece** ("Can't find it?"). They can add a note, a budget and, only if they tick the box, a small picture of that one piece. The request is kept by the app. A shopper can have 5 requests open, and an open request closes by itself after 45 days.
+2. Shops in the pilot see open requests on their dashboard, under **Requests from shoppers**, and offer one of their own products by pasting its link (3 per request at most). The name, price and photo come from the shop's own listing. A shop sees the piece and the note, never who asked.
+3. You see every request at the top of your private shops page (`/shops/admin?key=...`), and can answer with a link to the piece in any shop, close a request or remove it. The page also links to the shopper in your Shopify admin, if you want to email them.
+4. The shopper sees the offers in the finder under **Requests** (with a mark for new ones) and buys from the shop itself, on its own website. No money passes through PPOEESQUE.
+
+A copy of each new request is also sent through your shop's contact form (rendered hidden on the homepage), so it arrives by email like any contact message, with Shopify's spam check; the page reloads once and the shopper's results are kept. Nothing emails the shopper or the shops by itself yet: the shopper sees offers on the site, and your shops page has a button that drafts an email to your live shops. Choose who can ask under **Ask for a piece** in the homepage section: everyone signed in, members only, or nobody.
 
 For everything else there's a **Contact form** section (`theme/sections/ppq-contact.liquid`) at the bottom of the About and For designers pages, at `/pages/about-us#contact`. It also uses the shop's contact form, so messages arrive at the store's contact email. The footer's Contact link, the homepage "Sourced for you" card and the app's Contact us all link there. Add `?topic=source`, `designers` or `press` to a link to choose the topic.
 
@@ -196,7 +203,7 @@ pauses when the credit runs out. `/health` shows `"photoSearch": "on"` or `"paus
 ## Privacy
 - The photo is sent to Anthropic to pick out the pieces. A crop of each piece is sent to the outside sources in use (Shopify Catalog, eBay, and SerpApi only if Google Lens is switched on, which keeps it for 10 minutes). Google Shopping gets only the piece's description, no picture. This server doesn't store photos.
 - Results are kept for 10 minutes at most, as Shopify Catalog's rules ask. Product links are used exactly as the sources return them.
-- The server stores only: the Shopify customer id, how many searches they used this month, and the deals they saved.
+- The server stores only: the Shopify customer id, how many searches they used this month, the deals they saved, their ratings and review, and the pieces they asked for (Ask our shops). A request keeps a small picture of that one piece only when the shopper ticks the box; it is deleted when the request closes, and until then the shops in the pilot can see it.
 - Add a line about photo search to your privacy policy.
 
 ## For a developer
@@ -231,6 +238,9 @@ Every `/api` call sends the page's token as `Authorization: Bearer <token>`.
 | `GET /api/trends/<key>?country=` | One trend's pieces, new first: `{key, country, currency, pieces:[{designer, title, price, currency, was, off, condition, preloved, image, url, source, site}]}`; `error: 'busy'` when the catalogue can't be reached. No token. |
 | `POST /api/shops/apply` | `{name, url, email, kind, listed}` → a shop asks to join the pilot; answers its id and dashboard key. No token. |
 | `POST /api/shops/me`, `/api/shops/update` | `{id, key}` → the shop's dashboard; update takes `listed`, `kind` or `refresh`. No token. |
+| `POST /api/requests` | `{action: add\|list\|close\|seen, ...}` → the shopper's requests with their offers. `add` takes `{label, details, likely, note, budget, country, image}` (image = an optional small JPEG of the piece). |
+| `GET /api/requests/photo/<id>.<key>` | The picture of a requested piece, while the request is open. No token: the address is the key. |
+| `POST /api/shops/requests`, `/api/shops/offer`, `/api/shops/withdraw` | `{id, key}` → open requests for a live shop; offer takes `{request, url, note}` (a product link in the shop's own shop), withdraw takes `{offer}`. No token. |
 | `GET /api/embed/info?shop=`, `POST /api/embed/find` | For `public/embed.js` on a shop's own website: `{shop, image, width, height}` → pieces with the shop's closest products. Answers only to the shop's own web address. |
 
 All settings are listed in `.env.example`.
@@ -253,6 +263,7 @@ All settings are listed in `.env.example`.
 - `src/match.js`: scores shop pieces against a detected piece
 - `src/trends.js`, `src/edit.js`: Trending now, the catalog page: the season's trends with their searches, and the rules for which listings may be shown
 - `src/shops.js`, `src/shopstore.js`, `public/embed.js`: PPOEESQUE for shops: sign-up, the owner's shops page, reading and tagging each shop's products, and the finder on a shop's own website
+- `src/requests.js`, `src/reqstore.js`: Ask our shops: shoppers' requests for pieces, shops' offers and the owner's answers
 - `src/token.js`, `src/db.js` (SQLite file on Node), `src/config.js`, `src/mock.js`
 - `public/widget.js`, `public/widget.css`: the finder shown on the page
 - `theme/`: the Shopify section and page template

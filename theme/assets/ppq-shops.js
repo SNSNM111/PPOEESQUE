@@ -11,6 +11,7 @@
   var join = $('[data-join]'), dash = $('[data-dash]'), form = $('[data-form]'), msg = $('[data-msg]');
   var note = $('[data-note]'), live = $('[data-live]'), keep = $('[data-keep]'), bar = $('[data-bar]');
   var me = null, timer = 0, byLink = false, busy = false;
+  var reqs = $('[data-reqs]'), reqList = $('[data-req-list]'), reqAt = 0, myDomain = '';
   var d = function (name) { return $('[data-d="' + name + '"]'); };
 
   var ERR = {
@@ -80,6 +81,7 @@
     me = shop; byLink = !!cameByLink; remember(me);
     try { history.replaceState(null, '', location.pathname + location.search + '#shop=' + me.id + '.' + me.key); } catch (e) {}
     join.hidden = true; dash.hidden = false; live.hidden = true; note.hidden = true; keep.hidden = true;
+    reqAt = 0; reqs.hidden = true; reqList.textContent = '';
     d('name').textContent = ''; d('domain').textContent = ''; d('status').textContent = '';
     window.scrollTo(0, 0);
     load();
@@ -112,6 +114,8 @@
     keep.hidden = byLink && v.status !== 'pending';
     $('[data-link]').value = link();
     live.hidden = v.status !== 'approved';
+    myDomain = v.domain;
+    if (v.status === 'approved' && !reqAt) loadReqs();
     if (v.status === 'pending') return tell('Thank you. We look at every shop ourselves and email you as soon as yours is live. There is nothing you need to do until then.');
     if (v.status === 'paused') return tell('Your finder is paused. Write to us if you\u2019d like it switched back on.');
     tell(v.problem ? 'We couldn\u2019t read your product list. Check that your shop is open to visitors (not password protected), then press "Read my products again".'
@@ -145,6 +149,82 @@
       else { var s = document.createElement('script'); s.src = v.script; document.head.appendChild(s); }
     }
   }
+  // ----- Requests from shoppers: pieces people asked PPOEESQUE for, which this shop can offer -----
+  var OFFER_ERR = {
+    url: 'Paste the link to a product page in your own shop.',
+    product: 'We couldn\u2019t read that product page. Check the link, and that the product is visible in your shop.',
+    again: 'You already offered that piece for this request.',
+    too_many: 'You can offer up to 3 pieces for one request.',
+    full: 'This request already has all the offers it can show.',
+    request: 'This request was just closed.',
+    not_live: 'Your shop isn\u2019t live yet.',
+    slow_down: 'That\u2019s a lot of offers. Please wait a while and try again.',
+    other: 'That didn\u2019t work. Please try again in a moment.'
+  };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function https(u) { return typeof u === 'string' && u.indexOf('https://') === 0 ? u : ''; }
+  function place(code) { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code; } catch (e) { return code; } }
+  function price(v, c) { try { return new Intl.NumberFormat('en', { style: 'currency', currency: c || 'EUR' }).format(v); } catch (e) { return v + ' ' + (c || ''); } }
+  function day(t) { return new Date(t).toLocaleDateString('en', { day: 'numeric', month: 'short' }); }
+  function loadReqs() {
+    if (!me) return;
+    var asked = me;
+    reqAt = Date.now();
+    post('/api/shops/requests', { id: me.id, key: me.key }).then(function (r) { if (me === asked && r.status === 200) drawReqs(r.data); }, function () {});
+  }
+  function drawReqs(data) {
+    var list = data.requests || [], max = data.perShop || 3;
+    reqs.hidden = !data.live;
+    d('req-count').textContent = list.length ? '(' + list.length + ')' : '';
+    if (!list.length) { reqList.innerHTML = '<p class="ppq-shops__fine">No open requests right now. New ones show up here.</p>'; return; }
+    reqList.innerHTML = list.map(function (r) {
+      var pic = https(r.photo), facts = [];
+      if (r.budget) facts.push('Budget: ' + esc(r.budget));
+      if (r.country) facts.push('Ships to: ' + esc(place(r.country)));
+      facts.push('Asked ' + esc(day(r.created)));
+      facts.push(r.offers === 1 ? '1 offer so far' : r.offers + ' offers so far');
+      var mine = (r.mine || []).map(function (o) {
+        return '<li><span>You offered <a href="' + esc(https(o.url)) + '" target="_blank" rel="noopener">' + esc(o.title) + '</a>' + (o.price != null ? ' \u00b7 ' + esc(price(o.price, o.currency)) : '') + '</span>'
+          + '<button type="button" class="ppq-shops__leave" data-withdraw="' + esc(o.id) + '">Take it back</button></li>';
+      }).join('');
+      var form = (r.mine || []).length >= max ? '' : '<details class="ppq-shops__offer"><summary class="ppq-label">Offer a piece</summary><form data-offer="' + esc(r.id) + '" novalidate>'
+        + '<label class="ppq-shops__field"><span class="ppq-label">Link to the product in your shop</span><input type="url" name="url" required maxlength="600" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://' + esc(myDomain) + '/products/..."></label>'
+        + '<label class="ppq-shops__field"><span class="ppq-label">Note to the shopper (optional)</span><input type="text" name="note" maxlength="300" placeholder="Size 38, one left"></label>'
+        + '<p class="ppq-shops__msg" data-offer-msg role="alert" hidden></p>'
+        + '<button type="submit" class="ppq-cta">Offer this piece</button></form></details>';
+      return '<article class="ppq-shops__req' + (pic ? '' : ' ppq-shops__req--nopic') + '">'
+        + (pic ? '<a class="ppq-shops__req-pic" href="' + esc(pic) + '" target="_blank" rel="noopener"><img src="' + esc(pic) + '" alt="The piece the shopper is looking for" loading="lazy"></a>' : '')
+        + '<div class="ppq-shops__req-body"><h3>' + esc(r.label) + '</h3>'
+        + (r.likely || r.details ? '<p class="ppq-shops__fine">' + (r.likely ? 'Likely ' + esc(r.likely) + ' (our finder\u2019s guess)' : '') + (r.likely && r.details ? '<br>' : '') + esc(r.details) + '</p>' : '')
+        + (r.note ? '<p class="ppq-shops__req-note">\u201c' + esc(r.note) + '\u201d</p>' : '')
+        + '<p class="ppq-shops__fine">' + facts.join(' \u00b7 ') + '</p>'
+        + (mine ? '<ul class="ppq-shops__req-mine">' + mine + '</ul>' : '') + form + '</div></article>';
+    }).join('');
+  }
+  reqList.addEventListener('submit', function (e) {
+    var f = e.target.closest('[data-offer]');
+    if (!f || !me) return;
+    e.preventDefault();
+    var msg = f.querySelector('[data-offer-msg]'), btn = f.querySelector('button[type="submit"]');
+    var url = String(f.elements.url.value || '').trim();
+    var fail = function (text) { msg.textContent = text; msg.hidden = false; btn.disabled = false; btn.textContent = 'Offer this piece'; };
+    if (!url) return fail(OFFER_ERR.url);
+    btn.disabled = true; btn.textContent = 'Checking the link\u2026'; msg.hidden = true;
+    post('/api/shops/offer', { id: me.id, key: me.key, request: f.getAttribute('data-offer'), url: url, note: String(f.elements.note.value || '').trim() }).then(function (r) {
+      if (r.status === 200) return drawReqs(r.data);
+      fail(OFFER_ERR[r.data.error] || OFFER_ERR.other);
+      if (r.status === 404) loadReqs();
+    }, function () { fail(OFFER_ERR.other); });
+  });
+  reqList.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-withdraw]');
+    if (!b || !me || !confirm('Take this offer back? The shopper no longer sees it.')) return;
+    b.disabled = true;
+    post('/api/shops/withdraw', { id: me.id, key: me.key, offer: b.getAttribute('data-withdraw') }).then(function (r) { if (r.status === 200) drawReqs(r.data); else loadReqs(); }, function () { b.disabled = false; });
+  });
+  // Coming back to the tab after a while shows new requests.
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && me && reqAt && Date.now() - reqAt > 60000 && !reqList.querySelector('details[open]')) loadReqs(); });
+
   function update(change, el) {
     if (!me) return;
     if (el) el.disabled = true;

@@ -3,8 +3,9 @@
   then independent designers, pre-loved and archive pieces, and new pieces from other
   shops. Designers first, high street last. The app itself runs on your server (App address). This is the homepage.
 
-  "Source it for me" requests are sent through the shop's contact form below (hidden), so they
-  arrive by email like any contact message, with Shopify's spam check.
+  "Ask for this piece" requests are kept by the app, where the shops in the pilot and the owner
+  answer them. A copy is sent through the shop's contact form below (hidden), so it also
+  arrives by email like any contact message, with Shopify's spam check.
 
   This section signs who is viewing the page (customer id, member or not, time) with the
   secret below, so the server knows the visitor without any Shopify app or API key.
@@ -169,13 +170,13 @@
           {%- if form.errors -%}<span data-ppq-error></span>{%- endif -%}
           <input type="hidden" name="contact[email]" value="{{ customer.email | escape }}">
           <input type="hidden" name="contact[name]" value="{{ customer.name | escape }}">
-          <input type="hidden" name="contact[Request]" value="Source it for me">
+          <input type="hidden" name="contact[Request]" value="Ask our shops">
           <textarea name="contact[body]" aria-label="Request" tabindex="-1"></textarea>
         {%- endform -%}
         </div>
       {%- endif -%}
-      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=18">
-      <script src="{{ api | escape }}/widget.js?v=18" defer></script>
+      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=19">
+      <script src="{{ api | escape }}/widget.js?v=19" defer></script>
       {%- comment -%}
         A floating "Upload a photo" button, shown once the photo at the top and the finder are both
         out of sight, so the finder is always one tap away. It works like the button on the photo.
@@ -602,7 +603,7 @@
       "type": "text",
       "id": "journey_step_5_text",
       "label": "Step 5 text",
-      "default": "Keep your finds, buy from the shop, or ask us to source it for you."
+      "default": "Keep your finds, buy from the shop, or ask for a piece you couldn't find."
     },
     {
       "type": "header",
@@ -722,13 +723,13 @@
       "type": "textarea",
       "id": "promise_3_text",
       "label": "3. Text",
-      "default": "Can't find it? We'll source it for you, check that it's genuine and email you what we find."
+      "default": "Can't find it? Ask for the piece. We look for it by hand, and the shops we work with can offer you theirs."
     },
     {
       "type": "text",
       "id": "promise_3_link_label",
       "label": "3. Link",
-      "default": "Ask us to source it"
+      "default": "Write to us"
     },
     {
       "type": "text",
@@ -820,7 +821,7 @@
     },
     {
       "type": "header",
-      "content": "Source it for me"
+      "content": "Ask for a piece"
     },
     {
       "type": "select",

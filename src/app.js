@@ -8,6 +8,7 @@ import { cleanAttrs, matchOwn } from './match.js';
 import { createCurator } from './curate.js';
 import { LOOKS } from './example.js';
 import { createShops } from './shops.js';
+import { createRequests } from './requests.js';
 import { createEdit } from './edit.js';
 
 // The Find the look API as one fetch handler, so the same code runs on Cloudflare Workers and on Node.
@@ -31,7 +32,9 @@ const SECTIONS = [['original'], ['independent', 'new'], ['more']];
 export function createHandler({ config, db, vision, sources = [], catalog, budget, now = () => new Date(), fetchImpl }) {
   let lastContact = null;
   // PPOEESQUE for shops: other shops' own finders, and their pieces in the results here.
-  const shops = createShops({ config, db, vision, now, ...(fetchImpl ? { fetchImpl } : {}) });
+  // "Ask our shops": shoppers ask for a piece, shops and PPOEESQUE answer with a link.
+  const requests = createRequests({ config, db, ...(fetchImpl ? { fetchImpl } : {}) });
+  const shops = createShops({ config, db, vision, requests, now, ...(fetchImpl ? { fetchImpl } : {}) });
   const month = () => { const d = now(); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
   // A shop token (from the theme, short-lived) or an app token (from the phone app, longer).
   const who = req => {
@@ -180,7 +183,8 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
   const routes = {
     async '/api/session'(user, body, ctx, req) {
       const { country, currency, rate } = shopperOf(req, body);
-      return json(200, { ...await plan(user), saved: user.customerId ? await db.saved(user.customerId) : [], affiliate: sources.some(s => s.affiliate), country, currency, rate });
+      return json(200, { ...await plan(user), saved: user.customerId ? await db.saved(user.customerId) : [], requests: user.customerId ? await requests.news(user.customerId) : { all: 0, open: 0, fresh: 0 },
+        affiliate: sources.some(s => s.affiliate), country, currency, rate });
     },
 
     async '/api/detect'(user, body) {
@@ -297,6 +301,11 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       return json(200, { review: await db.myReview(user.customerId) });
     },
 
+    // "Ask our shops": ask for a piece, see the offers, close a request.
+    async '/api/requests'(user, body, ctx, req) {
+      return requests.buyer(user, body, { origin: new URL(req.url).origin, country: shopperOf(req, body).country });
+    },
+
     async '/api/saved'(user, body) {
       const { action, deal, id } = body;
       if (action === 'add') {
@@ -359,6 +368,8 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
             if (data && !data.error) res.headers.set('Cache-Control', 'public, max-age=60');
           }
           else if (pathname.startsWith('/api/shops/')) res = await shops.api(req, pathname, ctx);
+          // The picture of a requested piece, for the shopper, the shops and the owner.
+          else if (pathname.startsWith('/api/requests/photo/') && req.method === 'GET') res = await requests.photo(pathname);
           else if (pathname === '/api/looks' && req.method === 'GET') { res = json(200, { looks: looks(req.url) }); res.headers.set('Cache-Control', 'public, max-age=3600'); }
           else res = await api(req, pathname, ctx);
         } catch (err) {

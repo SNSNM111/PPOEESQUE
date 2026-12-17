@@ -37,7 +37,7 @@ export function cleanDomain(input) {
   return s;
 }
 
-export function createShops({ config, db, vision, now = () => new Date(), fetchImpl = fetch }) {
+export function createShops({ config, db, vision, requests = null, now = () => new Date(), fetchImpl = fetch }) {
   const opt = { enabled: true, monthly: 100, visitorDaily: 5, maxProducts: 500, refreshHours: 24, ...(config.shops || {}) };
   const site = `https://${config.shopDomain || 'ppoeesque.com'}`;
   const month = () => now().toISOString().slice(0, 7);
@@ -204,6 +204,17 @@ export function createShops({ config, db, vision, now = () => new Date(), fetchI
     }
   };
 
+  // "Ask our shops" (requests.js): a live shop sees what shoppers ask for and offers its own pieces.
+  if (requests) {
+    const withShop = fn => async (body, req) => {
+      const shop = await owned(body);
+      return shop ? fn(shop, body, new URL(req.url).origin) : json(404, { error: 'shop' });
+    };
+    routes['/api/shops/requests'] = withShop((shop, _body, origin) => requests.shopList(shop, origin));
+    routes['/api/shops/offer'] = withShop((shop, body, origin) => requests.shopOffer(shop, body, origin));
+    routes['/api/shops/withdraw'] = withShop((shop, body, origin) => requests.shopWithdraw(shop, body, origin));
+  }
+
   // The finder on a shop's own website (public/embed.js).
   function originOk(req, shop, body) {
     let u;
@@ -344,7 +355,8 @@ export function createShops({ config, db, vision, now = () => new Date(), fetchI
       if (pathname === '/shops/admin' && req.method === 'GET') {
         const all = await db.shops();
         const stats = new Map(await Promise.all(all.map(async s => [s.id, s.status === 'pending' ? { used: 0, shown: 0 } : { used: await db.usage(`shop:${s.id}`, month()), shown: await db.usage(`shown:${s.id}`, month()) }])));
-        return new Response(adminPage(all, stats, { key, limitOf, dashboardLink, opt }), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' } });
+        const requestsHtml = requests ? await requests.adminHtml({ key, origin: url.origin, note: searchParams.get('note'), liveShops: all.filter(s => s.status === 'approved') }) : '';
+        return new Response(adminPage(all, stats, { key, limitOf, dashboardLink, opt, requestsHtml }), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' } });
       }
       if (pathname === '/shops/admin/act' && req.method === 'POST') {
         const form = new URLSearchParams(await req.text().catch(() => ''));
@@ -362,6 +374,11 @@ export function createShops({ config, db, vision, now = () => new Date(), fetchI
           forget(id);
         }
         return back();
+      }
+      // The owner answers, closes or removes a shopper's request.
+      if (pathname === '/shops/admin/request' && req.method === 'POST' && requests) {
+        const note = await requests.adminAct(new URLSearchParams(await req.text().catch(() => '')));
+        return new Response(null, { status: 303, headers: { Location: `/shops/admin?key=${encodeURIComponent(key)}&note=${encodeURIComponent(note)}#requests`, 'Cache-Control': 'no-store' } });
       }
       // The owner's page calls this while a shop's products are being read, 60 at a time.
       if (pathname === '/shops/admin/tick' && req.method === 'POST') {
@@ -386,8 +403,8 @@ export function createShops({ config, db, vision, now = () => new Date(), fetchI
   };
 }
 
-/** The owner's private page: shops waiting to join, live and paused, with this month's numbers. */
-export function adminPage(shops, stats, { key, limitOf, dashboardLink, opt }) {
+/** The owner's private page: shoppers' requests, then shops waiting to join, live and paused, with this month's numbers. */
+export function adminPage(shops, stats, { key, limitOf, dashboardLink, opt, requestsHtml = '' }) {
   const k = esc(encodeURIComponent(key || ''));
   const date = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Amsterdam' });
   const act = (s, action, label, extra = '') => `<form method="post" action="/shops/admin/act?key=${k}"><input type="hidden" name="shop" value="${esc(s.id)}"><input type="hidden" name="action" value="${action}">${extra}<button type="submit">${label}</button></form>`;
@@ -409,6 +426,8 @@ td:first-child{white-space:nowrap;color:#6f6f6f;font-size:12px}.m{color:#6f6f6f;
 .acts label{display:block;margin-bottom:6px}.acts input[type=number]{font:inherit;width:84px;padding:8px;border:1px solid #000;margin-left:6px}details input{font:inherit;font-size:12px;width:100%;padding:8px;border:1px solid #e4e4e4;margin-top:6px}details{margin-top:4px}summary{cursor:pointer}
 @media(max-width:700px){table,tbody,tr,td{display:block}td{border:0;padding:4px 0}tr{border-bottom:1px solid #e4e4e4;padding:14px 0}}</style></head>
 <body><main><header><span>PPOEESQUE · Shops</span><span><a href="/ratings?key=${k}">Ratings and reviews</a></span></header>
+${requestsHtml}
+<h2>Shops in the pilot</h2>
 <p class="lead">Shops that put the finder on their own website. Approve a shop to read its products and switch its finder on, then email them their link. Each shop gets ${opt.monthly} photo searches a month unless you set another number; one visitor gets ${opt.visitorDaily} a day.</p>
 <h2>Waiting (${pending.length})</h2>${pending.length ? `<table>${pending.map(s => `<tr><td>${esc(date(s.created))}</td>${who(s)}<td>${s.products} products in the shop</td><td class="acts">${act(s, 'approve', 'Approve')}${act(s, 'remove', 'Decline')}</td></tr>`).join('')}</table>` : '<p class="m">No shop is waiting.</p>'}
 <h2>Live (${live.length})</h2>${live.length ? `<table>${live.map(liveRow).join('')}</table>` : '<p class="m">No live shops yet.</p>'}

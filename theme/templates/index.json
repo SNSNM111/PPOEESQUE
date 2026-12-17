@@ -35,7 +35,7 @@
         "journey_step_4_title": "New and pre-owned, side by side",
         "journey_step_4_text": "Listings for every piece from shops around the world, in one place. Designers come first, high-street brands last.",
         "journey_step_5_title": "Save it, buy it, or ask us",
-        "journey_step_5_text": "Keep your finds, buy from the shop, or ask us to source it for you.",
+        "journey_step_5_text": "Keep your finds, buy from the shop, or ask for a piece you couldn't find.",
         "hero_note": "Free to use, anywhere in the world",
         "hunt_on": true,
         "trend_on": true
@@ -131,14 +131,14 @@
           "type": "qa",
           "settings": {
             "question": "Can you find something I can't?",
-            "answer": "<p>Ask us with Source it for me, under any piece. We search resellers and archives by hand, check that the piece is genuine and email you what we find.</p>"
+            "answer": "<p>Tap Ask for this piece under any result. We look for it by hand, and the shops we work with can offer you theirs. Offers show up on the site under Requests, and you buy from the shop itself.</p>"
           }
         },
         "q6": {
           "type": "qa",
           "settings": {
             "question": "Do you keep my photo?",
-            "answer": "<p>No. We use it only to run your search and don't keep it afterwards.</p>"
+            "answer": "<p>No. We use it only to run your search and don't keep it afterwards. One exception, and only if you choose it: when you ask for a piece and add its picture, we keep that cut-out of the piece until your request closes.</p>"
           }
         },
         "q7": {

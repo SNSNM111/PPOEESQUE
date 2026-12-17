@@ -17,9 +17,11 @@
   const CURRENCY = root.dataset.currency || 'EUR';
   const COUNTRY = /^[A-Z]{2}$/.test(root.dataset.country || '') ? root.dataset.country : '';
   const LANG = document.documentElement.lang || 'en';
-  // "Source it for me" sends a request through the shop's contact form, which the theme renders hidden.
+  // "Ask our shops": a shopper asks for a piece the finder couldn't find. The request is kept by the
+  // server, where the shops we work with and the PPOEESQUE team answer it with a link. A copy also
+  // goes to the team's inbox through the shop's contact form, which the theme renders hidden.
   const SOURCE_FORM = document.getElementById('ppq-source-form');
-  const SOURCE_FOR = !SOURCE_FORM ? 'off' : ['all', 'members', 'off'].includes(root.dataset.source) ? root.dataset.source : 'all';
+  const SOURCE_FOR = ['all', 'members', 'off'].includes(root.dataset.source) ? root.dataset.source : SOURCE_FORM ? 'all' : 'off';
   const KEEP = 'ppq-finder-state';
   // Outside listings are shown in sections: pre-owned and new kept apart (new starts with independent
   // designers), then listings whose condition the shop doesn't give.
@@ -43,13 +45,15 @@
   const money = (v, c) => { try { return new Intl.NumberFormat(LANG, { style: 'currency', currency: c || CURRENCY }).format(v); } catch { return `${Number(v).toFixed(2)} ${c || CURRENCY}`; } };
   const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.4-4.5-9.3-9.1C1.3 8 3.4 4.8 6.6 4.8c2 0 3.4 1.1 4.4 2.5 1-1.4 2.4-2.5 4.4-2.5 3.2 0 5.3 3.2 3.9 6.6-1.9 4.6-9.3 9.1-9.3 9.1z"/></svg>';
 
-  const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, hideHigh: false, cond: 'all', maxPrice: 0, t0: 0, sourcing: -1, sourced: [], searchId: '', rating: 0, rateNote: '', rateDraft: '', rated: null };
+  const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, hideHigh: false, cond: 'all', maxPrice: 0, t0: 0, sourcing: -1, sourced: [], searchId: '', rating: 0, rateNote: '', rateDraft: '', rated: null,
+    reqs: null, reqNews: { open: 0, fresh: 0, all: 0 }, askNote: '', askBudget: '', askPic: false, drawer: 'saved' };
 
   root.innerHTML = `
   <div class="ppq">
     <div class="ppq-bar">
       <span class="ppq-plan" id="ppqPlan">Loading…</span>
       <button type="button" class="ppq-link" id="ppqSignBtn" data-act="join" hidden>Sign in</button>
+      <button type="button" class="ppq-link" id="ppqReqBtn" data-act="requests" hidden>Requests</button>
       <button type="button" class="ppq-link" id="ppqSavedBtn" data-act="saved">Saved (0)</button>
     </div>
     <div class="ppq-wrap">
@@ -176,6 +180,7 @@
   function setSession(data) {
     st.session = { ...(st.session || {}), ...data };
     if (Array.isArray(data.saved)) st.saved = new Map(data.saved.map(d => [d.id, d]));
+    if (data.requests && typeof data.requests.open === 'number') st.reqNews = data.requests;
     if (/^[A-Z]{3}$/.test(data.currency || '') && Number(data.rate) > 0) { SHOW = data.currency; RATE = Number(data.rate); }
   }
 
@@ -230,6 +235,11 @@
     });
     $('ppqSavedBtn').textContent = `Saved (${st.saved.size})`;
     $('ppqSavedBtn').hidden = !(s && s.loggedIn);
+    // Requests: shown once the shopper has asked for a piece, with how many offers are new.
+    const n = st.reqNews, rb = $('ppqReqBtn');
+    rb.hidden = !(s && s.loggedIn && (n.all > 0 || n.open > 0 || (st.reqs && st.reqs.length)));
+    rb.textContent = n.fresh > 0 ? `Requests · ${n.fresh} new` : `Requests (${n.open})`;
+    rb.classList.toggle('ppq-link--new', n.fresh > 0);
     $('ppqSignBtn').hidden = !(s && !s.loggedIn);
   }
   // Signed in with no searches left this month: the upload box and buttons give way to a clear message.
@@ -399,15 +409,20 @@
   }
   function sourceBlock() {
     if (SOURCE_FOR === 'off') return '';
-    const s = st.session, i = st.active;
+    const s = st.session, i = st.active, it = st.items[i];
     let body;
-    if (st.sourced.includes(i)) body = `<p>Your request is sent. We'll look for this piece and reply to the email on your account.</p>`;
-    else if (SOURCE_FOR === 'members' && !s.member) body = `<p>Members can ask us to find any piece. We search resellers and archives by hand, not with a bot, check that it's genuine and email you what we find.</p>${MEMBERSHIP ? `<a class="ppq-btn" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}`;
-    else if (st.sourcing === i) body = `<p>Tell us anything that helps: your size, your budget, the colour you'd like.</p>
-      <label class="ppq-field"><span>Your note (optional)</span><textarea id="ppqSourceNote" rows="3" maxlength="600"></textarea></label>
+    if (st.sourced.includes(i)) body = `<p>Your request is in. We look for this piece, and the shops we work with can offer you theirs.</p>
+      <button type="button" class="ppq-btn ppq-ghost" data-act="requests">See your requests</button>
+      <p class="ppq-hint">Offers show up under Requests, at the top of the finder. You buy from the shop itself.</p>`;
+    else if (SOURCE_FOR === 'members' && !s.member) body = `<p>Members can ask for any piece. We look for it by hand, and the shops we work with can offer theirs.</p>${MEMBERSHIP ? `<a class="ppq-btn" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}`;
+    else if (st.sourcing === i) body = `<p>Tell us anything that helps: your size, the colour, the condition you'd accept.</p>
+      <label class="ppq-field"><span>Your note (optional)</span><textarea id="ppqSourceNote" rows="3" maxlength="600">${esc(st.askNote)}</textarea></label>
+      <label class="ppq-field"><span>Your budget (optional)</span><input id="ppqSourceBudget" type="text" maxlength="40" placeholder="Up to ${esc(money0(priceSteps()[1], SHOW))}" value="${esc(st.askBudget)}" autocomplete="off"></label>
+      ${st.photo && it ? `<label class="ppq-askpic"><input type="checkbox" id="ppqSourcePic"${st.askPic ? ' checked' : ''}><img src="${it.thumb}" alt=""><span><b>Add this picture of the piece</b><small>Shops find a piece much faster with a picture. They see only this part of your photo, and we delete it when your request closes.</small></span></label>` : ''}
       <div class="ppq-row"><button type="button" class="ppq-btn" data-act="source-send">Send request</button><button type="button" class="ppq-btn ppq-ghost" data-act="source-close">Cancel</button></div>
-      <p class="ppq-hint">We'll reply to the email on your account. Your photo isn't sent, only the description of the piece.</p>`;
-    else body = `<p>We'll source it for you. We search resellers and archives by hand, not with a bot, check that it's genuine and email you what we find.</p><button type="button" class="ppq-btn" data-act="source-open">Source it for me</button>`;
+      <p class="ppq-hint">Free. PPOEESQUE and the shops we work with see your request. Shops see the piece and your note, never your name or email.</p>`;
+    else body = `<p>Ask for it. We look for this piece by hand, and the shops we work with can offer you theirs.</p><button type="button" class="ppq-btn" data-act="source-open">Ask for this piece</button>
+      <p class="ppq-hint">Free. Offers show up here on the site, and you buy from the shop itself.</p>`;
     return `<div class="ppq-source"><h3 class="ppq-sub">Can't find it?</h3>${body}</div>`;
   }
   // "How was this search?": one 1 to 5 rating per photo, with an optional note after.
@@ -493,6 +508,49 @@
     $('ppqSavedList').innerHTML = rows.length ? rows.map(d => `<div class="ppq-srow">${safeUrl(d.image) ? `<img src="${esc(safeUrl(d.image))}" alt="">` : '<span></span>'}<div><h4><a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener sponsored">${esc(d.title)}</a></h4><p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}</p></div><button type="button" class="ppq-link" data-act="unsave" data-id="${esc(d.id)}">Remove</button></div>`).join('')
       : '<p class="ppq-hint">Nothing saved yet. Tap the heart on any listing to keep it here.</p>';
   }
+  // Your requests: each piece asked for, with the offers that came in.
+  const when = t => { try { return new Date(t).toLocaleDateString(LANG, { day: 'numeric', month: 'short' }); } catch { return ''; } };
+  function offerRow(o) {
+    const img = safeUrl(o.image), url = safeUrl(o.url);
+    const line = [o.shop, o.price != null ? money(o.price, o.currency || SHOP_CURRENCY) : ''].filter(Boolean).join(' · ');
+    return `<a class="ppq-offer" href="${esc(url || '#')}" target="_blank" rel="noopener">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="ppq-offer__none" aria-hidden="true">${esc((o.shop || '?').slice(0, 1))}</span>`}
+      <span class="ppq-offer__text"><b>${esc(o.title)}</b><small>${esc(line)}</small>${o.note ? `<em>“${esc(o.note)}”</em>` : ''}<u>View at ${esc(o.shop || 'the shop')}</u></span>${o.fresh ? '<i class="ppq-offer__new">New</i>' : ''}</a>`;
+  }
+  function renderRequests() {
+    const box = $('ppqSavedList');
+    if (!st.reqs) { box.innerHTML = '<p class="ppq-hint">Loading…</p>'; return; }
+    if (!st.reqs.length) { box.innerHTML = "<p class=\"ppq-hint\">No requests yet. When the finder can't find a piece, tap Ask for this piece under the results.</p>"; return; }
+    box.innerHTML = st.reqs.map(r => {
+      const open = r.status === 'open', n = r.offers.length, pic = safeUrl(r.photo);
+      return `<article class="ppq-req${open ? '' : ' ppq-req--closed'}">
+        <div class="ppq-req__head">${pic ? `<img src="${esc(pic)}" alt="">` : ''}<div><h4>${esc(r.label)}</h4>
+          <p class="ppq-hint">${esc([when(r.created), open ? 'Open' : 'Closed', r.budget ? `Budget ${r.budget}` : ''].filter(Boolean).join(' · '))}</p>${r.note ? `<p class="ppq-req__note">“${esc(r.note)}”</p>` : ''}</div></div>
+        ${n ? `<h5 class="ppq-req__sub">${n} offer${n === 1 ? '' : 's'}</h5>${r.offers.map(offerRow).join('')}` : `<p class="ppq-hint">${open ? "No offers yet. We're looking, and so can the shops we work with. New offers show up here." : 'Closed without offers.'}</p>`}
+        ${open ? `<button type="button" class="ppq-link" data-act="req-close" data-id="${esc(r.id)}">${n ? 'Found it? Close this request' : 'Close this request'}</button>` : ''}
+      </article>`;
+    }).join('') + '<p class="ppq-hint">You buy from the shop itself, on its own website. A request stays open until you close it, for 45 days at most.</p>';
+  }
+  function setRequests(data) {
+    if (Array.isArray(data.requests)) st.reqs = data.requests;
+    if (data.news) st.reqNews = data.news;
+    renderBar();
+    if (!$('ppqDrawer').hidden && st.drawer === 'requests') renderRequests();
+  }
+  async function loadRequests() {
+    try {
+      const data = await call('/api/requests', { action: 'list' });
+      setRequests(data);
+      // Offers count as looked at once the list has been opened; the New marks stay until it is opened again.
+      if (data.news && data.news.fresh > 0) call('/api/requests', { action: 'seen' }).then(d => { st.reqNews = d.news || st.reqNews; renderBar(); }).catch(() => {});
+    } catch (e) {
+      if (!st.reqs) $('ppqSavedList').innerHTML = `<p class="ppq-hint">${esc(message(e))}</p>`;
+    }
+  }
+  async function closeRequest(id) {
+    if (!window.confirm('Close this request? Shops stop seeing it and its picture is deleted. The offers you got stay here.')) return;
+    try { setRequests(await call('/api/requests', { action: 'close', id })); toast('Request closed.'); }
+    catch (e) { toast("Couldn't close that. Try again."); }
+  }
   function render() { renderBar(); renderFrame(); renderItems(); renderMain(); }
 
   let tt;
@@ -512,7 +570,7 @@
     st.photo = fit(img, w, h, 1280);
     st.photoUrl = st.photo.toDataURL('image/jpeg', 0.9);
     if (img.close) img.close();
-    Object.assign(st, { items: [], results: {}, active: 0, err: '', view: 'detecting', t0: Date.now(), sourcing: -1, sourced: [], searchId: '', rating: 0, rateNote: '', rateDraft: '' });
+    Object.assign(st, { items: [], results: {}, active: 0, err: '', view: 'detecting', t0: Date.now(), sourcing: -1, askNote: '', askBudget: '', askPic: false, sourced: [], searchId: '', rating: 0, rateNote: '', rateDraft: '' });
     render();
     tick = setInterval(() => { const el = $('ppqElapsed'); if (el) el.textContent = Math.round((Date.now() - st.t0) / 1000) + 's'; }, 1000);
     try {
@@ -555,7 +613,7 @@
     if (!deal) return;
     const adding = !st.saved.has(id);
     if (adding) st.saved.set(id, deal); else st.saved.delete(id);
-    renderBar(); renderDeals(); if (!$('ppqDrawer').hidden) renderSaved();
+    renderBar(); renderDeals(); if (!$('ppqDrawer').hidden && st.drawer === 'saved') renderSaved();
     try {
       const data = await call('/api/saved', adding ? { action: 'add', deal } : { action: 'remove', id });
       st.saved = new Map(data.saved.map(d => [d.id, d]));
@@ -564,35 +622,64 @@
       if (adding) st.saved.delete(id); else st.saved.set(id, deal);
       toast(e.message === 'too_many' ? 'Your saved list is full. Remove a few first.' : "Couldn't save that. Try again.");
     }
-    renderBar(); renderDeals(); if (!$('ppqDrawer').hidden) renderSaved();
+    renderBar(); renderDeals(); if (!$('ppqDrawer').hidden && st.drawer === 'saved') renderSaved();
   }
 
-  /* ---------- "Source it for me" ---------- */
-  function sourceText(note) {
+  /* ---------- "Ask our shops" ---------- */
+  // The copy for the team's inbox, sent through the shop's contact form.
+  function sourceText(note, budget, id) {
     const it = st.items[st.active], r = st.results[st.active] || {};
     const abs = u => { try { return new URL(u, location.origin).href; } catch { return ''; } };
-    const lines = ['Source it for me', '', `Piece: ${it.label}`];
+    const lines = ['A shopper asked for a piece (Ask our shops)', '', `Piece: ${it.label}`];
     if (likely(it)) lines.push(`Likely: ${likely(it)} (the finder's guess, it can be wrong)`);
     if (it.price && it.price.low > 0) lines.push(`Rough pre-loved price guide: ${money0(it.price.low, SHOP_CURRENCY)}–${money0(it.price.high, SHOP_CURRENCY)}`); // for the shop team, in euros
-    lines.push(`Details: ${[it.category, it.color, it.hex, it.pattern, (it.styles || []).join(', '), it.gender].filter(Boolean).join(' · ')}`);
+    lines.push(`Details: ${pieceDetails(it)}`);
     if (note) lines.push('', `Shopper's note: ${note}`);
+    if (budget) lines.push(`Budget: ${budget}`);
     const finds = [...(r.own || []).map(p => `${p.title} (at PPOEESQUE) ${abs(p.url)}`), ...(r.deals || []).slice(0, 3).map(d => `${d.title} (${d.source}, ${money(d.price, d.currency)}) ${d.url}`)];
     if (finds.length) lines.push('', 'Closest finds so far:', ...finds.map(f => '- ' + f));
-    lines.push('', 'Sent from Find the look.');
+    lines.push('', `Request ${id || ''}. Answer it on your private shops page, under Requests from shoppers: the shopper sees your answer on the site.`);
     return lines.join('\n');
   }
+  const pieceDetails = it => [it.category, it.color, it.pattern, (it.styles || []).join(', '), it.gender].filter(Boolean).join(' · ');
   function keepState() {
     const results = {};
     for (const [i, r] of Object.entries(st.results)) if (r.status === 'done') results[i] = r;
     try { sessionStorage.setItem(KEEP, JSON.stringify({ at: Date.now(), photoUrl: st.photoUrl, items: st.items, results, active: st.active, sourcing: st.sourcing, sourced: st.sourced, searchId: st.searchId, rating: st.rating, rateNote: st.rateNote })); } catch { /* storage full or off: the request still goes */ }
   }
-  function sendSource() {
+  let asking = false;
+  async function sendSource() {
+    if (asking) return;
+    const i = st.active, it = st.items[i];
+    if (!it) return;
+    const note = String(st.askNote || '').trim().slice(0, 600), budget = String(st.askBudget || '').trim().slice(0, 40);
+    const btn = root.querySelector('[data-act="source-send"]');
+    asking = true;
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+    let data;
+    try {
+      data = await call('/api/requests', { action: 'add', label: it.label, details: pieceDetails(it), likely: likely(it), note, budget, country: COUNTRY,
+        image: st.askPic && st.photo ? b64(crop(it.box, 640), 0.8) : '' });
+    } catch (e) {
+      asking = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Send request'; }
+      toast(e.message === 'too_many' ? `You have ${(e.data && e.data.max) || 5} requests open. Close one first, under Requests.` : e.message === 'slow_down' ? "You're asking very fast. Try again later." : e.message === 'login' || e.message === 'session' ? message(e) : "Your request couldn't be sent. Try again.");
+      return;
+    }
+    asking = false;
+    st.sourced.push(i); st.sourcing = -1; st.askNote = ''; st.askBudget = ''; st.askPic = false;
+    setRequests(data);
+    // The request is kept. A copy goes to the team's inbox as a normal form post, so Shopify's spam
+    // check can run: the page reloads and the finder picks up where it was.
     const f = SOURCE_FORM, body = f && f.querySelector('[name="contact[body]"]');
-    if (!body) return;
-    body.value = sourceText(String(($('ppqSourceNote') || {}).value || '').trim().slice(0, 600));
-    keepState();
-    // A normal form post, so Shopify's spam check can run. The page reloads and the finder picks up where it was.
-    if (f.requestSubmit) f.requestSubmit(); else f.submit();
+    if (body) {
+      body.value = sourceText(note, budget, data.id);
+      keepState();
+      if (f.requestSubmit) f.requestSubmit(); else f.submit();
+      return;
+    }
+    renderMain();
+    toast('Request sent. Offers show up under Requests.');
   }
   // After the request: put the photo and results back, and confirm.
   function restoreState() {
@@ -610,18 +697,26 @@
     }
     if (saved && Date.now() - saved.at < 30 * 60_000 && saved.photoUrl && Array.isArray(saved.items) && (sent || failed)) {
       Object.assign(st, { photoUrl: saved.photoUrl, items: saved.items, results: saved.results || {}, active: saved.active || 0, sourced: saved.sourced || [], sourcing: saved.sourcing, searchId: saved.searchId || '', rating: saved.rating || 0, rateNote: saved.rateNote || '' });
-      if (sent) { st.sourced.push(saved.sourcing); st.sourcing = -1; }
+      st.sourcing = -1;
       const img = new Image();
       img.onload = () => { st.photo = fit(img, img.naturalWidth, img.naturalHeight, 1280); };
       img.onerror = () => { st.photoUrl = ''; renderFrame(); };
       img.src = st.photoUrl;
     }
-    if (sent) toast("Request sent. We'll email you.");
-    if (failed) toast("Your request couldn't be sent. Try again.");
+    // The request itself is already kept by the server, whether or not the copy reached the inbox.
+    if (sent || failed) toast('Request sent. Offers show up under Requests.');
   }
 
   let lastFocus = null;
-  function openSaved() { lastFocus = document.activeElement; renderSaved(); $('ppqDrawer').hidden = false; root.querySelector('.ppq-x').focus(); }
+  function openDrawer(kind) {
+    st.drawer = kind;
+    lastFocus = document.activeElement;
+    $('ppqSavedTitle').textContent = kind === 'requests' ? 'Your requests' : 'Saved';
+    if (kind === 'requests') { renderRequests(); loadRequests(); } else renderSaved();
+    $('ppqDrawer').hidden = false;
+    root.querySelector('.ppq-x').focus();
+  }
+  const openSaved = () => openDrawer('saved');
   function closeSaved() { $('ppqDrawer').hidden = true; if (lastFocus) lastFocus.focus(); }
 
   root.addEventListener('click', e => {
@@ -634,13 +729,15 @@
     else if (a === 'join') askToJoin();
     else if (a === 'how') { setHow(Number(b.dataset.n)); howTick(); }
     else if (a === 'retry') search(st.active, true);
-    else if (a === 'source-open') { st.sourcing = st.active; renderMain(); const t = $('ppqSourceNote'); if (t) t.focus(); }
+    else if (a === 'source-open') { st.sourcing = st.active; st.askPic = false; renderMain(); const t = $('ppqSourceNote'); if (t) t.focus(); }
     else if (a === 'source-close') { st.sourcing = -1; renderMain(); }
     else if (a === 'source-send') sendSource();
     else if (a === 'rate') { st.rating = Number(b.dataset.n); if (st.rateNote !== 'sent') st.rateNote = 'open'; renderMain(); sendRating(''); const n = root.querySelector(`[data-act="rate"][data-n="${st.rating}"]`); if (n) n.focus(); }
     else if (a === 'rate-note') { const note = String(($('ppqRateNote') || {}).value || '').trim().slice(0, 500); if (note) sendRating(note); else { st.rateNote = 'sent'; renderMain(); } }
     else if (a === 'save' || a === 'unsave') toggleSave(b.dataset.id);
     else if (a === 'saved') openSaved();
+    else if (a === 'requests') openDrawer('requests');
+    else if (a === 'req-close') closeRequest(b.dataset.id);
     else if (a === 'close') closeSaved();
   });
   // "Upload a photo" buttons elsewhere on the page (such as the one on the homepage photo) carry
@@ -660,8 +757,13 @@
     else if (e.target.id === 'ppqMax') { st.maxPrice = Number(e.target.value); renderDeals(); }
     else if (e.target.id === 'ppqSale') { st.saleOnly = e.target.checked; renderDeals(); }
     else if (e.target.id === 'ppqHigh') { st.hideHigh = e.target.checked; renderDeals(); }
+    else if (e.target.id === 'ppqSourcePic') st.askPic = e.target.checked;
   });
-  root.addEventListener('input', e => { if (e.target.id === 'ppqRateNote') st.rateDraft = e.target.value; });
+  root.addEventListener('input', e => {
+    if (e.target.id === 'ppqRateNote') st.rateDraft = e.target.value;
+    else if (e.target.id === 'ppqSourceNote') st.askNote = e.target.value;
+    else if (e.target.id === 'ppqSourceBudget') st.askBudget = e.target.value;
+  });
   root.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ppqDrawer').hidden) closeSaved(); });
   const side = $('ppqSide');
   side.addEventListener('dragover', e => { e.preventDefault(); side.classList.add('ppq-drag'); });

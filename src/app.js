@@ -104,7 +104,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
   const exampleCache = new Map();
   const EXAMPLE_COUNTER = '__example_searches';
   async function keptSearch(source, piece, look, opts) {
-    const key = `example:${source.name}:v2:${look}:${piece.key}:${opts.country}:${opts.query}`;
+    const key = `example:${source.name}:v3:${look}:${piece.key}:${opts.country}:${opts.query}`;
     const old = await db.kept(key);
     const fresh = old && Date.now() - old.at < (config.lens?.exampleKeepDays ?? 7) * 86_400_000;
     if (fresh) return old.data;

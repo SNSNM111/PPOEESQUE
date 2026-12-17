@@ -40,7 +40,14 @@ const DESIGNERS = [
   'roberto cavalli', 'cavalli', 'sacai', 'saint laurent', 'yves saint laurent', 'ysl', 'salvatore ferragamo', 'ferragamo',
   'schiaparelli', 'simone rocha', 'sonia rykiel', 'stella mccartney', 'stone island', 'the row', 'thom browne', 'tom ford',
   'undercover', 'valentino', 'versace', 'vetements', 'vivienne westwood', 'wales bonner', 'yohji yamamoto', 'yamamoto',
-  'y-3', 'zimmermann'
+  'y-3', 'zimmermann',
+  // More designer and luxury labels, so Google Shopping's brand filter can find them (see gshopping.js).
+  'adam lippes', 'alberta ferretti', 'ami paris', 'amiri', 'bally', 'by far', 'carolina herrera', 'christopher kane',
+  'common projects', 'cult gaia', 'diane von furstenberg', 'dodo bar or', 'emilia wickstead', 'erdem', 'ermanno scervino',
+  'fear of god', 'gabriela hearst', 'giambattista valli', 'golden goose', 'hodakova', 'jimmy choo', 'jonathan simkhai',
+  'la doublej', 'magda butrym', 'manolo blahnik', 'marc jacobs', 'maison kitsune', 'nanushka', 'oscar de la renta',
+  'philosophy di lorenzo serafini', 'proenza schouler', 'richard quinn', 'roksanda', 'self-portrait', 'simkhai', 'staud',
+  'the attico', 'toteme', 'ulla johnson', 'victoria beckham', 'wardrobe.nyc'
 ];
 
 // Luxury shops by web address: multi-brand stores and designers' own boutiques. For sources that
@@ -95,8 +102,12 @@ const words = names => new RegExp(`(^|[^\\p{L}\\p{N}])(${names.map(escape).join(
 const host = u => { try { return new URL(u).hostname.replace(/^www\d?\./, '').toLowerCase(); } catch { return ''; } };
 const onDomain = (h, list) => list.some(d => h === d || h.endsWith('.' + d));
 
+// Whether a brand name is one of the designer labels above.
+const DESIGNER_WORDS = words(DESIGNERS);
+export const isDesignerName = text => DESIGNER_WORDS.test(plain(text));
+
 export function createCurator({ blocked = [], independent = [], fastFashion = 'last' } = {}) {
-  const designerWords = words(DESIGNERS);
+  const designerWords = DESIGNER_WORDS;
   const luxuryNames = words(LUXURY_SHOP_NAMES);
   const extra = blocked.map(s => s.toLowerCase()).filter(Boolean);
   const anywhere = words([...FAST_FASHION, ...extra.filter(s => !s.includes('.'))]);

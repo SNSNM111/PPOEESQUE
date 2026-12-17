@@ -101,9 +101,12 @@
     </div>`;
   document.body.appendChild(join);
   join.addEventListener('click', e => { if (e.target === join || e.target.closest('[data-dlg="close"]')) join.close(); });
-  function askToJoin() {
+  function askToJoin(why) {
     const n = (st.session && st.session.limit) || 3;
-    join.querySelector('#ppqJoinText').textContent = `Searching is free. Sign up in a minute and get ${n} photo searches a month: upload a look, and we find each piece.`;
+    join.querySelector('#ppqJoinTitle').textContent = why === 'ask' ? 'Create a free account to ask' : 'Create a free account to search';
+    join.querySelector('#ppqJoinText').textContent = why === 'ask'
+      ? `Asking is free. Sign up in a minute, tell us the piece you're looking for, and see every offer here on the site. You also get ${n} photo searches a month.`
+      : `Searching is free. Sign up in a minute and get ${n} photo searches a month: upload a look, and we find each piece.`;
     if (typeof join.showModal === 'function') { if (!join.open) join.showModal(); return; }
     // Very old browsers without <dialog>: show the sign-in panel in the finder instead.
     st.view = 'login'; render(); root.scrollIntoView({ block: 'start' });
@@ -235,9 +238,9 @@
     });
     $('ppqSavedBtn').textContent = `Saved (${st.saved.size})`;
     $('ppqSavedBtn').hidden = !(s && s.loggedIn);
-    // Requests: shown once the shopper has asked for a piece, with how many offers are new.
+    // Requests: where a signed-in shopper asks for a piece and sees the offers, with how many are new.
     const n = st.reqNews, rb = $('ppqReqBtn');
-    rb.hidden = !(s && s.loggedIn && (n.all > 0 || n.open > 0 || (st.reqs && st.reqs.length)));
+    rb.hidden = !(s && s.loggedIn && SOURCE_FOR !== 'off');
     rb.textContent = n.fresh > 0 ? `Requests · ${n.fresh} new` : `Requests (${n.open})`;
     rb.classList.toggle('ppq-link--new', n.fresh > 0);
     $('ppqSignBtn').hidden = !(s && !s.loggedIn);
@@ -253,7 +256,8 @@
     return `<div class="ppq-out" role="status"><span class="ppq-out__count">0 of ${esc(s.limit)} searches left</span>
       <b>You've used all your ${s.member ? '' : 'free '}searches this month.</b>
       <span>You can search again on ${esc(resetDay())}.${st.saved.size ? ' Your saved finds are still here.' : ''}</span>
-      ${st.saved.size ? `<button type="button" class="ppq-out__link" data-act="saved">See your saved finds</button>` : ''}${more}</div>`;
+      ${st.saved.size ? `<button type="button" class="ppq-out__link" data-act="saved">See your saved finds</button>` : ''}
+      ${SOURCE_FOR === 'all' || (SOURCE_FOR === 'members' && s.member) ? `<button type="button" class="ppq-out__link" data-act="ask">Looking for one piece? Ask for it</button>` : ''}${more}</div>`;
   }
   function renderFrame() {
     const f = $('ppqFrame'), out = usedUp();
@@ -519,8 +523,9 @@
   function renderRequests() {
     const box = $('ppqSavedList');
     if (!st.reqs) { box.innerHTML = '<p class="ppq-hint">Loading…</p>'; return; }
-    if (!st.reqs.length) { box.innerHTML = "<p class=\"ppq-hint\">No requests yet. When the finder can't find a piece, tap Ask for this piece under the results.</p>"; return; }
-    box.innerHTML = st.reqs.map(r => {
+    const askBtn = '<button type="button" class="ppq-btn ppq-req__ask" data-act="ask">Ask for a piece</button>';
+    if (!st.reqs.length) { box.innerHTML = `<p class="ppq-askform__lead">No requests yet. Looking for a piece? Ask for it: we look for it by hand, and the shops we work with can offer you theirs.</p>${askBtn}`; return; }
+    box.innerHTML = askBtn + st.reqs.map(r => {
       const open = r.status === 'open', n = r.offers.length, pic = safeUrl(r.photo);
       return `<article class="ppq-req${open ? '' : ' ppq-req--closed'}">
         <div class="ppq-req__head">${pic ? `<img src="${esc(pic)}" alt="">` : ''}<div><h4>${esc(r.label)}</h4>
@@ -529,6 +534,52 @@
         ${open ? `<button type="button" class="ppq-link" data-act="req-close" data-id="${esc(r.id)}">${n ? 'Found it? Close this request' : 'Close this request'}</button>` : ''}
       </article>`;
     }).join('') + '<p class="ppq-hint">You buy from the shop itself, on its own website. A request stays open until you close it, for 45 days at most.</p>';
+  }
+  // Ask for a piece without searching first: what it is, a note and a budget.
+  function renderAsk() {
+    const box = $('ppqSavedList'), s = st.session || {};
+    if (SOURCE_FOR === 'members' && !s.member) {
+      box.innerHTML = `<p class="ppq-askform__lead">Members can ask for any piece. We look for it by hand, and the shops we work with can offer theirs.</p>${MEMBERSHIP ? `<a class="ppq-btn" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}`;
+      return;
+    }
+    box.innerHTML = `<form class="ppq-askform" id="ppqAskForm" novalidate>
+      <p class="ppq-askform__lead">Tell us the piece you're looking for. We look for it by hand, and the shops we work with can offer you theirs.</p>
+      <label class="ppq-field"><span>What are you looking for?</span><input id="ppqAskLabel" type="text" maxlength="80" placeholder="Black tailored jacket, 1990s" autocomplete="off" enterkeyhint="next"></label>
+      <label class="ppq-field"><span>Your note (optional)</span><textarea id="ppqAskNote" rows="3" maxlength="600" placeholder="Your size, the colour, the designer, the condition you'd accept"></textarea></label>
+      <label class="ppq-field"><span>Your budget (optional)</span><input id="ppqAskBudget" type="text" maxlength="40" placeholder="Up to ${esc(money0(priceSteps()[1], SHOW))}" autocomplete="off"></label>
+      <p class="ppq-askform__err" id="ppqAskErr" role="alert" hidden></p>
+      <div class="ppq-row"><button type="submit" class="ppq-btn">Send request</button><button type="button" class="ppq-btn ppq-ghost" data-act="requests">Your requests</button></div>
+      <p class="ppq-hint">Have a photo of it? Upload it in the finder first, then tap Ask for this piece under the piece. Shops find it faster with its picture.</p>
+      <p class="ppq-hint">Free. PPOEESQUE and the shops we work with see your request. Shops never see your name or email. You buy from the shop itself.</p>
+    </form>`;
+  }
+  const askError = e => e.message === 'too_many' ? `You have ${(e.data && e.data.max) || 5} requests open. Close one first, under Requests.` : e.message === 'slow_down' ? "You're asking very fast. Try again later." : e.message === 'login' || e.message === 'session' ? message(e) : "Your request couldn't be sent. Try again.";
+  async function sendAsk() {
+    if (asking) return;
+    const val = id => String(($(id) || {}).value || '').trim();
+    const label = val('ppqAskLabel').slice(0, 80), note = val('ppqAskNote').slice(0, 600), budget = val('ppqAskBudget').slice(0, 40);
+    const err = $('ppqAskErr'), btn = root.querySelector('#ppqAskForm [type="submit"]');
+    const fail = t => { err.textContent = t; err.hidden = false; };
+    if (label.length < 3) { fail('Tell us what the piece is, in a few words.'); $('ppqAskLabel').focus(); return; }
+    err.hidden = true;
+    asking = true;
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+    let data;
+    try { data = await call('/api/requests', { action: 'add', label, note, budget, country: COUNTRY, image: '' }); }
+    catch (e) { asking = false; if (btn) { btn.disabled = false; btn.textContent = 'Send request'; } fail(askError(e)); return; }
+    asking = false;
+    setRequests(data);
+    // The request is kept. A copy goes to the team's inbox the same way as a request made under a result.
+    const f = SOURCE_FORM, body = f && f.querySelector('[name="contact[body]"]');
+    if (body) {
+      body.value = ['A shopper asked for a piece (Ask our shops)', '', `Piece: ${label}`, 'Asked without a photo search.', ...(note ? ['', `Shopper's note: ${note}`] : []), ...(budget ? [`Budget: ${budget}`] : []),
+        '', `Request ${data.id || ''}. Answer it on your private shops page, under Requests from shoppers: the shopper sees your answer on the site.`].join('\n');
+      keepState(true);
+      if (f.requestSubmit) f.requestSubmit(); else f.submit();
+      return;
+    }
+    openDrawer('requests');
+    toast('Request sent. Offers show up under Requests.');
   }
   function setRequests(data) {
     if (Array.isArray(data.requests)) st.reqs = data.requests;
@@ -642,10 +693,10 @@
     return lines.join('\n');
   }
   const pieceDetails = it => [it.category, it.color, it.pattern, (it.styles || []).join(', '), it.gender].filter(Boolean).join(' · ');
-  function keepState() {
+  function keepState(showRequests) {
     const results = {};
     for (const [i, r] of Object.entries(st.results)) if (r.status === 'done') results[i] = r;
-    try { sessionStorage.setItem(KEEP, JSON.stringify({ at: Date.now(), photoUrl: st.photoUrl, items: st.items, results, active: st.active, sourcing: st.sourcing, sourced: st.sourced, searchId: st.searchId, rating: st.rating, rateNote: st.rateNote })); } catch { /* storage full or off: the request still goes */ }
+    try { sessionStorage.setItem(KEEP, JSON.stringify({ at: Date.now(), photoUrl: st.photoUrl, items: st.items, results, active: st.active, sourcing: st.sourcing, sourced: st.sourced, searchId: st.searchId, rating: st.rating, rateNote: st.rateNote, showRequests: !!showRequests })); } catch { /* storage full or off: the request still goes */ }
   }
   let asking = false;
   async function sendSource() {
@@ -663,7 +714,7 @@
     } catch (e) {
       asking = false;
       if (btn) { btn.disabled = false; btn.textContent = 'Send request'; }
-      toast(e.message === 'too_many' ? `You have ${(e.data && e.data.max) || 5} requests open. Close one first, under Requests.` : e.message === 'slow_down' ? "You're asking very fast. Try again later." : e.message === 'login' || e.message === 'session' ? message(e) : "Your request couldn't be sent. Try again.");
+      toast(askError(e));
       return;
     }
     asking = false;
@@ -705,15 +756,19 @@
     }
     // The request itself is already kept by the server, whether or not the copy reached the inbox.
     if (sent || failed) toast('Request sent. Offers show up under Requests.');
+    // Asked from the form: show the request where its offers will appear.
+    if ((sent || failed) && saved && saved.showRequests && Date.now() - saved.at < 30 * 60_000) openDrawer('requests');
   }
 
   let lastFocus = null;
   function openDrawer(kind) {
     st.drawer = kind;
-    lastFocus = document.activeElement;
-    $('ppqSavedTitle').textContent = kind === 'requests' ? 'Your requests' : 'Saved';
-    if (kind === 'requests') { renderRequests(); loadRequests(); } else renderSaved();
+    $('ppqSavedTitle').textContent = kind === 'requests' ? 'Your requests' : kind === 'ask' ? 'Ask for a piece' : 'Saved';
+    if (kind === 'requests') { renderRequests(); loadRequests(); } else if (kind === 'ask') renderAsk(); else renderSaved();
+    const was = $('ppqDrawer').hidden;
     $('ppqDrawer').hidden = false;
+    if (was) lastFocus = document.activeElement !== document.body ? document.activeElement : lastFocus;
+    root.querySelector('.ppq-panel').scrollTop = 0;
     root.querySelector('.ppq-x').focus();
   }
   const openSaved = () => openDrawer('saved');
@@ -737,6 +792,7 @@
     else if (a === 'save' || a === 'unsave') toggleSave(b.dataset.id);
     else if (a === 'saved') openSaved();
     else if (a === 'requests') openDrawer('requests');
+    else if (a === 'ask') openDrawer('ask');
     else if (a === 'req-close') closeRequest(b.dataset.id);
     else if (a === 'close') closeSaved();
   });
@@ -751,6 +807,18 @@
     if (st.session.left > 0 && st.view !== 'detecting') $('ppqFile').click();
     else if (st.session.left <= 0 && !st.items.length) { st.view = 'limit'; render(); }
   });
+  // "Ask for a piece" buttons elsewhere on the page carry data-ppq-ask: they open the request form,
+  // or the sign-up popup for visitors who aren't signed in.
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-ppq-ask]');
+    if (!t || root.contains(t)) return;
+    e.preventDefault();
+    if (!st.session) { toast('One moment, the finder is still loading.'); return; }
+    if (!st.session.loggedIn) { askToJoin('ask'); return; }
+    openDrawer('ask');
+  });
+  root.addEventListener('submit', e => { if (e.target.id === 'ppqAskForm') { e.preventDefault(); sendAsk(); } });
+  root.addEventListener('input', e => { if (e.target.id === 'ppqAskLabel' && $('ppqAskErr')) $('ppqAskErr').hidden = true; });
   root.addEventListener('change', e => {
     if (e.target.id === 'ppqFile') { onFile(e.target.files[0]); e.target.value = ''; }
     else if (e.target.id === 'ppqSort') { st.sort = e.target.value; renderDeals(); }

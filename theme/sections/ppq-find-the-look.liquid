@@ -175,8 +175,8 @@
         {%- endform -%}
         </div>
       {%- endif -%}
-      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=20">
-      <script src="{{ api | escape }}/widget.js?v=20" defer></script>
+      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=21">
+      <script src="{{ api | escape }}/widget.js?v=21" defer></script>
       {%- comment -%}
         A floating "Upload a photo" button, shown once the photo at the top and the finder are both
         out of sight, so the finder is always one tap away. It works like the button on the photo.
@@ -198,6 +198,30 @@
             watch.forEach(function (el) { io.observe(el); });
           })();
         </script>
+      {%- endif -%}
+      {%- comment -%}
+        Ask for a piece, right under the finder: for a piece the finder didn't find, or when there
+        is no photo. The button opens the request form in the finder (or the sign-up popup).
+      {%- endcomment -%}
+      {%- if section.settings.source_requests != 'off' and section.settings.ask_heading != blank -%}
+        <div class="ppq-askband" id="ask">
+          <div class="ppq-askband__text">
+            {%- if section.settings.ask_kicker != blank -%}<p class="ppq-label ppq-askband__kicker">{{ section.settings.ask_kicker | escape }}</p>{%- endif -%}
+            <h2 class="ppq-askband__title">{{ section.settings.ask_heading | escape }}{% if section.settings.ask_heading_2 != blank %} <span>{{ section.settings.ask_heading_2 | escape }}</span>{% endif %}</h2>
+            {%- if section.settings.ask_text != blank -%}<p class="ppq-askband__line">{{ section.settings.ask_text | escape }}</p>{%- endif -%}
+          </div>
+          {%- if section.settings.ask_step_1 != blank -%}
+            <ol class="ppq-askband__steps">
+              <li><span class="ppq-label">01</span>{{ section.settings.ask_step_1 | escape }}</li>
+              {%- if section.settings.ask_step_2 != blank -%}<li><span class="ppq-label">02</span>{{ section.settings.ask_step_2 | escape }}</li>{%- endif -%}
+              {%- if section.settings.ask_step_3 != blank -%}<li><span class="ppq-label">03</span>{{ section.settings.ask_step_3 | escape }}</li>{%- endif -%}
+            </ol>
+          {%- endif -%}
+          <div class="ppq-askband__go">
+            <a class="ppq-askband__btn" href="#ppq-finder" data-ppq-ask>{{ section.settings.ask_button | default: 'Ask for a piece' | escape }}</a>
+            {%- if section.settings.ask_note != blank -%}<p class="ppq-askband__note">{{ section.settings.ask_note | escape }}</p>{%- endif -%}
+          </div>
+        </div>
       {%- endif -%}
     {%- endif -%}
   {%- comment -%}
@@ -842,7 +866,62 @@
         }
       ],
       "default": "all",
-      "info": "Requests arrive by email, like messages from your contact form."
+      "info": "Requests show on your private shops page, and a copy arrives by email."
+    },
+    {
+      "type": "text",
+      "id": "ask_kicker",
+      "label": "Ask band: small label",
+      "default": "Ask our shops"
+    },
+    {
+      "type": "text",
+      "id": "ask_heading",
+      "label": "Ask band: heading",
+      "default": "Can't find a piece?",
+      "info": "The band under the finder. Clear the heading to hide it."
+    },
+    {
+      "type": "text",
+      "id": "ask_heading_2",
+      "label": "Ask band: heading, grey part",
+      "default": "Ask for it."
+    },
+    {
+      "type": "textarea",
+      "id": "ask_text",
+      "label": "Ask band: text",
+      "default": "Tell us the piece you're looking for. We look for it by hand, and the shops we work with can offer you theirs."
+    },
+    {
+      "type": "text",
+      "id": "ask_step_1",
+      "label": "Ask band: step 1",
+      "default": "Tell us the piece"
+    },
+    {
+      "type": "text",
+      "id": "ask_step_2",
+      "label": "Ask band: step 2",
+      "default": "See the offers here"
+    },
+    {
+      "type": "text",
+      "id": "ask_step_3",
+      "label": "Ask band: step 3",
+      "default": "Buy from the shop itself"
+    },
+    {
+      "type": "text",
+      "id": "ask_button",
+      "label": "Ask band: button",
+      "default": "Ask for a piece"
+    },
+    {
+      "type": "text",
+      "id": "ask_note",
+      "label": "Ask band: small note",
+      "default": "Free. Shops never see your name or email."
     }
   ],
   "presets": [

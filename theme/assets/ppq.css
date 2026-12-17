@@ -5208,3 +5208,120 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 .ppq-shops__offer .ppq-cta { justify-self: start; }
 .ppq-shops__offer .ppq-cta[disabled] { opacity: 0.5; cursor: default; }
 @media screen and (min-width: 750px) { .ppq-shops__req { grid-template-columns: 140px minmax(0, 1fr); gap: 32px; } .ppq-shops__req--nopic { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Ask for a piece: the band right under the finder ---------- */
+.ppq-askband {
+  display: grid;
+  gap: 26px;
+  margin-top: clamp(28px, 3.4vw, 48px);
+  padding: clamp(24px, 3vw, 44px);
+  border: 1px solid var(--ppq-ink);
+  background: #f2f2f0;
+  color: var(--ppq-ink);
+  scroll-margin-top: calc(var(--ppq-head-h) + 16px);
+}
+
+.ppq-askband__kicker {
+  margin: 0 0 14px;
+  color: var(--ppq-mut);
+}
+
+.ppq-askband__title {
+  margin: 0;
+  font-family: var(--font-heading--family);
+  font-weight: 400;
+  font-size: clamp(30px, 3.6vw, 56px);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-transform: none;
+}
+
+.ppq-askband__title span {
+  display: block;
+  color: var(--ppq-mut);
+}
+
+.ppq-askband__line {
+  margin: 16px 0 0;
+  max-width: 46ch;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.ppq-askband__steps {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ppq-ink);
+}
+
+.ppq-askband__steps li {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  padding: 13px 0;
+  border-bottom: 1px solid #d6d6d2;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.ppq-askband__steps .ppq-label {
+  flex: 0 0 auto;
+  color: var(--ppq-mut);
+}
+
+.ppq-askband__go {
+  display: grid;
+  gap: 12px;
+}
+
+.ppq-askband__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 32px;
+  border: 1px solid var(--ppq-ink);
+  background: var(--ppq-ink);
+  color: #fff;
+  font-size: var(--ppq-label);
+  font-weight: 500;
+  letter-spacing: var(--ppq-track);
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s;
+}
+
+.ppq-askband__btn:hover,
+.ppq-askband__btn:focus-visible {
+  background: transparent;
+  color: var(--ppq-ink);
+}
+
+.ppq-askband__note {
+  margin: 0;
+  color: var(--ppq-mut);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-askband {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(32px, 4vw, 72px);
+  }
+
+  .ppq-askband__go {
+    justify-items: start;
+    max-width: 260px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ppq-askband__btn {
+    transition: none;
+  }
+}

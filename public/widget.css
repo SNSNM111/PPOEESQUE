@@ -294,3 +294,13 @@
 .ppq-offer__text u{font-size:var(--ppq-label);font-weight:500;letter-spacing:var(--ppq-track);text-transform:uppercase;text-underline-offset:4px;margin-top:6px}
 .ppq-offer__new{position:absolute;right:0;top:14px;font-style:normal;font-size:9px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;line-height:1;padding:5px 7px 4px;background:var(--ppq-ink);color:#fff}
 .ppq-req>.ppq-link{margin-top:8px;text-decoration:underline;text-underline-offset:4px}
+
+/* Ask for a piece: the form in the drawer, and the button above Your requests. */
+.ppq-askform{display:grid;gap:18px;padding-top:22px}
+.ppq-askform__lead{margin:0;font-size:16px;line-height:1.45;color:var(--ppq-ink)}
+.ppq-panel>div>.ppq-askform__lead{padding-top:22px}
+.ppq-askform .ppq-row{margin-top:0}
+.ppq-askform .ppq-hint,.ppq-panel .ppq-askform .ppq-hint{padding-top:0;margin:0}
+.ppq-askform__err{margin:0;padding:12px 14px;border:1px solid var(--ppq-ink);font-size:14px;line-height:1.4}
+.ppq-askform__err[hidden]{display:none}
+.ppq .ppq-req__ask{width:100%;margin-top:22px}

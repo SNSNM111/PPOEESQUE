@@ -336,6 +336,31 @@ test('curate (default): designers first, fast fashion last in its section and ta
   assert.equal(isDesigner(d('b', { title: 'Black wool blazer' })), false);
 });
 
+test('curate: luxury shops count as new and rank with designers; resale shops by address are pre-loved', async () => {
+  const { createCurator } = await import('../src/curate.js');
+  const { curate, isLuxuryShop } = createCurator();
+  // Google Lens listings: no condition given.
+  const d = (id, url, o) => ({ id, source: 'Shop', title: 'Yellow silk wrap dress', price: 500, currency: 'EUR', was: null, off: 0, condition: '', preloved: null, url, ...o });
+  const out = curate([
+    d('plain', 'https://some-boutique.example/dress'),
+    d('ssense', 'https://www.ssense.com/en-nl/women/product/toteme/yellow-wrap-dress/1'),
+    d('boutique', 'https://www.toteme-studio.com/products/wrap-dress'),
+    d('vestiaire', 'https://www.vestiairecollective.com/women-clothing/dresses/123.shtml'),
+    d('ff-pre', 'https://www.farfetch.com/nl/shopping/women/pre-owned-dress-1.aspx', { title: 'Pre-owned silk wrap dress' })
+  ]);
+  const by = Object.fromEntries(out.deals.map(x => [x.id, x.group]));
+  assert.deepEqual(by, { plain: 'more', ssense: 'new', boutique: 'new', vestiaire: 'original', 'ff-pre': 'original' });
+  assert.deepEqual(out.deals.filter(x => x.group === 'new').map(x => x.id), ['ssense', 'boutique']);
+  // In New, a luxury shop comes before an ordinary shop, like a designer label.
+  const mixed = curate([
+    d('ordinary', 'https://some-boutique.example/dress', { preloved: false }),
+    d('netaporter', 'https://www.net-a-porter.com/en-nl/shop/product/1', { preloved: false })
+  ]);
+  assert.deepEqual(mixed.deals.map(x => x.id), ['netaporter', 'ordinary']);
+  assert.equal(isLuxuryShop(d('x', 'https://shop.doverstreetmarket.com/products/x')), true);
+  assert.equal(isLuxuryShop(d('y', 'https://notssense.com/x')), false);
+});
+
 test('normalizeItems keeps a likely designer and era, cleaned', () => {
   const [it] = normalizeItems([{ label: 'Feather jacket', category: 'blazer', color: 'black', hex: '#000000', pattern: 'solid', styles: ['evening'], gender: 'women', designer: ' Plein  Sud<script> ', era: 'early 2000s', box: { x_min: 0, y_min: 0, x_max: 50, y_max: 50 } }], 100, 100);
   assert.equal(it.designer, 'Plein Sud script');

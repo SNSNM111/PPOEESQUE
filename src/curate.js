@@ -2,8 +2,8 @@
 //  - Every listing is tagged with its group: pre-loved and archive pieces ("original"), independent
 //    designers, new pieces, and listings whose condition is unknown ("more"). The finder shows pre-owned
 //    and new as separate sections (see SECTIONS in app.js).
-//  - Within each group: the designer the photo reader recognised first, then other designer labels,
-//    then everything else, and fast-fashion brands last, tagged highStreet. New pieces on sale come
+//  - Within each group: the designer the photo reader recognised first, then other designer labels
+//    and luxury shops (SSENSE, Net-a-Porter, designers' own boutiques...), then everything else, and fast-fashion brands last, tagged highStreet. New pieces on sale come
 //    before full price at the same level.
 //  - With fastFashion: 'hide', fast-fashion brands are left out completely instead, and counted.
 
@@ -43,8 +43,40 @@ const DESIGNERS = [
   'y-3', 'zimmermann'
 ];
 
+// Luxury shops by web address: multi-brand stores and designers' own boutiques. For sources that
+// don't give the condition (Google Lens), their listings count as new, and they rank with designer
+// labels, so they come first in New. Not exhaustive.
+const LUXURY_SHOPS = [
+  // Multi-brand stores and department stores
+  'net-a-porter.com', 'mrporter.com', 'theoutnet.com', 'ssense.com', 'farfetch.com', 'mytheresa.com', '24s.com',
+  'luisaviaroma.com', 'brownsfashion.com', 'selfridges.com', 'harrods.com', 'harveynichols.com', 'libertylondon.com',
+  'bergdorfgoodman.com', 'saksfifthavenue.com', 'neimanmarcus.com', 'modaoperandi.com', 'fwrd.com', 'italist.com',
+  'antonioli.eu', 'slamjam.com', 'doverstreetmarket.com', 'endclothing.com', 'lanecrawford.com', 'galerieslafayette.com',
+  'lebonmarche.com', 'kadewe.de', 'breuninger.com', 'debijenkorf.nl', 'ounass.com', 'thewebster.us', 'hbx.com',
+  'tessabit.com', 'giglio.com', 'leclaireur.com', 'smets.lu',
+  // Designers' own boutiques
+  'dior.com', 'gucci.com', 'prada.com', 'miumiu.com', 'loewe.com', 'bottegaveneta.com', 'ysl.com', 'balenciaga.com',
+  'celine.com', 'louisvuitton.com', 'hermes.com', 'chanel.com', 'valentino.com', 'fendi.com', 'givenchy.com',
+  'burberry.com', 'jilsander.com', 'marni.com', 'viviennewestwood.com', 'acnestudios.com', 'jacquemus.com',
+  'toteme-studio.com', 'maisonmargiela.com', 'rickowens.eu', 'maison-alaia.com', 'khaite.com', 'therow.com',
+  'zimmermann.com', 'driesvannoten.com', 'simonerocha.com', 'mollygoddard.com', 'lemaire.fr', 'stoneisland.com',
+  'thombrowne.com', 'alexandermcqueen.com', 'versace.com', 'dolcegabbana.com', 'maxmara.com', 'isabelmarant.com',
+  'ganni.com', 'chloe.com', 'lanvin.com', 'schiaparelli.com', 'loropiana.com', 'brunellocucinelli.com', 'mulberry.com',
+  'isseymiyake.com', 'jwanderson.com', 'anndemeulemeester.com', 'helmutlang.com', 'alexanderwang.com',
+  'stellamccartney.com', 'tomford.com', 'y-3.com', 'marineserre.com', 'vetements.com', 'off---white.com',
+  'robertocavalli.com', 'moschino.com', 'pucci.com', 'ferragamo.com', 'balmain.com', 'kenzo.com', 'etro.com',
+  'missoni.com', 'courreges.com', 'rabanne.com', 'mugler.com', 'patou.com', 'coperniparis.com', 'walesbonner.net',
+  'bode.com', 'craig-green.com', 'ourlegacy.com', 'sacai.jp', 'ottolinger.com', 'blumarine.com', 'nanushka.com',
+  'proenzaschouler.com', 'theattico.com', 'magdabutrym.com'
+];
+// Resale and archive shops by web address, for sources that don't say.
+const RESALE_SHOPS = [
+  'vestiairecollective.com', 'therealreal.com', '1stdibs.com', 'rebag.com', 'fashionphile.com', 'hardlyeverwornit.com',
+  'grailed.com', 'depop.com', 'collectorsquare.com', 'designer-vintage.com', 'thredup.com', 'poshmark.com'
+];
+
 // Resale and archive shops, and words that mark a listing as second-hand, for sources that don't say.
-const RESALE = /\b(vestiaire|the ?real ?real|vinted|depop|grailed|rebag|fashionphile|poshmark|thredup|hardly ever worn it|reluxe|collector square|designer exchange|vintage|archive|pre[- ]?owned|pre[- ]?loved|second[- ]?hand|resale|consign)/i;
+const RESALE = /\b(1st ?dibs|vestiaire|the ?real ?real|vinted|depop|grailed|rebag|fashionphile|poshmark|thredup|hardly ever worn it|reluxe|collector square|designer exchange|vintage|archive|pre[- ]?owned|pre[- ]?loved|second[- ]?hand|resale|consign)/i;
 
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Accents ignored: "Comme des Garçons" matches "comme des garcons".
@@ -72,9 +104,15 @@ export function createCurator({ blocked = [], independent = [], fastFashion = 'l
     const h = domainOf(d);
     return (indie && (indie.test(d.source || '') || indie.test(d.title || ''))) || (h && onDomain(h, indieDomains));
   }
+  function isLuxuryShop(d) {
+    const h = domainOf(d);
+    return !!h && onDomain(h, LUXURY_SHOPS);
+  }
   function groupOf(d) {
     if (isIndependent(d)) return 'independent';
-    const preloved = d.preloved ?? (RESALE.test(`${d.source} ${d.title} ${d.condition}`) ? true : null);
+    const h = domainOf(d);
+    const preloved = d.preloved ?? (RESALE.test(`${d.source} ${d.title} ${d.condition}`) || (h && onDomain(h, RESALE_SHOPS)) ? true
+      : isLuxuryShop(d) ? false : null);
     if (preloved) return 'original';
     if (preloved === false || d.off > 0) return 'new';
     return 'more';
@@ -98,8 +136,8 @@ export function createCurator({ blocked = [], independent = [], fastFashion = 'l
       const g = groupOf(d);
       if (!g) continue;
       const { domain, ...rest } = d;
-      // 0: the recognised designer, 1: another designer label, 2: everything else, 3: fast fashion.
-      const tier = ff ? 3 : likely && (likely.test(plain(d.title)) || likely.test(plain(d.source))) ? 0 : isDesigner(d) ? 1 : 2;
+      // 0: the recognised designer, 1: another designer label or a luxury shop, 2: everything else, 3: fast fashion.
+      const tier = ff ? 3 : likely && (likely.test(plain(d.title)) || likely.test(plain(d.source))) ? 0 : isDesigner(d) || isLuxuryShop(d) ? 1 : 2;
       if (ff) highStreet++;
       groups[g].push({ ...rest, group: g, ...(ff ? { highStreet: true } : {}), _tier: tier });
     }
@@ -115,7 +153,7 @@ export function createCurator({ blocked = [], independent = [], fastFashion = 'l
     };
   }
 
-  return { curate, isFastFashion, isIndependent, isDesigner };
+  return { curate, isFastFashion, isIndependent, isDesigner, isLuxuryShop };
 }
 
 export const GROUPS = ['independent', 'original', 'new', 'more'];

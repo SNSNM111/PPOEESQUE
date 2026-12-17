@@ -524,7 +524,7 @@
       const open = r.status === 'open', n = r.offers.length, pic = safeUrl(r.photo);
       return `<article class="ppq-req${open ? '' : ' ppq-req--closed'}">
         <div class="ppq-req__head">${pic ? `<img src="${esc(pic)}" alt="">` : ''}<div><h4>${esc(r.label)}</h4>
-          <p class="ppq-hint">${esc([when(r.created), open ? 'Open' : 'Closed', r.budget ? `Budget ${r.budget}` : ''].filter(Boolean).join(' · '))}</p>${r.note ? `<p class="ppq-req__note">“${esc(r.note)}”</p>` : ''}</div></div>
+          <p class="ppq-hint">${esc([when(r.created), open ? 'Open' : 'Closed', r.budget ? `Budget: ${r.budget}` : ''].filter(Boolean).join(' · '))}</p>${r.note ? `<p class="ppq-req__note">“${esc(r.note)}”</p>` : ''}</div></div>
         ${n ? `<h5 class="ppq-req__sub">${n} offer${n === 1 ? '' : 's'}</h5>${r.offers.map(offerRow).join('')}` : `<p class="ppq-hint">${open ? "No offers yet. We're looking, and so can the shops we work with. New offers show up here." : 'Closed without offers.'}</p>`}
         ${open ? `<button type="button" class="ppq-link" data-act="req-close" data-id="${esc(r.id)}">${n ? 'Found it? Close this request' : 'Close this request'}</button>` : ''}
       </article>`;

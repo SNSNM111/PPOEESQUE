@@ -263,11 +263,13 @@
 
 /* ---------- Ask our shops: the request form, and Your requests ---------- */
 .ppq-field input{font:inherit;font-size:16px;color:var(--ppq-ink);width:100%;min-height:48px;padding:0 12px;border:1px solid var(--ppq-ink);border-radius:0;background:#fff}
-.ppq-askpic{display:grid;grid-template-columns:auto 64px minmax(0,1fr);gap:14px;align-items:center;padding:14px;border:1px solid var(--ppq-line);cursor:pointer}
-.ppq-askpic:has(input:checked){border-color:var(--ppq-ink)}
-.ppq-askpic input{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:0;border:1px solid var(--ppq-ink);border-radius:0;background:#fff;cursor:pointer}
-.ppq-askpic input:checked{background:var(--ppq-ink);box-shadow:inset 0 0 0 3px #fff}
-.ppq-askpic img{width:64px;height:64px;object-fit:cover;background:var(--ppq-wash)}
+/* The theme lays labels with a checkbox out as a row, so this one is a row too, with sizes that can't shrink. */
+.ppq .ppq-source .ppq-askpic{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--ppq-line);cursor:pointer}
+.ppq .ppq-source .ppq-askpic:has(input:checked){border-color:var(--ppq-ink)}
+.ppq .ppq-source .ppq-askpic input{flex:0 0 20px;width:20px;min-width:20px;height:20px;margin:0;padding:0;appearance:none;-webkit-appearance:none;border:1px solid var(--ppq-ink);border-radius:0;background:#fff;cursor:pointer}
+.ppq .ppq-source .ppq-askpic input:checked{background:var(--ppq-ink);box-shadow:inset 0 0 0 3px #fff}
+.ppq .ppq-source .ppq-askpic img{flex:0 0 64px;width:64px;min-width:64px;max-width:none;height:64px;object-fit:cover;background:var(--ppq-wash)}
+.ppq .ppq-source .ppq-askpic>span{flex:1 1 0;min-width:0}
 .ppq-askpic b{display:block;font-weight:500;font-size:14px}
 .ppq-askpic small{display:block;color:var(--ppq-mut);font-size:12px;line-height:1.45;margin-top:2px}
 .ppq-source .ppq-btn[disabled]{opacity:.5;cursor:default}

@@ -4595,81 +4595,125 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   }
 }
 
-/* ---------- Homepage top without a photo: a paper card over our own painted background ---------- */
-.ppq-hero--art {
+/* ---------- Homepage top: the words on paper, next to two runway photos that are free to use ---------- */
+.ppq-hero--looks {
   --ppq-paper: #f6f1e7;
+  display: block;
   min-height: 0;
-  background: #c9b79c var(--ppq-hero-tall) center / cover no-repeat;
+  background: var(--ppq-paper);
   color: var(--ppq-ink);
 }
 
-/* Fine paper grain over the paint, in place of the shade a photo gets. */
-.ppq-hero--art::before {
-  opacity: 0.22;
-  mix-blend-mode: multiply;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .24 0 0 0 0 .18 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+.ppq-hero--looks::before {
+  content: none;
 }
 
-.ppq-hero--art .ppq-hero__inner {
-  padding-block: 44px;
+.ppq-hero__looks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  height: 62vw;
+  max-height: 460px;
 }
 
-.ppq-hero--art .ppq-hero__words {
+.ppq-hero__look {
+  display: block;
   width: 100%;
-  padding: clamp(26px, 3.4vw, 56px);
-  background: var(--ppq-paper);
-  box-shadow: 0 34px 70px -42px rgba(52, 32, 18, 0.6);
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  background: #d9d2c3;
 }
 
-.ppq-hero--art .ppq-display {
+/* Keep the bag in view when the photo is cut to a tall, narrow shape. */
+.ppq-hero__look--1 { object-position: 30% 50%; }
+.ppq-hero__look--2 { object-position: 44% 56%; }
+
+.ppq-hero--looks .ppq-hero__inner {
+  padding-block: 30px 34px;
+}
+
+.ppq-hero--looks .ppq-hero__words {
+  width: 100%;
+}
+
+.ppq-hero--looks .ppq-display {
   color: #000;
 }
 
-.ppq-hero--art .ppq-display__mute {
+.ppq-hero--looks .ppq-display__mute {
   color: #6e6a62;
 }
 
-.ppq-hero--art .ppq-hero__intro {
+.ppq-hero--looks .ppq-hero__intro {
   color: #1c1b19;
 }
 
-.ppq-hero--art .ppq-hero__btn {
+.ppq-hero--looks .ppq-hero__btn {
   border-color: #000;
   background: #000;
   color: #fff;
 }
 
-.ppq-hero--art .ppq-hero__btn:hover {
+.ppq-hero--looks .ppq-hero__btn:hover {
   background: transparent;
   color: #000;
 }
 
-.ppq-hero--art .ppq-hero__btn:focus-visible {
+.ppq-hero--looks .ppq-hero__btn:focus-visible {
   outline-color: #000;
 }
 
-.ppq-hero--art .ppq-hero__note {
+.ppq-hero--looks .ppq-hero__note {
   color: #5e5a52;
 }
 
+.ppq-hero__credit {
+  margin: 6px 0 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: #7a756b;
+}
+
+.ppq-hero__credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 @media screen and (min-width: 900px) {
-  .ppq-hero--art {
+  .ppq-hero--looks {
+    display: flex;
     min-height: max(520px, min(calc(100svh - var(--ppq-head-h)), 740px));
     min-height: max(520px, min(calc(100dvh - var(--ppq-head-h)), 740px));
-    background-image: var(--ppq-hero-wide);
   }
 
-  .ppq-hero--art .ppq-hero__inner {
+  .ppq-hero__looks {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 56%;
+    height: auto;
+    max-height: none;
+    gap: 4px;
+  }
+
+  .ppq-hero--looks .ppq-hero__inner {
     align-items: flex-end;
-    padding-block: 64px clamp(48px, 6vw, 88px);
+    padding-block: 64px clamp(40px, 5vw, 72px);
   }
 
-  .ppq-hero--art .ppq-hero__words {
-    width: auto;
+  .ppq-hero--looks .ppq-hero__words {
+    width: calc(44% - clamp(28px, 4vw, 72px));
+    max-width: none;
   }
 
-  .ppq-hero--art .ppq-display {
-    font-size: clamp(52px, 5.8vw, 100px);
+  .ppq-hero--looks .ppq-display {
+    font-size: clamp(44px, 4.9vw, 86px);
+  }
+
+  .ppq-hero__credit {
+    margin-top: 14px;
   }
 }
 
@@ -4692,3 +4736,11 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
     text-align: right;
   }
 }
+
+/* ---------- Old shop pages: a short note that says where to go ---------- */
+.ppq-moved { min-height: 60vh; display: flex; align-items: center; }
+.ppq-moved__text { max-width: 34em; margin: 28px 0 0; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.55; color: var(--ppq-ink); }
+.ppq-moved__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+@media (max-width: 480px) { .ppq-moved__actions .ppq-cta { flex: 1 1 100%; } }
+
+.ppq-visual__pic:empty { min-height: 320px; background: #e9e3d6; }

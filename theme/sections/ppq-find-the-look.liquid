@@ -53,9 +53,9 @@
 -%}
 {%- if section.settings.hero_image_on -%}
   {%- comment -%}
-    The headline at the top of the homepage. With a chosen photo: white words over the photo.
-    Without one: a paper card over the theme's painted background, which is PPOEESQUE's own
-    artwork, so there is no photo to get permission for.
+    The headline at the top of the homepage. With a photo chosen in the theme editor: white words
+    over that photo. Without one: the words on paper next to two runway photos that are free to
+    use with a credit (Alexander McQueen, Fall/Winter 2018, by Christopher Macsurak, CC BY 2.0).
   {%- endcomment -%}
   {%- if section.settings.hero_image -%}
   <div class="ppq-hero">
@@ -64,7 +64,11 @@
       {{ section.settings.hero_image | image_url: width: 2880 | image_tag: fetchpriority: 'high', loading: 'eager', widths: '750, 1200, 1600, 2400, 2880', sizes: '100vw', alt: section.settings.hero_image_alt, style: fp | prepend: 'object-position: ' }}
     </picture>
   {%- else -%}
-  <div class="ppq-hero ppq-hero--art" style="--ppq-hero-wide: url('{{ 'ppq-texture-wide.jpg' | asset_url }}'); --ppq-hero-tall: url('{{ 'ppq-texture-tall.jpg' | asset_url }}');">
+  <div class="ppq-hero ppq-hero--looks">
+    <div class="ppq-hero__looks">
+      <img class="ppq-hero__look ppq-hero__look--1" src="{{ 'ppq-hero-look-1-lg.jpg' | asset_url }}" srcset="{{ 'ppq-hero-look-1-sm.jpg' | asset_url }} 720w, {{ 'ppq-hero-look-1-lg.jpg' | asset_url }} 1200w" sizes="(min-width: 900px) 28vw, 50vw" width="1200" height="1500" alt="A black leather jacket over an ivory coat, with a chain-strap bag in the hand" fetchpriority="high" loading="eager" decoding="async">
+      <img class="ppq-hero__look ppq-hero__look--2" src="{{ 'ppq-hero-look-2-lg.jpg' | asset_url }}" srcset="{{ 'ppq-hero-look-2-sm.jpg' | asset_url }} 720w, {{ 'ppq-hero-look-2-lg.jpg' | asset_url }} 1200w" sizes="(min-width: 900px) 28vw, 50vw" width="1200" height="1500" alt="A deep green belted dress, with a green leather bag and silver bangles" loading="eager" decoding="async">
+    </div>
   {%- endif -%}
     <div class="ppq-container ppq-hero__inner">
       <div class="ppq-hero__words">
@@ -87,6 +91,9 @@
             {%- endif -%}
           </div>
         {%- endif -%}
+        {%- unless section.settings.hero_image -%}
+          <p class="ppq-hero__credit">Alexander McQueen, Fall/Winter 2018. Photos: Christopher Macsurak (<a href="https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(50999659018).jpg" target="_blank" rel="noopener">1</a>, <a href="https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(51000618712).jpg" target="_blank" rel="noopener">2</a>), <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a>, resized</p>
+        {%- endunless -%}
       </div>
     </div>
   </div>
@@ -288,14 +295,14 @@
     {
       "type": "checkbox",
       "id": "hero_image_on",
-      "label": "Show the large top with a picture behind the heading",
+      "label": "Show the large top with photos next to the heading",
       "default": true
     },
     {
       "type": "image_picker",
       "id": "hero_image",
-      "label": "Photo behind the heading",
-      "info": "Optional. Without one, the painted background in the theme is used. Only use a photo you took yourself or have written permission to use. Choose a calm photo with space for the text; set its focal point in Shopify so the important part stays in view."
+      "label": "Your own photo behind the heading",
+      "info": "Optional. Without one, two runway photos that are free to use are shown next to the heading, with their credit. Only use a photo you took yourself or have written permission to use. Choose a calm photo with space for the text; set its focal point in Shopify so the important part stays in view."
     },
     {
       "type": "text",

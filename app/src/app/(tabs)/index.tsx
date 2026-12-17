@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, ImageBackground, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { C, F, GUTTER, MAX, em, useWidth } from '../../ui/theme';
@@ -102,17 +102,22 @@ export default function Find() {
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 56 }}>
         {view === 'start' ? (
           <>
-            {/* A paper card over PPOEESQUE's own painted background, the same as the top of the website. */}
-            <ImageBackground source={require('../../../assets/images/paint.jpg')} style={s.hero} imageStyle={s.heroImage} resizeMode="cover">
+            {/* Two runway photos that are free to use, then the words on paper: the same as the top of the website. */}
+            <View style={s.hero}>
+              <View style={[s.heroPhotos, { height: Math.min(Math.round(width * 0.62), 380) }]}>
+                <Image source={require('../../../assets/images/hero-1.jpg')} style={s.heroPhoto} contentFit="cover" contentPosition={{ left: '30%', top: '50%' }} accessibilityLabel="A black leather jacket over an ivory coat, with a chain-strap bag in the hand" />
+                <Image source={require('../../../assets/images/hero-2.jpg')} style={s.heroPhoto} contentFit="cover" contentPosition={{ left: '44%', top: '56%' }} accessibilityLabel="A deep green belted dress, with a green leather bag and silver bangles" />
+              </View>
               <View style={s.wrap}>
                 <View style={s.heroCard}>
                   <Label muted>Find the look</Label>
                   <Title size={Math.min(60, width * 0.115)} style={{ marginTop: 14 }}>Find the look.</Title>
                   <Title size={Math.min(60, width * 0.115)} style={{ color: '#6e6a62' }}>In one search.</Title>
                   <Body style={{ marginTop: 16, maxWidth: 420 }}>You see a look you love, then hunt for it piece by piece, website by website. Not here. Upload the photo and we find every piece, new and pre-owned, in one place.</Body>
+                  <Small style={{ marginTop: 18, color: '#7a756b', fontSize: 10.5, lineHeight: 15 }}>Alexander McQueen, Fall/Winter 2018. Photos: Christopher Macsurak, CC BY 2.0, resized.</Small>
                 </View>
               </View>
-            </ImageBackground>
+            </View>
 
             <View style={s.wrap}>
               <View style={s.planRow}>
@@ -242,10 +247,10 @@ function PhotoWithBoxes({ photo, width, items, active, onPick, scanning }: { pho
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.white },
   wrap: { width: '100%', maxWidth: MAX, alignSelf: 'center', paddingHorizontal: GUTTER },
-  hero: { width: '100%', paddingVertical: 36, backgroundColor: '#c9b79c', overflow: 'hidden' },
-  // On the web the picture keeps its own height unless told otherwise, and would run on behind the finder.
-  heroImage: { width: '100%', height: '100%' },
-  heroCard: { backgroundColor: '#f6f1e7', paddingHorizontal: 24, paddingVertical: 28 },
+  hero: { width: '100%', backgroundColor: '#f6f1e7' },
+  heroPhotos: { flexDirection: 'row', gap: 3, width: '100%', overflow: 'hidden', backgroundColor: '#fff' },
+  heroPhoto: { flex: 1, height: '100%', backgroundColor: '#d9d2c3' },
+  heroCard: { paddingTop: 28, paddingBottom: 30 },
   out: { backgroundColor: C.ink, alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24 },
   outCount: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', paddingVertical: 7, paddingHorizontal: 12 },
   outNote: { backgroundColor: C.ink, paddingVertical: 12, paddingHorizontal: 14, marginTop: 12 },

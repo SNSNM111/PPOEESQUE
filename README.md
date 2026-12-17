@@ -101,7 +101,7 @@ The `theme/` folder also holds a minimal, finder-first storefront: the homepage 
 
 ### What makes PPOEESQUE different, and Designer of the month
 
-The homepage headline sits on a paper card over a full-width painted background, with an **Upload a photo** button that opens the photo picker. The painted background (`theme/assets/ppq-texture-*.jpg`) is PPOEESQUE's own artwork, made by a script, so there is no photo to get permission for. To use a photo instead, open the homepage section in the theme editor and pick a **Photo behind the heading** (set its focal point in Shopify): the headline then turns white over the photo. Only use a photo you took yourself or have written permission to use. Untick **Show the large top with a picture behind the heading** for a plain white top.
+The homepage headline sits on paper next to two runway photos, with an **Upload a photo** button that opens the photo picker. The photos (`theme/assets/ppq-hero-look-*.jpg`) are Alexander McQueen Fall/Winter 2018 by Christopher Macsurak, free to use under CC BY 2.0 with the credit shown under the text. To use your own photo instead, choose one in the theme editor (**Your own photo behind the heading**); only use a photo you took or have written permission for. Untick **Show the large top with photos next to the heading** for a plain white top. Old shop pages (collections and the blog) show a short “This page has moved” note and no pictures.
 
 Visitors who aren't signed in and try to upload (the button on the photo, the upload box, or dropping a photo) get a popup asking them to create a free account or sign in. A separate **Large photo** section is also available to add further down.
 

@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "main": {
+      "type": "ppq-moved",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

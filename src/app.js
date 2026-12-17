@@ -78,6 +78,19 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
     }
     return summary.data;
   }
+  // Approved reviews for the website, kept a minute so every page view doesn't ask the store.
+  let reviewList = null;
+  async function publicReviews() {
+    if (!reviewList || Date.now() - reviewList.at > 60_000) {
+      const [list, s] = await Promise.all([db.reviews('approved', 24), db.reviewSummary()]);
+      reviewList = { at: Date.now(), data: {
+        count: s.count, avg: s.count >= 3 ? Math.round(s.avg * 10) / 10 : null,
+        reviews: list.map(r => ({ name: r.name, stars: r.stars, text: r.text, at: r.updated }))
+      } };
+    }
+    return reviewList.data;
+  }
+  const oneLine = (v, max) => String(v || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
   async function cached(source, image, opts) {
     const key = source.name + ':' + crypto.createHash('sha1').update(image + JSON.stringify(opts)).digest('hex');
     const hit = cache.get(key);
@@ -256,6 +269,23 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       return json(200, { ok: true });
     },
 
+    // A written review for the website. It shows once the owner approves it on the ratings page.
+    async '/api/review'(user, body) {
+      const stars = Number(body.stars);
+      const text = String(body.text || '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 800);
+      const name = oneLine(body.name, 40);
+      if (!Number.isInteger(stars) || stars < 1 || stars > 5) return json(400, { error: 'stars' });
+      if (text.length < 10) return json(400, { error: 'text' });
+      if (!name) return json(400, { error: 'name' });
+      if (!allowRating(user.customerId)) return json(429, { error: 'slow_down' });
+      await db.putReview(user.customerId, name, stars, text);
+      reviewList = null;
+      return json(200, { review: await db.myReview(user.customerId) });
+    },
+    async '/api/my-review'(user) {
+      return json(200, { review: await db.myReview(user.customerId) });
+    },
+
     async '/api/saved'(user, body) {
       const { action, deal, id } = body;
       if (action === 'add') {
@@ -300,6 +330,8 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
           if (req.method === 'OPTIONS') res = new Response(null, { status: 204 });
           // The average rating, for showing on the site: no sign-in needed.
           else if (pathname === '/api/rating-summary' && req.method === 'GET') res = json(200, await publicSummary());
+          // Approved reviews for the website: no sign-in needed. Browsers may keep them a minute.
+          else if (pathname === '/api/reviews' && req.method === 'GET') { res = json(200, await publicReviews()); res.headers.set('Cache-Control', 'public, max-age=60'); }
           // The homepage's live example: no sign-in needed. Browsers may keep it 5 minutes.
           else if (pathname === '/api/example' && req.method === 'GET') { res = json(200, await example(req, searchParams.get('look'), searchParams.get('country'))); res.headers.set('Cache-Control', 'public, max-age=300'); }
           else if (pathname === '/api/looks' && req.method === 'GET') { res = json(200, { looks: looks(req.url) }); res.headers.set('Cache-Control', 'public, max-age=3600'); }
@@ -315,8 +347,18 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       if (pathname === '/ratings') {
         if (!checkRatingsKey(searchParams.get('key'), config.tokenSecret)) return json(404, { error: 'not_found' });
         const month = new Date(now().getFullYear(), now().getMonth(), 1).getTime();
-        const [all, thisMonth, recent] = await Promise.all([db.ratingSummary(0), db.ratingSummary(month), db.recentRatings(200)]);
-        return new Response(ratingsPage(all, thisMonth, recent), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' } });
+        const [all, thisMonth, recent, pending, approved, hidden] = await Promise.all([db.ratingSummary(0), db.ratingSummary(month), db.recentRatings(200),
+          db.reviews('pending', 100), db.reviews('approved', 100), db.reviews('hidden', 50)]);
+        return new Response(ratingsPage(all, thisMonth, recent, { pending, approved, hidden, key: searchParams.get('key') }), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' } });
+      }
+      // Approve or hide a review, from the buttons on the ratings page.
+      if (pathname === '/ratings/review' && req.method === 'POST') {
+        const key = searchParams.get('key');
+        if (!checkRatingsKey(key, config.tokenSecret)) return json(404, { error: 'not_found' });
+        const form = new URLSearchParams(await req.text().catch(() => ''));
+        const status = form.get('status'), customer = String(form.get('customer') || '').slice(0, 40);
+        if (['approved', 'hidden', 'pending'].includes(status) && customer) { await db.setReview(customer, status); reviewList = null; }
+        return new Response(null, { status: 303, headers: { Location: `/ratings?key=${encodeURIComponent(key)}#reviews`, 'Cache-Control': 'no-store' } });
       }
       if (pathname === '/health') {
         const photoSearch = budget && await budget.paused() ? 'paused for this month' : 'on';
@@ -391,7 +433,7 @@ export function cleanDeal(d) {
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** The owner's ratings page: averages, how many of each score, and the latest ratings with notes. */
-export function ratingsPage(all, month, recent) {
+export function ratingsPage(all, month, recent, rv = { pending: [], approved: [], hidden: [], key: '' }) {
   const avg = s => (s.count ? s.avg.toFixed(1) : '–');
   const bars = s => [5, 4, 3, 2, 1].map(n => {
     const c = s.dist[n - 1], pct = s.count ? Math.round((c / s.count) * 100) : 0;
@@ -405,10 +447,18 @@ header{display:flex;justify-content:space-between;align-items:baseline;border-bo
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:40px;margin:40px 0 56px}.k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#6f6f6f;margin:0 0 8px}
 .big{font-size:72px;letter-spacing:-.04em;line-height:1;margin:0}.big small{font-size:22px;color:#6f6f6f;letter-spacing:0}.count{color:#6f6f6f;margin:8px 0 20px}
 .bar{display:grid;grid-template-columns:16px 1fr 36px;gap:10px;align-items:center;font-size:13px;margin:6px 0}.bar i{height:8px;background:#eee;display:block}.bar b{display:block;height:100%;background:#000}.bar span:last-child{text-align:right;color:#6f6f6f}
-h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:500;border-top:1px solid #000;padding-top:14px}table{width:100%;border-collapse:collapse;font-size:14px}td{border-bottom:1px solid #e4e4e4;padding:12px 8px 12px 0;vertical-align:top}td.n{font-weight:600;font-size:16px}.m{color:#6f6f6f;font-size:12px}td:first-child{white-space:nowrap;color:#6f6f6f;font-size:12px}</style></head>
+h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:500;border-top:1px solid #000;padding-top:14px}table{width:100%;border-collapse:collapse;font-size:14px}td{border-bottom:1px solid #e4e4e4;padding:12px 8px 12px 0;vertical-align:top}td.n{font-weight:600;font-size:16px}.m{color:#6f6f6f;font-size:12px}td:first-child{white-space:nowrap;color:#6f6f6f;font-size:12px}h2{margin-top:48px}.acts{white-space:nowrap}.acts form{display:inline}.acts button{font:inherit;font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:10px 14px;margin:0 6px 6px 0;border:1px solid #000;background:#fff;color:#000;cursor:pointer}.acts button:hover{background:#000;color:#fff}</style></head>
 <body><main><header><span>PPOEESQUE · Ratings</span><span>Private page</span></header>
 <div class="grid"><section><p class="k">All time</p><p class="big">${avg(all)}<small> / 5</small></p><p class="count">${all.count} rating${all.count === 1 ? '' : 's'}</p>${bars(all)}</section>
 <section><p class="k">This month</p><p class="big">${avg(month)}<small> / 5</small></p><p class="count">${month.count} rating${month.count === 1 ? '' : 's'}</p>${bars(month)}</section></div>
+<h2 id="reviews">Reviews waiting (${rv.pending.length})</h2><p class="m">Approve to show a review on the website. Hide spam, abuse and personal details only: by EU consumer rules, bad reviews must be shown like good ones.</p>${reviewRows(rv.pending, rv.key, ['approved', 'hidden'])}
+<h2>Reviews on the website (${rv.approved.length})</h2>${reviewRows(rv.approved, rv.key, ['hidden'])}
+${rv.hidden.length ? `<h2>Hidden reviews (${rv.hidden.length})</h2>${reviewRows(rv.hidden, rv.key, ['approved'])}` : ''}
 <h2>Latest ratings</h2>${recent.length ? `<table>${rows}</table>` : '<p class="m">No ratings yet. They appear here as soon as shoppers rate a search.</p>'}
 </main></body></html>`;
+  function reviewRows(list, key, actions) {
+    if (!list.length) return '<p class="m">None.</p>';
+    const label = { approved: 'Approve', hidden: 'Hide', pending: 'Back to waiting' };
+    return `<table>${list.map(r => `<tr><td>${esc(date(r.updated))}</td><td class="n">${esc(r.stars)}</td><td><b>${esc(r.name)}</b><br>${esc(r.text).replace(/\n/g, '<br>')}</td><td class="acts">${actions.map(a => `<form method="post" action="/ratings/review?key=${esc(encodeURIComponent(key || ''))}"><input type="hidden" name="customer" value="${esc(r.customer)}"><input type="hidden" name="status" value="${a}"><button type="submit">${label[a]}</button></form>`).join('')}</td></tr>`).join('')}</table>`;
+  }
 }

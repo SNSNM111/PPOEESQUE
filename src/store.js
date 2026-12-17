@@ -10,7 +10,10 @@ const SCHEMA = [
   // Results kept between visits, such as the homepage example's Google Shopping listings.
   'CREATE TABLE IF NOT EXISTS kept (key TEXT PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL)',
   // One rating per photo search: rating the same search again replaces it.
-  'CREATE TABLE IF NOT EXISTS ratings (customer TEXT NOT NULL, search TEXT NOT NULL, stars INTEGER NOT NULL, note TEXT NOT NULL DEFAULT \'\', member INTEGER NOT NULL DEFAULT 0, found INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, PRIMARY KEY (customer, search))'
+  'CREATE TABLE IF NOT EXISTS ratings (customer TEXT NOT NULL, search TEXT NOT NULL, stars INTEGER NOT NULL, note TEXT NOT NULL DEFAULT \'\', member INTEGER NOT NULL DEFAULT 0, found INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, PRIMARY KEY (customer, search))',
+  // Written reviews for the website: one per customer (writing again replaces it and waits for the
+  // owner again). status: pending until the owner approves or hides it; only approved ones are shown.
+  'CREATE TABLE IF NOT EXISTS reviews (customer TEXT PRIMARY KEY, name TEXT NOT NULL, stars INTEGER NOT NULL, text TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'pending\', created INTEGER NOT NULL, updated INTEGER NOT NULL)'
 ];
 
 export function createStore(sql) {
@@ -40,9 +43,23 @@ export function createStore(sql) {
       const count = dist.reduce((a, b) => a + b, 0);
       return { count, avg: count ? dist.reduce((a, n, i) => a + n * (i + 1), 0) / count : 0, dist };
     },
-    recentRatings: (limit = 100) => sql.all('SELECT stars, note, member, found, created FROM ratings ORDER BY created DESC LIMIT ?', limit)
+    recentRatings: (limit = 100) => sql.all('SELECT stars, note, member, found, created FROM ratings ORDER BY created DESC LIMIT ?', limit),
+    /** A customer's own review, or null. */
+    myReview: customer => sql.get('SELECT name, stars, text, status, updated FROM reviews WHERE customer = ?', customer) ?? null,
+    putReview: (customer, name, stars, text) => {
+      const t = Date.now();
+      sql.run('INSERT INTO reviews (customer, name, stars, text, status, created, updated) VALUES (?, ?, ?, ?, \'pending\', ?, ?) ON CONFLICT (customer) DO UPDATE SET name = excluded.name, stars = excluded.stars, text = excluded.text, status = \'pending\', updated = excluded.updated',
+        customer, name, stars, text, t, t);
+    },
+    /** Reviews with a status ('approved', 'pending', 'hidden'), newest first. */
+    reviews: (status, limit = 50) => sql.all('SELECT customer, name, stars, text, status, updated FROM reviews WHERE status = ? ORDER BY updated DESC LIMIT ?', status, limit),
+    reviewSummary: () => {
+      const r = sql.get('SELECT COUNT(*) AS n, AVG(stars) AS a FROM reviews WHERE status = \'approved\'');
+      return { count: Number(r?.n || 0), avg: Number(r?.a || 0) };
+    },
+    setReview: (customer, status) => { sql.run('UPDATE reviews SET status = ? WHERE customer = ?', status, customer); }
   };
 }
 
 /** The store's method names, for calling it from outside a Durable Object. */
-export const STORE_METHODS = ['usage', 'addUsage', 'addUsageBy', 'saved', 'savedCount', 'save', 'unsave', 'attrs', 'putAttrs', 'kept', 'keep', 'rate', 'ratingSummary', 'recentRatings'];
+export const STORE_METHODS = ['usage', 'addUsage', 'addUsageBy', 'saved', 'savedCount', 'save', 'unsave', 'attrs', 'putAttrs', 'kept', 'keep', 'rate', 'ratingSummary', 'recentRatings', 'myReview', 'putReview', 'reviews', 'reviewSummary', 'setReview'];

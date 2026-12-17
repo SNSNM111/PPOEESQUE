@@ -240,6 +240,35 @@ test('ratings: signed-in shoppers rate a search 1 to 5; the average shows after 
   assert.ok(page.includes('4.9') && page.includes('Great &lt;b&gt;finds&lt;/b&gt;'), 'owner page shows the average and escaped notes');
 });
 
+test('reviews: signed-in shoppers write one; it shows on the site only after the owner approves it', async () => {
+  const { ratingsKey } = await import('../src/token.js');
+  const key = ratingsKey(SECRET);
+  const list = async () => (await fetch(base + '/api/reviews')).json();
+  assert.equal((await post('/api/review', { stars: 5, text: 'Found the exact jacket second-hand.', name: 'Sara K.' }, makeToken(0, false, SECRET))).status, 401, 'needs sign-in');
+  const t = makeToken(7171, false, SECRET);
+  assert.equal((await post('/api/review', { stars: 0, text: 'Found the exact jacket second-hand.', name: 'Sara K.' }, t)).status, 400);
+  assert.equal((await post('/api/review', { stars: 4, text: 'Too short', name: 'Sara K.' }, t)).status, 400);
+  assert.equal((await post('/api/review', { stars: 4, text: 'Found the exact jacket second-hand.', name: '   ' }, t)).status, 400);
+  const r = await post('/api/review', { stars: 4, text: 'Found the <b>exact</b> jacket second-hand.', name: 'Sara K.' }, t);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).review.status, 'pending');
+  assert.deepEqual((await list()).reviews, [], 'waiting reviews are not shown');
+  // The owner sees it waiting, and approves it.
+  let page = await (await fetch(base + `/ratings?key=${key}`)).text();
+  assert.ok(page.includes('Reviews waiting (1)') && page.includes('Found the &lt;b&gt;exact&lt;/b&gt; jacket'), 'owner page lists it, escaped');
+  assert.equal((await fetch(base + '/ratings/review?key=wrong', { method: 'POST', body: 'customer=7171&status=approved', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })).status, 404);
+  const ok = await fetch(base + `/ratings/review?key=${key}`, { method: 'POST', body: 'customer=7171&status=approved', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, redirect: 'manual' });
+  assert.equal(ok.status, 303);
+  let shown = await list();
+  assert.equal(shown.count, 1);
+  assert.equal(shown.avg, null, 'no average below three reviews');
+  assert.deepEqual(shown.reviews.map(x => [x.name, x.stars, x.text]), [['Sara K.', 4, 'Found the <b>exact</b> jacket second-hand.']]);
+  // Writing again replaces it and it waits again; the shopper can read their own.
+  await post('/api/review', { stars: 2, text: 'Changed my mind about the results.', name: 'Sara K.' }, t);
+  assert.equal((await (await post('/api/my-review', {}, t)).json()).review.status, 'pending');
+  assert.deepEqual((await list()).reviews, []);
+});
+
 test('the phone app swaps a shop sign-in for a longer app sign-in', async () => {
   // Only a signed-in shopper can get one, and only with a shop token.
   assert.equal((await post('/api/app-token', {}, makeToken(0, false, SECRET))).status, 401);

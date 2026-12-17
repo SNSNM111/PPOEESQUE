@@ -361,6 +361,36 @@ test('curate: luxury shops count as new and rank with designers; resale shops by
   assert.equal(isLuxuryShop(d('y', 'https://notssense.com/x')), false);
 });
 
+test('Google Shopping: listings mapped with price, currency, sale and condition; luxury stores by name', async () => {
+  const { mapProduct, currencyOf } = await import('../src/gshopping.js');
+  const { createCurator } = await import('../src/curate.js');
+  const base = { product_id: '1', product_link: 'https://www.google.com/search?ibp=oshop&prds=catalogid:1', thumbnail: 'https://encrypted-tbn1.gstatic.com/x' };
+  const ssense = mapProduct({ ...base, title: 'Toteme wrap dress', source: 'SSENSE', price: '€590.00', extracted_price: 590, old_price: '€840.00', extracted_old_price: 840 });
+  assert.equal(ssense.currency, 'EUR');
+  assert.equal(ssense.was, 840);
+  assert.equal(ssense.off, 30);
+  assert.equal(ssense.preloved, false);
+  const used = mapProduct({ ...base, product_id: '2', title: 'Silk dress', source: 'eBay', price: '€80.00', extracted_price: 80, second_hand_condition: 'used' });
+  assert.equal(used.preloved, true);
+  assert.equal(used.condition, 'used');
+  const resale = mapProduct({ ...base, product_id: '3', title: 'Silk dress', source: 'Vestiaire Collective', price: '€120', extracted_price: 120 });
+  assert.equal(resale.preloved, null);
+  assert.equal(mapProduct({ ...base, title: 'x', source: 'y', price: '', extracted_price: 0 }), null);
+  assert.equal(mapProduct({ title: 'x', source: 'y', price: '€5', extracted_price: 5, product_link: 'http://insecure.example' }), null);
+  assert.equal(currencyOf('152,89 €'), 'EUR');
+  assert.equal(currencyOf('US$90'), 'USD');
+  assert.equal(currencyOf('$90', 'AUD'), 'AUD');
+  assert.equal(currencyOf('CHF 120'), 'CHF');
+  assert.equal(currencyOf('90'), null);
+
+  const { curate, isLuxuryShop } = createCurator();
+  const plainShop = mapProduct({ ...base, product_id: '4', title: 'Yellow wrap dress', source: 'Some Boutique', price: '€90', extracted_price: 90 });
+  const out = curate([plainShop, ssense, used, resale]);
+  assert.deepEqual(out.deals.map(d => [d.source, d.group]), [['eBay', 'original'], ['Vestiaire Collective', 'original'], ['SSENSE', 'new'], ['Some Boutique', 'new']]);
+  assert.equal(isLuxuryShop({ source: 'NET-A-PORTER', url: 'https://www.google.com/x' }), true);
+  assert.equal(isLuxuryShop({ source: 'Browns Shoes', url: 'https://www.google.com/x' }), false);
+});
+
 test('normalizeItems keeps a likely designer and era, cleaned', () => {
   const [it] = normalizeItems([{ label: 'Feather jacket', category: 'blazer', color: 'black', hex: '#000000', pattern: 'solid', styles: ['evening'], gender: 'women', designer: ' Plein  Sud<script> ', era: 'early 2000s', box: { x_min: 0, y_min: 0, x_max: 50, y_max: 50 } }], 100, 100);
   assert.equal(it.designer, 'Plein Sud script');

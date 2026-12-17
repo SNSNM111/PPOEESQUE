@@ -2,6 +2,7 @@ import { createVision } from './vision.js';
 import { createEbay } from './ebay.js';
 import { createShopCatalog } from './shopcat.js';
 import { createLens } from './lens.js';
+import { createShopping } from './gshopping.js';
 import { createCatalog } from './catalog.js';
 import { createBudget } from './budget.js';
 import { createMockVision, createMockEbay, createMockShopCatalog } from './mock.js';
@@ -20,8 +21,12 @@ export function createServices({ config, db, fixture, loadFixture, log = console
       sources.push({ name: 'Shopify stores', ...createShopCatalog({ ...config.shopCatalog, excludeDomains: [config.shopDomain, ...config.allowedOrigins.map(o => o.replace(/^https?:\/\//, ''))] }) });
     }
     if (config.ebay.clientId && config.ebay.clientSecret) sources.push({ name: 'eBay', ...createEbay(config.ebay) });
-    const lens = createLens({ ...config.lens, country: config.buyerCountry, db, month: () => new Date().toISOString().slice(0, 7) });
-    if (lens.enabled) sources.push({ name: 'Google Lens', ...lens, forUser: user => config.lens.forAll || user.member });
+    const month = () => new Date().toISOString().slice(0, 7);
+    const forUser = user => config.lens.forAll || user.member;
+    const shopping = createShopping({ ...config.lens, db, month });
+    if (shopping.enabled && config.lens.use.includes('shopping')) sources.push({ name: 'Google Shopping', ...shopping, forUser });
+    const lens = createLens({ ...config.lens, country: config.buyerCountry, db, month });
+    if (lens.enabled && config.lens.use.includes('lens')) sources.push({ name: 'Google Lens', ...lens, forUser });
   }
   log(`[setup] Outside shops: ${sources.map(s => s.name).join(', ') || 'none'}`);
   const catalog = createCatalog({

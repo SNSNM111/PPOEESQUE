@@ -52,7 +52,10 @@ export function loadConfig(env = process.env) {
     lens: {
       apiKey: env.SERPAPI_KEY || '',
       monthlyLimit: num(env.LENS_MONTHLY_LIMIT, 250),
-      forAll: env.LENS_FOR === 'all'
+      forAll: env.LENS_FOR === 'all',
+      // Which SerpApi searches to run for each piece, sharing the monthly searches: 'shopping'
+      // (Google Shopping, by the piece's description) and/or 'lens' (Google Lens, by its picture).
+      use: list(env.SERPAPI_USE || 'shopping').filter(u => u === 'shopping' || u === 'lens')
     },
     ebay: {
       clientId: env.EBAY_CLIENT_ID || '',

@@ -24,10 +24,11 @@ Shopper's browser ──photo──▶ your server ──▶ Claude (what's in t
 | --- | --- | --- | --- |
 | Shopify Catalog | Photo search across products from Shopify stores worldwide, many of them resale and designer shops. Pre-loved first, then new; sale prices shown. | Free | Nothing to start. A free key (recommended for launch) raises the limit to 5 searches a second. |
 | eBay | Photo search on eBay | Free, 5,000 calls a day | eBay developer keys |
-| Google Lens (SerpApi) | Lookalikes from shops across the web, including resale sites with no free access of their own | Free plan: 250 searches a month, shared by all shoppers (`LENS_FOR=all`; `members` keeps it for members). The app stops at the limit, so it never costs anything. | A free SerpApi account |
+| Google Shopping (SerpApi) | New pieces with prices from shops that list on Google Shopping, luxury stores included (SSENSE, Farfetch, Mytheresa, Net-a-Porter...), and second-hand ones Google marks as used. Searched by the piece's description and likely designer. Links open on Google Shopping, which lists the shops selling it. | Free plan: 250 searches a month (one per piece), shared with Google Lens and by all shoppers (`LENS_FOR=all`; `members` keeps it for members). The app stops at the limit, so it never costs anything. | A free SerpApi account |
+| Google Lens (SerpApi), off by default | Lookalikes by picture. For outfit photos it mostly finds the same photo on Pinterest, Instagram and magazines rather than shops, so it's off unless `SERPAPI_USE=shopping,lens` (or `lens`). | Same 250 searches a month. | The same key |
 | Search links | Under each piece, resale shops for where the shopper is: Vinted and Catawiki in Europe, Marktplaats (Netherlands) or 2dehands (Belgium), The RealReal, Poshmark and Mercari in the US, Poshmark in Canada, Mercari in Japan, and Vestiaire Collective, Depop, Grailed and eBay everywhere, opened with the search filled in (with the likely designer, when there is one) | Free | Nothing |
 
-`/health` lists the sources that are switched on (`sources`), who gets each, and how many Google Lens searches are left this month.
+`/health` lists the sources that are switched on (`sources`), who gets each, and how many SerpApi searches are left this month. `POST /api/search?key=<ratings key>` adds what each source returned, for checking.
 
 Results from the sources take turns in the list and repeats are removed. Then PPOEESQUE's point of view is applied (`src/curate.js`):
 

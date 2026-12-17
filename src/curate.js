@@ -69,6 +69,15 @@ const LUXURY_SHOPS = [
   'bode.com', 'craig-green.com', 'ourlegacy.com', 'sacai.jp', 'ottolinger.com', 'blumarine.com', 'nanushka.com',
   'proenzaschouler.com', 'theattico.com', 'magdabutrym.com'
 ];
+// The same stores by name, for sources that link through Google (Google Shopping gives the shop's
+// name, not its address). Designers' own boutiques are found by name as designer labels.
+const LUXURY_SHOP_NAMES = [
+  'net-a-porter', 'net a porter', 'mr porter', 'mrporter', 'the outnet', 'ssense', 'farfetch', 'mytheresa', '24s',
+  'luisaviaroma', 'browns fashion', 'selfridges', 'harrods', 'harvey nichols', 'liberty london', 'bergdorf goodman',
+  'saks fifth avenue', 'neiman marcus', 'moda operandi', 'fwrd', 'italist', 'antonioli', 'slam jam', 'dover street market',
+  'end clothing', 'end.', 'lane crawford', 'galeries lafayette', 'le bon marche', 'kadewe', 'breuninger', 'de bijenkorf',
+  'ounass', 'the webster', 'hbx', 'tessabit', 'giglio', 'leclaireur', 'smets'
+];
 // Resale and archive shops by web address, for sources that don't say.
 const RESALE_SHOPS = [
   'vestiairecollective.com', 'therealreal.com', '1stdibs.com', 'rebag.com', 'fashionphile.com', 'hardlyeverwornit.com',
@@ -88,6 +97,7 @@ const onDomain = (h, list) => list.some(d => h === d || h.endsWith('.' + d));
 
 export function createCurator({ blocked = [], independent = [], fastFashion = 'last' } = {}) {
   const designerWords = words(DESIGNERS);
+  const luxuryNames = words(LUXURY_SHOP_NAMES);
   const extra = blocked.map(s => s.toLowerCase()).filter(Boolean);
   const anywhere = words([...FAST_FASHION, ...extra.filter(s => !s.includes('.'))]);
   const domains = [...FAST_FASHION_DOMAINS, ...extra.filter(s => s.includes('.'))];
@@ -106,7 +116,7 @@ export function createCurator({ blocked = [], independent = [], fastFashion = 'l
   }
   function isLuxuryShop(d) {
     const h = domainOf(d);
-    return !!h && onDomain(h, LUXURY_SHOPS);
+    return (!!h && onDomain(h, LUXURY_SHOPS)) || luxuryNames.test(plain(d.source));
   }
   function groupOf(d) {
     if (isIndependent(d)) return 'independent';
@@ -157,3 +167,6 @@ export function createCurator({ blocked = [], independent = [], fastFashion = 'l
 }
 
 export const GROUPS = ['independent', 'original', 'new', 'more'];
+
+/** Whether a shop name or title marks a listing as second-hand (resale shops, "pre-owned", "vintage"). */
+export const looksResale = text => RESALE.test(String(text || ''));

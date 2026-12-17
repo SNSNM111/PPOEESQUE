@@ -19,7 +19,7 @@
           {%- if s.text != blank -%}<div class="ppq-feature__body">{{ s.text }}</div>{%- endif -%}
           <div class="ppq-feature__links">
             {%- if s.link != blank -%}<a class="ppq-feature__link" href="{{ s.link }}" target="_blank" rel="noopener">{{ s.link_label | escape }}</a>{%- endif -%}
-            {%- if s.apply_label != blank -%}<a class="ppq-feature__apply" href="{{ pages['for-designers'].url | default: '/pages/for-designers' }}">{{ s.apply_label | escape }}</a>{%- endif -%}
+            {%- if s.apply_label != blank -%}<a class="ppq-feature__apply" href="{{ routes.root_url }}?view=shops">{{ s.apply_label | escape }}</a>{%- endif -%}
           </div>
         </div>
       </div>

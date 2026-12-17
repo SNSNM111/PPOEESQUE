@@ -1,6 +1,7 @@
 {%- comment -%}
-  PPOEESQUE for shops: other shops sign up here to put the photo finder on their own website,
-  and come back to the same page to see their dashboard (the link they get ends in #shop=...).
+  For designers and shops, one page: how the marketplace works for a seller (shoppers ask for a
+  piece or upload a look, the seller's piece is shown to them), who it is for, and the sign-up.
+  A seller comes back to the same page to see their dashboard (the link they get ends in #shop=...).
   The page lives at /?view=shops (templates/index.shops.json). Sign-ups go to the app
   (POST /api/shops/apply) and wait until the owner approves them on the private shops page
   (the app's /shops/admin link). A copy of each sign-up is also sent through the store's contact
@@ -20,23 +21,55 @@
       <a class="ppq-cta" href="#join">{{ section.settings.button | escape }}</a>
     </div>
 
+    {%- comment -%} The marketplace from the seller's side: three ways a shopper gets to their piece. {%- endcomment -%}
     <div class="ppq-container">
-      <ol class="ppq-shops__steps">
+      {%- if section.settings.ways_kicker != blank -%}<p class="ppq-label ppq-kicker">{{ section.settings.ways_kicker | escape }}</p>{%- endif -%}
+      <ol class="ppq-shops__steps ppq-shops__ways">
         {%- for i in (1..3) -%}
           {%- liquid
-            assign t_id = 'step_' | append: i | append: '_title'
-            assign x_id = 'step_' | append: i | append: '_text'
+            assign t_id = 'way_' | append: i | append: '_title'
+            assign x_id = 'way_' | append: i | append: '_text'
           -%}
           {%- if section.settings[t_id] != blank -%}
             <li class="ppq-reveal">
               <span class="ppq-label">0{{ i }}</span>
               <h2>{{ section.settings[t_id] | escape }}</h2>
               <p>{{ section.settings[x_id] | escape }}</p>
+              {%- if i == 1 and section.settings.ex_title != blank -%}
+                <div class="ppq-shops__ticket">
+                  <span class="ppq-label">{{ section.settings.ex_label | escape }}</span>
+                  <b>{{ section.settings.ex_title | escape }}</b>
+                  {%- if section.settings.ex_meta != blank -%}<small>{{ section.settings.ex_meta | escape }}</small>{%- endif -%}
+                  {%- if section.settings.ex_button != blank -%}<i class="ppq-label">{{ section.settings.ex_button | escape }}</i>{%- endif -%}
+                </div>
+              {%- endif -%}
             </li>
           {%- endif -%}
         {%- endfor -%}
       </ol>
     </div>
+
+    {%- comment -%} Who it is for: designers and shops, side by side. {%- endcomment -%}
+    {%- if section.settings.who_1_title != blank or section.settings.who_2_title != blank -%}
+      <div class="ppq-container">
+        <div class="ppq-shops__who">
+          {%- for i in (1..2) -%}
+            {%- liquid
+              assign g_id = 'who_' | append: i | append: '_tag'
+              assign t_id = 'who_' | append: i | append: '_title'
+              assign x_id = 'who_' | append: i | append: '_text'
+            -%}
+            {%- if section.settings[t_id] != blank -%}
+              <div class="ppq-shops__panelwho{% if i == 2 %} ppq-shops__panelwho--dark{% endif %} ppq-reveal">
+                <span class="ppq-label">{{ section.settings[g_id] | escape }}</span>
+                <h2>{{ section.settings[t_id] | escape }}</h2>
+                <p>{{ section.settings[x_id] | escape }}</p>
+              </div>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+      </div>
+    {%- endif -%}
 
     <div class="ppq-container">
       <dl class="ppq-shops__facts">
@@ -61,10 +94,24 @@
           <p class="ppq-label ppq-kicker">{{ section.settings.form_kicker | escape }}</p>
           <h2 class="ppq-title">{{ section.settings.form_heading | escape }}</h2>
           {%- if section.settings.form_text != blank -%}<p class="ppq-shops__text">{{ section.settings.form_text | escape }}</p>{%- endif -%}
+          <ol class="ppq-shops__mini">
+            {%- for i in (1..3) -%}
+              {%- liquid
+                assign t_id = 'step_' | append: i | append: '_title'
+                assign x_id = 'step_' | append: i | append: '_text'
+              -%}
+              {%- if section.settings[t_id] != blank -%}
+                <li><span class="ppq-label">0{{ i }}</span><div><b>{{ section.settings[t_id] | escape }}</b><p>{{ section.settings[x_id] | escape }}</p></div></li>
+              {%- endif -%}
+            {%- endfor -%}
+          </ol>
+          {%- if section.settings.other_text != blank -%}
+            <p class="ppq-shops__other">{{ section.settings.other_text | escape }} <a href="mailto:{{ section.settings.email | escape }}">{{ section.settings.email | escape }}</a>{% if pages['about-us'].url != blank %} or use the <a href="{{ pages['about-us'].url }}?topic=designers#contact">contact form</a>{% endif %}.</p>
+          {%- endif -%}
         </div>
         <form class="ppq-shops__form" data-form novalidate>
           <label class="ppq-shops__field">
-            <span class="ppq-label">Shop name</span>
+            <span class="ppq-label">Shop or label name</span>
             <input type="text" name="name" required maxlength="60" autocomplete="organization">
           </label>
           <label class="ppq-shops__field">
@@ -79,7 +126,7 @@
             <span class="ppq-label">What you sell</span>
             <select name="kind">
               <option value="new">New pieces</option>
-              <option value="preowned">Pre-owned and vintage</option>
+              <option value="preowned">Pre-owned, vintage, archive</option>
             </select>
           </label>
           <label class="ppq-shops__check">
@@ -149,7 +196,7 @@
           <span class="ppq-label">What you sell</span>
           <select data-set="kind">
             <option value="new">New pieces</option>
-            <option value="preowned">Pre-owned and vintage</option>
+            <option value="preowned">Pre-owned, vintage, archive</option>
           </select>
         </label>
         <div class="ppq-shops__send">
@@ -172,7 +219,7 @@
   </div>
 
   {%- form 'contact', id: 'ppq-shops-mail', class: 'ppq-shops__trap' -%}
-    <input type="hidden" name="contact[Topic]" value="A shop asked to join PPOEESQUE for shops">
+    <input type="hidden" name="contact[Topic]" value="A designer or shop asked to join PPOEESQUE">
     <input type="hidden" name="contact[name]" value="">
     <input type="hidden" name="contact[email]" value="">
     <input type="hidden" name="contact[body]" value="">
@@ -182,41 +229,309 @@
 
 {% schema %}
 {
-  "name": "For shops",
+  "name": "Designers & shops page",
   "tag": "section",
-  "enabled_on": { "templates": ["index", "page"] },
+  "enabled_on": {
+    "templates": [
+      "index",
+      "page"
+    ]
+  },
   "settings": [
-    { "type": "url", "id": "app_url", "label": "App address", "info": "The same address as in the Find the look section." },
-    { "type": "text", "id": "email", "label": "Email for questions", "default": "business@ppoeesque.com" },
-    { "type": "header", "content": "Top of the page" },
-    { "type": "text", "id": "kicker", "label": "Small label", "default": "For shops" },
-    { "type": "text", "id": "heading", "label": "Heading", "default": "Photo search," },
-    { "type": "text", "id": "heading_2", "label": "Heading, second line", "default": "in your own shop." },
-    { "type": "textarea", "id": "text", "label": "Text", "default": "Your customers add a photo of a look they love and see the pieces you sell that match it. It is the finder behind PPOEESQUE, on your website. Free during our pilot, for shops on Shopify." },
-    { "type": "text", "id": "button", "label": "Button", "default": "Ask to join" },
-    { "type": "header", "content": "Three steps" },
-    { "type": "text", "id": "step_1_title", "label": "Step 1", "default": "Tell us about your shop" },
-    { "type": "textarea", "id": "step_1_text", "label": "Step 1 text", "default": "Fill in the form below. We look at every shop ourselves before it goes live." },
-    { "type": "text", "id": "step_2_title", "label": "Step 2", "default": "We learn your collection" },
-    { "type": "textarea", "id": "step_2_text", "label": "Step 2 text", "default": "We read your shop's public product list and note each piece's colour, cut and material. There is nothing to upload, and it stays up to date by itself." },
-    { "type": "text", "id": "step_3_title", "label": "Step 3", "default": "Paste one piece of code" },
-    { "type": "textarea", "id": "step_3_text", "label": "Step 3 text", "default": "Add it to any page of your Shopify theme. The finder takes on your own font and colours, and every result links to your product page." },
-    { "type": "header", "content": "Good to know" },
-    { "type": "text", "id": "fact_1_title", "label": "Fact 1", "default": "Free during the pilot" },
-    { "type": "textarea", "id": "fact_1_text", "label": "Fact 1 text", "default": "100 photo searches a month for your customers, and up to 500 products. No card, no contract." },
-    { "type": "text", "id": "fact_2_title", "label": "Fact 2", "default": "More people find you" },
-    { "type": "textarea", "id": "fact_2_text", "label": "Fact 2 text", "default": "If you like, your pieces also show in searches on ppoeesque.com, linked straight to your shop. Shoppers also ask for pieces they couldn't find, and you can offer yours." },
-    { "type": "text", "id": "fact_3_title", "label": "Fact 3", "default": "Photos stay private" },
-    { "type": "textarea", "id": "fact_3_text", "label": "Fact 3 text", "default": "A customer's photo on your site is used for that one search and isn't kept." },
-    { "type": "text", "id": "fact_4_title", "label": "Fact 4", "default": "Leave whenever you want" },
-    { "type": "textarea", "id": "fact_4_text", "label": "Fact 4 text", "default": "Remove the code and it is gone. Write to us and we delete your shop's details." },
-    { "type": "header", "content": "Form" },
-    { "type": "text", "id": "form_kicker", "label": "Small label", "default": "Join the pilot" },
-    { "type": "text", "id": "form_heading", "label": "Heading", "default": "Ask to join." },
-    { "type": "textarea", "id": "form_text", "label": "Text", "default": "We are starting with a small group of designer, vintage and pre-owned shops. Tell us about yours and we will email you once it is ready." },
-    { "type": "text", "id": "form_button", "label": "Button", "default": "Ask to join" },
-    { "type": "text", "id": "form_fine", "label": "Small print", "default": "Works with shops on Shopify. We only use your email to reach you about your shop." }
+    {
+      "type": "url",
+      "id": "app_url",
+      "label": "App address",
+      "info": "The same address as in the Find the look section."
+    },
+    {
+      "type": "text",
+      "id": "email",
+      "label": "Email for questions",
+      "default": "business@ppoeesque.com"
+    },
+    {
+      "type": "header",
+      "content": "Top of the page"
+    },
+    {
+      "type": "text",
+      "id": "kicker",
+      "label": "Small label",
+      "default": "For designers & shops"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Shoppers ask."
+    },
+    {
+      "type": "text",
+      "id": "heading_2",
+      "label": "Heading, second line",
+      "default": "You offer the piece."
+    },
+    {
+      "type": "textarea",
+      "id": "text",
+      "label": "Text",
+      "default": "On PPOEESQUE, shopping starts with what the shopper wants: a photo of a look, or one piece they can't find. If you make it or sell it, your piece is shown to them, linked to your own shop. Free during our pilot."
+    },
+    {
+      "type": "text",
+      "id": "button",
+      "label": "Button",
+      "default": "Ask to join"
+    },
+    {
+      "type": "header",
+      "content": "Three ways shoppers find a seller"
+    },
+    {
+      "type": "text",
+      "id": "ways_kicker",
+      "label": "Small label",
+      "default": "How shoppers find you"
+    },
+    {
+      "type": "text",
+      "id": "way_1_title",
+      "label": "Way 1",
+      "default": "They ask, you offer"
+    },
+    {
+      "type": "textarea",
+      "id": "way_1_text",
+      "label": "Way 1 text",
+      "default": "Shoppers ask for pieces they couldn't find. You see every open request and offer yours by pasting its link. They see your piece with its name, price and photo."
+    },
+    {
+      "type": "text",
+      "id": "ex_label",
+      "label": "Example request: label",
+      "default": "Example request"
+    },
+    {
+      "type": "text",
+      "id": "ex_title",
+      "label": "Example request: the piece",
+      "default": "Black tailored jacket, 1990s",
+      "info": "A made-up example shown under way 1. Clear it to hide the example."
+    },
+    {
+      "type": "text",
+      "id": "ex_meta",
+      "label": "Example request: details",
+      "default": "Size 38 · Up to €400"
+    },
+    {
+      "type": "text",
+      "id": "ex_button",
+      "label": "Example request: button",
+      "default": "Offer a piece"
+    },
+    {
+      "type": "text",
+      "id": "way_2_title",
+      "label": "Way 2",
+      "default": "Your pieces in every search"
+    },
+    {
+      "type": "textarea",
+      "id": "way_2_text",
+      "label": "Way 2 text",
+      "default": "When someone uploads a look, the pieces you sell that match show in their results, linked to your shop. New pieces from independent designers are shown first."
+    },
+    {
+      "type": "text",
+      "id": "way_3_title",
+      "label": "Way 3",
+      "default": "Photo search in your own shop"
+    },
+    {
+      "type": "textarea",
+      "id": "way_3_text",
+      "label": "Way 3 text",
+      "default": "Put the same finder on your website. Your customers add a photo and see the pieces you sell that match."
+    },
+    {
+      "type": "header",
+      "content": "Who it is for"
+    },
+    {
+      "type": "text",
+      "id": "who_1_tag",
+      "label": "Panel 1: label",
+      "default": "For designers"
+    },
+    {
+      "type": "text",
+      "id": "who_1_title",
+      "label": "Panel 1: heading",
+      "default": "You make it."
+    },
+    {
+      "type": "textarea",
+      "id": "who_1_text",
+      "label": "Panel 1: text",
+      "default": "Independent designers and labels with their own shop. You don't need a big collection or a known name. Every month we also feature one independent designer on our homepage and on Instagram, for free."
+    },
+    {
+      "type": "text",
+      "id": "who_2_tag",
+      "label": "Panel 2: label",
+      "default": "For shops"
+    },
+    {
+      "type": "text",
+      "id": "who_2_title",
+      "label": "Panel 2: heading",
+      "default": "You find it."
+    },
+    {
+      "type": "textarea",
+      "id": "who_2_text",
+      "label": "Panel 2: text",
+      "default": "Vintage, archive and pre-owned shops that sell designer pieces. You know what you have and you stand behind it, and the shopper buys from you."
+    },
+    {
+      "type": "header",
+      "content": "Joining, in three steps (next to the form)"
+    },
+    {
+      "type": "text",
+      "id": "step_1_title",
+      "label": "Step 1",
+      "default": "Tell us about your shop"
+    },
+    {
+      "type": "textarea",
+      "id": "step_1_text",
+      "label": "Step 1 text",
+      "default": "We look at every designer and shop ourselves before it goes live."
+    },
+    {
+      "type": "text",
+      "id": "step_2_title",
+      "label": "Step 2",
+      "default": "We read your collection"
+    },
+    {
+      "type": "textarea",
+      "id": "step_2_text",
+      "label": "Step 2 text",
+      "default": "From your shop's public product list. Nothing to upload, and it stays up to date by itself."
+    },
+    {
+      "type": "text",
+      "id": "step_3_title",
+      "label": "Step 3",
+      "default": "You're live"
+    },
+    {
+      "type": "textarea",
+      "id": "step_3_text",
+      "label": "Step 3 text",
+      "default": "You get a private page with shoppers' requests, your numbers and the code for your own website."
+    },
+    {
+      "type": "header",
+      "content": "Good to know"
+    },
+    {
+      "type": "text",
+      "id": "fact_1_title",
+      "label": "Fact 1",
+      "default": "Free during the pilot"
+    },
+    {
+      "type": "textarea",
+      "id": "fact_1_text",
+      "label": "Fact 1 text",
+      "default": "Nothing to pay: no fee, no card, no contract. It includes 100 photo searches a month for your own customers, and up to 500 products."
+    },
+    {
+      "type": "text",
+      "id": "fact_2_title",
+      "label": "Fact 2",
+      "default": "The sale is yours"
+    },
+    {
+      "type": "textarea",
+      "id": "fact_2_text",
+      "label": "Fact 2 text",
+      "default": "Shoppers buy on your own website, at your price. We send them to you and never hold your money."
+    },
+    {
+      "type": "text",
+      "id": "fact_3_title",
+      "label": "Fact 3",
+      "default": "Shoppers stay private"
+    },
+    {
+      "type": "textarea",
+      "id": "fact_3_text",
+      "label": "Fact 3 text",
+      "default": "You see the piece a shopper wants, never their name or email. A customer's photo on your site is used for that one search and isn't kept."
+    },
+    {
+      "type": "text",
+      "id": "fact_4_title",
+      "label": "Fact 4",
+      "default": "Leave whenever you want"
+    },
+    {
+      "type": "textarea",
+      "id": "fact_4_text",
+      "label": "Fact 4 text",
+      "default": "Write to us and we delete your shop's details. If you added the finder to your website, remove the code and it is gone."
+    },
+    {
+      "type": "header",
+      "content": "Form"
+    },
+    {
+      "type": "text",
+      "id": "form_kicker",
+      "label": "Small label",
+      "default": "Join the pilot"
+    },
+    {
+      "type": "text",
+      "id": "form_heading",
+      "label": "Heading",
+      "default": "Ask to join."
+    },
+    {
+      "type": "textarea",
+      "id": "form_text",
+      "label": "Text",
+      "default": "We are starting with a small group of independent designers and vintage, archive and pre-owned shops. Tell us about yours and we will email you once it is ready."
+    },
+    {
+      "type": "text",
+      "id": "form_button",
+      "label": "Button",
+      "default": "Ask to join"
+    },
+    {
+      "type": "text",
+      "id": "form_fine",
+      "label": "Small print",
+      "default": "Works with shops on Shopify. We only use your email to reach you about your shop."
+    },
+    {
+      "type": "text",
+      "id": "other_text",
+      "label": "Line for sellers not on Shopify",
+      "default": "Not on Shopify, or want to be our designer of the month? Write to"
+    }
   ],
-  "presets": [{ "name": "For shops" }]
+  "presets": [
+    {
+      "name": "Designers & shops page"
+    }
+  ]
 }
 {% endschema %}

@@ -3,7 +3,7 @@
   The PPOEESQUE header: the menu links, the wordmark, then account and cart.
   Account and cart reuse the theme's own header actions, so the cart drawer keeps working.
   @example
-  <!-- Header group: wordmark centred; Find the look, Trending items, About, For designers and For shops on the left -->
+  <!-- Header group: wordmark centred; Find the look, Trending items, About and For designers & shops on the left -->
 {% endcomment %}
 {%- liquid
   assign about_url = section.settings.about_page.url | default: '/pages/about-us'
@@ -19,10 +19,8 @@
     assign finder_url = finder_page.url
   endif
   comment
-    For designers and For shops: for people who want to work with us, so the names say who they are for.
+    For designers & shops: one page for people who want to sell through us, so the name says who it is for.
   endcomment
-  assign designers_url = pages['for-designers'].url | default: '/pages/for-designers'
-  assign designers_label = section.settings.designers_label
   assign shops_url = routes.root_url | append: '?view=shops'
   assign shops_label = section.settings.shops_label
   comment
@@ -52,10 +50,7 @@
       {%- endif -%}
       <a href="{{ about_url }}"{% if request.path == about_url %} aria-current="page"{% endif %}>{{ about_label | escape }}</a>
       {%- comment -%} For people who want to work with us: on phones these get a quieter row of their own. {%- endcomment -%}
-      {%- if designers_label != blank or shops_label != blank -%}<span class="ppq-header__break" aria-hidden="true"></span>{%- endif -%}
-      {%- if designers_label != blank -%}
-        <a class="ppq-header__biz" href="{{ designers_url }}"{% if request.path == designers_url %} aria-current="page"{% endif %}>{{ designers_label | escape }}</a>
-      {%- endif -%}
+      {%- if shops_label != blank -%}<span class="ppq-header__break" aria-hidden="true"></span>{%- endif -%}
       {%- if shops_label != blank -%}
         <a class="ppq-header__biz" href="{{ shops_url }}"{% if template.suffix == 'shops' %} aria-current="page"{% endif %}>{{ shops_label | escape }}</a>
       {%- endif -%}
@@ -76,8 +71,7 @@
     { "type": "text", "id": "trending_label", "label": "Trending items link", "default": "Trending items", "info": "Leave empty to hide it." },
     { "type": "page", "id": "about_page", "label": "About page" },
     { "type": "text", "id": "about_label", "label": "About link", "default": "About" },
-    { "type": "text", "id": "designers_label", "label": "For designers link", "default": "For designers", "info": "Leave empty to hide it." },
-    { "type": "text", "id": "shops_label", "label": "For shops link", "default": "For shops", "info": "Leave empty to hide it." },
+    { "type": "text", "id": "shops_label", "label": "For designers & shops link", "default": "For designers & shops", "info": "Leave empty to hide it." },
     { "type": "select", "id": "actions_font", "label": "Account and cart font", "default": "body", "options": [ { "value": "body", "label": "Body" }, { "value": "heading", "label": "Heading" } ] }
   ],
   "presets": [{ "name": "PPOEESQUE header" }]

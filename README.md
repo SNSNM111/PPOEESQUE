@@ -125,11 +125,11 @@ After a photo search, shoppers can rate it from 1 (not useful) to 5 (spot on) an
 node -e "import('./src/token.js').then(m => console.log(m.ratingsKey(process.argv[1])))" "<your TOKEN_SECRET>"
 ```
 
-### PPOEESQUE for shops (pilot)
+### For designers & shops (pilot)
 
-Other Shopify shops can put the photo finder on their own website, where it searches only their own pieces. It's free for them during the pilot.
+One page for everyone who sells: independent designers and vintage, archive and pre-owned shops. It lives at `https://<your shop>/?view=shops` (`theme/sections/ppq-shops.liquid`) and is linked in the menu, the footer and the homepage panel (`theme/sections/ppq-partners.liquid`) as **For designers & shops**. It explains the marketplace from the seller's side ("Shoppers ask. You offer the piece."): answer shoppers' requests, show up in photo searches, and put the photo finder on their own website, where it searches only their own pieces. It's free for them during the pilot. The old For designers page (`/pages/for-designers`) sends its visitors there.
 
-1. **A shop asks to join** at `https://<your shop>/?view=shops` (linked in the footer and on the For designers page). They fill in their shop's name, web address and email. You get a copy by email through the shop's contact form.
+1. **A designer or shop asks to join** at `https://<your shop>/?view=shops`. They fill in their shop's name, web address and email. You get a copy by email through the shop's contact form.
 2. **You approve it** on your private shops page: `https://<your worker address>/shops/admin?key=<key>`, with the same key as the ratings page. Approve, pause or remove a shop there, change how many searches it gets, and press **Email their link** to send the shop its dashboard link.
 3. **Their products are read and tagged.** The server reads the shop's public product list (`/products.json`, up to 500 products) and Claude tags each piece, about a third of a cent per product. This runs while your shops page or the shop's dashboard is open, and the list is read again every day.
 4. **The shop pastes two lines** from its dashboard into a Custom Liquid section of its theme: `<div data-ppq-shop="shp_..."></div>` and a script tag for `/embed.js`. The finder takes on the shop's own font and colours and only works on that shop's web address.
@@ -160,7 +160,7 @@ The first step of a marketplace that starts from the shopper's photo: the shoppe
 
 A copy of each new request is also sent through your shop's contact form (rendered hidden on the homepage), so it arrives by email like any contact message, with Shopify's spam check; the page reloads once and the shopper's results are kept. If that copy can't leave the page (a blocked spam check, for instance), the shopper still sees the request as sent after a few seconds: the request itself is always kept by the app, and your private shops page is the place to rely on. Nothing emails the shopper or the shops by itself yet: the shopper sees offers on the site, and your shops page has a button that drafts an email to your live shops. Choose who can ask under **Ask for a piece** in the homepage section: everyone signed in, members only, or nobody.
 
-For everything else there's a **Contact form** section (`theme/sections/ppq-contact.liquid`) at the bottom of the About and For designers pages, at `/pages/about-us#contact`. It also uses the shop's contact form, so messages arrive at the store's contact email. The footer's Contact link, the homepage "Sourced for you" card and the app's Contact us all link there. Add `?topic=source`, `designers` or `press` to a link to choose the topic.
+For everything else there's a **Contact form** section (`theme/sections/ppq-contact.liquid`) at the bottom of the About page, at `/pages/about-us#contact`. It also uses the shop's contact form, so messages arrive at the store's contact email. The footer's Contact link, the homepage "Sourced for you" card and the app's Contact us all link there. Add `?topic=source`, `designers` or `press` to a link to choose the topic.
 
 ### 5. Turn on memberships
 Members are customers with the tag `member` (change **Member customer tag** in the section to use another). Shopify's own free apps can sell the membership and keep the tag up to date:

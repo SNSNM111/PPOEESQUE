@@ -47,8 +47,8 @@
         "part_6": {
           "type": "part",
           "settings": {
-            "heading": "For designers",
-            "text": "<p>Every month we feature one independent designer on our homepage and on Instagram. Independent designers can also be part of the finder. <a href=\"/pages/for-designers\">Here's how it works</a>.</p>",
+            "heading": "For designers and shops",
+            "text": "<p>Independent designers and vintage, archive and pre-owned shops can be part of PPOEESQUE. Your pieces show when shoppers search with a photo, and you can answer their requests with pieces you sell. Every month we also feature one independent designer on our homepage and on Instagram. <a href=\"/?view=shops\">Here's how it works</a>.</p>",
             "fold": true
           }
         },
@@ -66,68 +66,12 @@
             "page": "for-designers"
           }
         },
-        "d_intro": {
-          "type": "intro",
-          "settings": {
-            "title": "For designers",
-            "lead": "When someone uploads a look they love, we show them independent designers right after our own edit: before pre-loved pieces, before new pieces from the big labels, and always ahead of high-street brands."
-          }
-        },
-        "d_part_1": {
-          "type": "part",
-          "settings": {
-            "heading": "Who we work with",
-            "text": "<p>PPOEESQUE is always looking for independent designers with a strong point of view: work that feels personal, considered and different, from experimental clothing and unconventional silhouettes to footwear, jewellery and objects.</p><p>We don't look at the size of a brand or how long it has been around. What matters is the work, the idea behind it and the person creating it.</p>"
-          }
-        },
-        "d_part_2": {
-          "type": "part",
-          "settings": {
-            "heading": "How the finder works for you",
-            "text": "<p>Shoppers come to PPOEESQUE with a photo of the look they want. We read every piece in it and show matches in a set order: our own edit first, then independent designers, then pre-loved pieces and new pieces from the designer.</p><p>Your work is seen by people looking for exactly that kind of piece, at the moment they're ready to buy it.</p>"
-          }
-        },
-        "d_part_3": {
-          "type": "part",
-          "settings": {
-            "heading": "Ways to work with us",
-            "text": "<p><strong>In the finder.</strong> If your shop runs on Shopify, your pieces can show in the finder, linked to your own shop. You can put the finder on your own website too: <a href=\"/?view=shops\">see PPOEESQUE for shops</a>.</p><p><strong>Consignment.</strong> We hold and sell selected pieces at PPOEESQUE, so they show at the very top.</p><p><strong>Wholesale and exclusive releases.</strong> We buy selected pieces, or work with you on a limited release made for PPOEESQUE.</p>"
-          }
-        },
-        "d_part_4": {
-          "type": "part",
-          "settings": {
-            "heading": "What it costs",
-            "text": "<p>There's no fee to join, and no fee to show in the finder. For consignment and wholesale, we earn a commission only when something sells, on terms we agree with you first.</p>"
-          }
-        },
-        "d_part_5": {
-          "type": "part",
-          "settings": {
-            "heading": "Emerging designers are welcome",
-            "text": "<p>You don't need a large collection, a long list of stockists or an established name. If you're building something you believe in, we'd like to see it, whether it's your first collection or you've worked independently for years.</p>"
-          }
-        },
-        "d_part_6": {
-          "type": "part",
-          "settings": {
-            "heading": "Get in touch",
-            "text": "<p>Send us your website, Instagram or anything else that gives us a sense of what you do, with the <a href=\"#contact\">form below</a> or by email to <a href=\"mailto:business@ppoeesque.com\">business@ppoeesque.com</a>.</p>"
-          }
-        },
         "part_europe": {
           "type": "part",
           "settings": {
             "heading": "Wherever you are",
             "text": "<p>PPOEESQUE is made in the Netherlands for shoppers everywhere. You only see listings that ship to you, with a rough price in your currency next to each one. Under every piece, we link to resale shops near you: Vinted, Catawiki and Marktplaats in Europe, The RealReal and Poshmark in the US, Mercari in Japan, and Vestiaire Collective, Grailed and Depop worldwide.</p>",
             "fold": true
-          }
-        },
-        "d_part_feature": {
-          "type": "part",
-          "settings": {
-            "heading": "Designer of the month",
-            "text": "<p>Every month we feature one independent designer on the PPOEESQUE homepage and on Instagram: your work, your story and a link to your own shop. It's free. To be considered, send us your work at <a href=\"mailto:business@ppoeesque.com\">business@ppoeesque.com</a>.</p>"
           }
         },
         "runway": {
@@ -190,6 +134,28 @@
           "settings": {
             "kicker": "Why we built it"
           }
+        },
+        "d_intro": {
+          "type": "intro",
+          "settings": {
+            "title": "For designers & shops",
+            "lead": "Designers and shops now join PPOEESQUE in one place. We're taking you there."
+          }
+        },
+        "d_forward": {
+          "type": "forward",
+          "settings": {
+            "link": "/?view=shops"
+          }
+        },
+        "d_cta": {
+          "type": "cta",
+          "settings": {
+            "heading": "Shoppers ask. You offer the piece.",
+            "text": "One page for independent designers and for vintage, archive and pre-owned shops.",
+            "button": "For designers & shops",
+            "link": "https://ppoeesque.com/?view=shops"
+          }
         }
       },
       "block_order": [
@@ -209,13 +175,8 @@
         "cta",
         "page_designers",
         "d_intro",
-        "d_part_1",
-        "d_part_2",
-        "d_part_3",
-        "d_part_feature",
-        "d_part_4",
-        "d_part_5",
-        "d_part_6"
+        "d_forward",
+        "d_cta"
       ],
       "settings": {
         "custom_page": "about-us"

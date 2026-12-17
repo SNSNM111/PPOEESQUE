@@ -144,8 +144,8 @@
         "q7": {
           "type": "qa",
           "settings": {
-            "question": "I'm an independent designer.",
-            "answer": "<p>Every month we feature one independent designer on our homepage and on Instagram, for free. <a href=\"/pages/for-designers\">Here's how to work with us</a>.</p>"
+            "question": "I'm a designer, or I run a shop.",
+            "answer": "<p>Join us. Your pieces show when shoppers search with a photo, and you can answer their requests with pieces you sell. Every month we also feature one independent designer on our homepage and on Instagram, for free. <a href=\"/?view=shops\">Here's how it works</a>.</p>"
           }
         },
         "q0": {

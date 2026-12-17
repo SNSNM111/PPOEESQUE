@@ -50,8 +50,8 @@
     try {
       m.querySelector('[name="contact[name]"]').value = body.name;
       m.querySelector('[name="contact[email]"]').value = body.email;
-      m.querySelector('[name="contact[body]"]').value = body.name + ' (' + shop.domain + ') asked to join PPOEESQUE for shops.\n\n'
-        + 'Products: ' + shop.products + '\nSells: ' + (body.kind === 'preowned' ? 'pre-owned and vintage' : 'new pieces')
+      m.querySelector('[name="contact[body]"]').value = body.name + ' (' + shop.domain + ') asked to join PPOEESQUE (For designers & shops).\n\n'
+        + 'Products: ' + shop.products + '\nSells: ' + (body.kind === 'preowned' ? 'pre-owned, vintage and archive' : 'new pieces (own designs or new stock)')
         + '\nShow on ppoeesque.com: ' + (body.listed ? 'yes' : 'no') + '\n\nApprove or decline it on your private shops page.';
       fetch(m.getAttribute('action') || '/contact', { method: 'POST', body: new FormData(m), credentials: 'same-origin' }).catch(function () {});
     } catch (e) {}
@@ -106,7 +106,7 @@
   }
   function tell(text) { note.textContent = text; note.hidden = !text; }
   function draw(v) {
-    document.title = v.name + ' \u2013 PPOEESQUE for shops';
+    document.title = v.name + ' \u2013 PPOEESQUE';
     d('name').textContent = v.name;
     d('domain').textContent = v.domain;
     d('status').textContent = STATUS[v.status] || v.status;

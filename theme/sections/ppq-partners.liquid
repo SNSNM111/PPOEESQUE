@@ -1,35 +1,31 @@
 {%- comment -%}
-  For designers and For shops, side by side on the homepage: two large panels, each a link to
-  its own page (the For designers page, and the For shops page at /?view=shops).
-  Clear a panel's heading to hide that panel.
+  For designers and shops, on the homepage: one wide panel that links to the page where both
+  join (/?view=shops). It says what the marketplace is for a seller: shoppers ask, they offer.
+  Clear the heading to hide the section.
 {%- endcomment -%}
 {%- liquid
   assign s = section.settings
-  assign designers_url = pages['for-designers'].url | default: '/pages/for-designers'
-  assign shops_url = routes.root_url | append: '?view=shops'
+  assign join_url = routes.root_url | append: '?view=shops'
 -%}
-{%- if s.designers_heading != blank or s.shops_heading != blank -%}
+{%- if s.heading != blank -%}
 <div class="ppq-partners">
   <div class="ppq-container">
     {%- if s.kicker != blank -%}<p class="ppq-label ppq-kicker">{{ s.kicker | escape }}</p>{%- endif -%}
-    <div class="ppq-partners__grid">
-      {%- if s.designers_heading != blank -%}
-        <a class="ppq-partners__card ppq-reveal" href="{{ designers_url }}">
-          <span class="ppq-label ppq-partners__tag">{{ s.designers_tag | escape }}</span>
-          <h2 class="ppq-partners__title">{{ s.designers_heading | escape }}</h2>
-          {%- if s.designers_text != blank -%}<p class="ppq-partners__text">{{ s.designers_text | escape }}</p>{%- endif -%}
-          <span class="ppq-partners__go">{{ s.designers_button | escape }}</span>
-        </a>
+    <a class="ppq-partners__card ppq-partners__card--dark ppq-partners__card--wide ppq-reveal" href="{{ join_url }}">
+      <div>
+        <span class="ppq-label ppq-partners__tag">{{ s.tag | escape }}</span>
+        <h2 class="ppq-partners__title">{{ s.heading | escape }}{% if s.heading_2 != blank %}<span>{{ s.heading_2 | escape }}</span>{% endif %}</h2>
+        {%- if s.text != blank -%}<p class="ppq-partners__text">{{ s.text | escape }}</p>{%- endif -%}
+      </div>
+      {%- if s.way_1 != blank -%}
+        <ol class="ppq-partners__ways">
+          <li><span class="ppq-label">01</span>{{ s.way_1 | escape }}</li>
+          {%- if s.way_2 != blank -%}<li><span class="ppq-label">02</span>{{ s.way_2 | escape }}</li>{%- endif -%}
+          {%- if s.way_3 != blank -%}<li><span class="ppq-label">03</span>{{ s.way_3 | escape }}</li>{%- endif -%}
+        </ol>
       {%- endif -%}
-      {%- if s.shops_heading != blank -%}
-        <a class="ppq-partners__card ppq-partners__card--dark ppq-reveal" href="{{ shops_url }}">
-          <span class="ppq-label ppq-partners__tag">{{ s.shops_tag | escape }}</span>
-          <h2 class="ppq-partners__title">{{ s.shops_heading | escape }}</h2>
-          {%- if s.shops_text != blank -%}<p class="ppq-partners__text">{{ s.shops_text | escape }}</p>{%- endif -%}
-          <span class="ppq-partners__go">{{ s.shops_button | escape }}</span>
-        </a>
-      {%- endif -%}
-    </div>
+      <span class="ppq-partners__go">{{ s.button | escape }}</span>
+    </a>
   </div>
 </div>
 {%- endif -%}
@@ -38,20 +34,73 @@
 {
   "name": "For designers and shops",
   "tag": "section",
-  "enabled_on": { "templates": ["index", "page"] },
+  "enabled_on": {
+    "templates": [
+      "index",
+      "page"
+    ]
+  },
   "settings": [
-    { "type": "text", "id": "kicker", "label": "Small label", "default": "Work with PPOEESQUE" },
-    { "type": "header", "content": "For designers" },
-    { "type": "text", "id": "designers_tag", "label": "Label", "default": "For designers" },
-    { "type": "text", "id": "designers_heading", "label": "Heading", "default": "Be found by people looking for the original.", "info": "Clear it to hide this panel." },
-    { "type": "textarea", "id": "designers_text", "label": "Text", "default": "When someone uploads a look they love, independent designers are among the first things they see. Show your pieces in the finder, or be our designer of the month." },
-    { "type": "text", "id": "designers_button", "label": "Link text", "default": "For designers" },
-    { "type": "header", "content": "For shops" },
-    { "type": "text", "id": "shops_tag", "label": "Label", "default": "For shops" },
-    { "type": "text", "id": "shops_heading", "label": "Heading", "default": "Photo search, in your own shop.", "info": "Clear it to hide this panel." },
-    { "type": "textarea", "id": "shops_text", "label": "Text", "default": "Put the finder behind PPOEESQUE on your own website. Your customers add a photo and see the pieces you sell that match. Free during our pilot, for shops on Shopify." },
-    { "type": "text", "id": "shops_button", "label": "Link text", "default": "For shops" }
+    {
+      "type": "text",
+      "id": "kicker",
+      "label": "Small label",
+      "default": "Work with PPOEESQUE"
+    },
+    {
+      "type": "text",
+      "id": "tag",
+      "label": "Label in the panel",
+      "default": "For designers & shops"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Shoppers ask.",
+      "info": "Clear it to hide the section."
+    },
+    {
+      "type": "text",
+      "id": "heading_2",
+      "label": "Heading, grey part",
+      "default": "You offer the piece."
+    },
+    {
+      "type": "textarea",
+      "id": "text",
+      "label": "Text",
+      "default": "Independent designers and vintage, archive and pre-owned shops: when a shopper uploads a look or asks for a piece, yours is shown to them, linked to your own shop. Free during our pilot."
+    },
+    {
+      "type": "text",
+      "id": "way_1",
+      "label": "Point 1",
+      "default": "Answer shoppers' requests with your own pieces"
+    },
+    {
+      "type": "text",
+      "id": "way_2",
+      "label": "Point 2",
+      "default": "Show up when someone searches with a photo"
+    },
+    {
+      "type": "text",
+      "id": "way_3",
+      "label": "Point 3",
+      "default": "Put the photo search on your own website"
+    },
+    {
+      "type": "text",
+      "id": "button",
+      "label": "Link text",
+      "default": "For designers & shops"
+    }
   ],
-  "presets": [{ "name": "For designers and shops" }]
+  "presets": [
+    {
+      "name": "For designers and shops"
+    }
+  ]
 }
 {% endschema %}

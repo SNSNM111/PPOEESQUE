@@ -58,9 +58,11 @@ export function createRequestStore(sql) {
       sql.run('DELETE FROM offers WHERE id = ?', id);
       return true;
     },
+    /** Takes back every offer a shop made: for a shop that leaves the pilot. */
+    removeOffersOf: shop => { sql.run('DELETE FROM offers WHERE shop = ?', shop); },
     /** Marks every offer on a shopper's requests as looked at. */
     seeOffers: customer => { sql.run('UPDATE offers SET seen = 1 WHERE seen = 0 AND request IN (SELECT id FROM requests WHERE customer = ?)', customer); }
   };
 }
 
-export const REQ_METHODS = ['addRequest', 'request', 'requestPhoto', 'requestsOf', 'openRequests', 'allRequests', 'requestNews', 'closeRequest', 'removeRequest', 'expireRequests', 'addOffer', 'removeOffer', 'seeOffers'];
+export const REQ_METHODS = ['addRequest', 'request', 'requestPhoto', 'requestsOf', 'openRequests', 'allRequests', 'requestNews', 'closeRequest', 'removeRequest', 'expireRequests', 'addOffer', 'removeOffer', 'removeOffersOf', 'seeOffers'];

@@ -369,7 +369,8 @@ export function createShops({ config, db, vision, requests = null, now = () => n
             // Starts reading the shop's products; the page then keeps it going while it is open.
             ctx?.waitUntil?.(tick(id, 1));
           } else if (action === 'pause') await db.setShop(id, { status: 'paused' });
-          else if (action === 'remove') await db.removeShop(id);
+          // A shop that leaves takes its offers to shoppers with it.
+          else if (action === 'remove') { await db.removeShop(id); await db.removeOffersOf(id); }
           else if (action === 'limit') await db.setShop(id, { monthly: Math.max(0, Math.min(5000, Math.round(Number(form.get('monthly')) || 0))) });
           forget(id);
         }

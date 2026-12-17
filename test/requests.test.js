@@ -185,3 +185,12 @@ test('closing a request forgets its picture and takes it off the shops\' list', 
   assert.ok(!(await mine(ANNA)).requests.some(x => x.id === plain.id));
   assert.deepEqual((await mine(ANNA)).news, { all: 1, open: 0, fresh: 0 });
 });
+
+test('a shop that is removed takes its offers with it', async () => {
+  const open = (await mine(BEN)).requests.find(r => r.status === 'open');
+  assert.equal((await asShop('/api/shops/offer', { request: open.id, url: 'https://atelier-nine.com/products/p-2' })).status, 200);
+  assert.equal((await mine(BEN)).requests.find(r => r.id === open.id).offers.length, 1);
+  await form(`/shops/admin/act?key=${KEY}`, { shop: shop.id, action: 'remove' });
+  assert.equal((await mine(BEN)).requests.find(r => r.id === open.id).offers.length, 0);
+  assert.equal((await asShop('/api/shops/requests')).status, 404);
+});

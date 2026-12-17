@@ -83,6 +83,10 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.01em}
 .heart{width:44px;height:44px;border:1px solid var(--line);background:var(--bg);cursor:pointer;display:grid;place-items:center}
 .heart svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:1.6}
 .heart[aria-pressed=true] svg{fill:var(--ink)}
+.match{display:grid;grid-template-columns:76px minmax(0,1fr);gap:16px;align-items:center;margin-top:28px;padding:12px;background:var(--soft)}
+.match img{width:76px;height:100px;object-fit:contain;display:block;background:var(--bg)}
+.match b{display:block;font-weight:500;margin-top:2px}
+.match small{display:block;color:var(--mut);font-size:13px;margin-top:4px}
 .msg{padding:14px 16px;background:var(--soft);margin-top:16px;font-size:15px}
 details{margin-top:14px;font-size:14px;color:var(--mut)}
 details a{display:block;padding:6px 0;overflow-wrap:anywhere}
@@ -263,15 +267,47 @@ function drawPiece() {
   drawFound();
 }
 
+// A picture of the piece being matched, cut from the look's own photo. Claude's app can't show
+// photos from shop websites, so this sits above the listings instead.
+const crops = new Map();
+function cropOf(L, p) {
+  const k = `${L.photo}|${p.key}`;
+  if (!crops.has(k)) crops.set(k, new Promise(res => {
+    const im = new Image();
+    im.onload = () => {
+      const b = p.box || {}, W = im.naturalWidth, H = im.naturalHeight;
+      const n = v => Math.max(0, Math.min(100, Number(v) || 0)) / 100;
+      let x = n(b.x) * W, y = n(b.y) * H, w = n(b.w) * W, h = n(b.h) * H;
+      if (w < 8 || h < 8) { x = 0; y = 0; w = W; h = H; }
+      x = Math.max(0, x - w * 0.06); y = Math.max(0, y - h * 0.06);
+      w = Math.min(W - x, w * 1.12); h = Math.min(H - y, h * 1.12);
+      const k2 = Math.min(1, 360 / Math.max(w, h));
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * k2)); cv.height = Math.max(1, Math.round(h * k2));
+      try { cv.getContext('2d').drawImage(im, x, y, w, h, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/jpeg', 0.86)); } catch { res(''); }
+    };
+    im.onerror = () => res('');
+    im.src = L.photo;
+  }));
+  return crops.get(k);
+}
+
 function drawFound() {
-  const f = st.found[foundKey()];
-  if (!f) { $('found').innerHTML = st.busy === 'search' ? `<p class="msg">${esc(st.progress || 'Searching the web…')}</p>` : ''; return; }
-  if (f.error) { $('found').innerHTML = `<p class="msg">${esc(f.error)}</p>`; return; }
+  const f = st.found[foundKey()], L = lookOf(), p = pieceOf();
+  const searching = st.busy === 'search';
+  const card = p && (f || searching) ? `<div class="match"><img data-crop alt=""><div><p class="lbl mut">Matching piece ${two(st.piece + 1)}</p><b>${esc(p.label)}</b><small>Photos of each listing are on the shop's page.</small></div></div>` : '';
+  const put = html => {
+    $('found').innerHTML = card + html;
+    const im = $('found').querySelector('[data-crop]');
+    if (im) cropOf(L, p).then(u => { if (!im.isConnected) return; if (u) im.src = u; else im.remove(); });
+  };
+  if (!f) { put(searching ? `<p class="msg">${esc(st.progress || 'Searching the web…')}</p>` : ''); return; }
+  if (f.error) { put(`<p class="msg">${esc(f.error)}</p>`); return; }
   const groups = [['New', f.listings.filter(d => d.condition !== 'pre-owned')], ['Pre-owned', f.listings.filter(d => d.condition === 'pre-owned')]];
   const rows = ds => ds.map(d => `<div class="item"><a href="${esc(d.url)}" target="_blank" rel="noopener"><span class="meta">${esc([d.condition === 'pre-owned' ? 'Pre-owned' : 'New', d.shop || host(d.url)].filter(Boolean).join(' · '))}</span><span class="t">${esc(d.title)}</span>${d.price ? `<span class="p">${esc(d.price)}</span>` : ''}</a>${db ? `<button type="button" class="heart" data-save="${esc(d.url)}" aria-pressed="${saved.has(idOf(d.url))}" aria-label="Save ${esc(d.title)}">${HEART}</button>` : ''}</div>`).join('');
-  $('found').innerHTML = (f.listings.length ? groups.filter(g => g[1].length).map(([t, ds]) => `<div class="sec"><h2 class="lbl">${t} listings found <span>${ds.length}</span></h2><div class="list">${rows(ds)}</div></div>`).join('')
+  put((f.listings.length ? groups.filter(g => g[1].length).map(([t, ds]) => `<div class="sec"><h2 class="lbl">${t} listings found <span>${ds.length}</span></h2><div class="list">${rows(ds)}</div></div>`).join('')
     : `<p class="msg">No listings with a clear product page this time. Try the shop links below.</p>`)
-    + (f.sources.length ? `<details><summary>Pages Claude searched (${f.sources.length})</summary>${f.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || host(s.url))}</a>`).join('')}</details>` : '');
+    + (f.sources.length ? `<details><summary>Pages Claude searched (${f.sources.length})</summary>${f.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || host(s.url))}</a>`).join('')}</details>` : ''));
 }
 
 function draw() { drawLooks(); drawPhoto(); drawPiece(); }

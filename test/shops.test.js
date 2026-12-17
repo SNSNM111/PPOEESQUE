@@ -235,6 +235,15 @@ test('a shop is known by the address its answer came from, not by what it says a
   assert.deepEqual([moved.status, (await moved.json()).domain], [200, 'atelier-ten.com']);
 });
 
+test('the owner can check that photo reading for shops works', async () => {
+  const read = (key, body) => post(`/shops/admin/read?key=${key}`, body);
+  assert.equal((await read('wrong', { image: JPEG, width: 800, height: 1000 })).status, 404);
+  assert.equal((await read(KEY, { image: 'nope', width: 800, height: 1000 })).status, 400);
+  const r = await read(KEY, { image: JPEG, width: 800, height: 1000 });
+  const out = await r.json();
+  assert.deepEqual([r.status, out.items.map(i => i.category)], [200, ['blazer', 'jeans', 'bag']]);
+});
+
 test('pausing switches the finder off; removing a shop removes its dashboard', async () => {
   assert.equal((await form(`/shops/admin/act?key=${KEY}`, { shop: shop.id, action: 'pause' })).status, 303);
   assert.equal((await find('https://atelier-nine.com', {}, '10.0.0.5')).status, 404);

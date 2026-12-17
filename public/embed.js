@@ -13,6 +13,7 @@
     shop_limit: 'Photo search is resting for now. It is back next month.',
     visitor_limit: 'That was today\u2019s last photo search. Come back tomorrow for more.',
     loading: 'We\u2019re still getting the shop\u2019s pieces ready. Try again in a few minutes.',
+    empty: 'There are no pieces to search in this shop yet.',
     refused: 'We couldn\u2019t read this photo. Try another one.',
     image: 'This photo can\u2019t be opened here. Try a JPG or PNG.',
     busy: 'Photo search is busy right now. Try again in a minute.',

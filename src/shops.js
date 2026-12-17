@@ -241,7 +241,8 @@ export function createShops({ config, db, vision, now = () => new Date(), fetchI
     const products = await productsOf(shop.id);
     // New and changed products are tagged a few at a time after the answer is sent.
     ctx?.waitUntil?.(tick(shop.id, 1));
-    if (!products.length) return json(503, { error: 'loading' });
+    // Nothing to search: still being read and tagged, or the shop has no clothes or accessories for sale.
+    if (!products.length) return json(503, { error: shop.untagged > 0 || !shop.synced ? 'loading' : 'empty' });
     await Promise.all([db.addUsage(reads, month()), db.addUsage(myReads, day())]);
     let out;
     try { out = await vision.detect(body.image, width, height, { lean: true }); } catch (err) {
@@ -366,6 +367,17 @@ export function createShops({ config, db, vision, now = () => new Date(), fetchI
         await tick(id);
         const s = await db.shop(id);
         return json(200, s ? { products: s.products, ready: Math.max(0, s.products - s.untagged), loading: s.status === 'approved' && !s.error && (!s.synced || s.untagged > 0), error: s.error } : { error: 'missing' });
+      }
+      // The owner's check that photo reading for shops works: reads one photo the way a shop's
+      // finder does and answers what it saw. Counts towards Claude's monthly budget only.
+      if (pathname === '/shops/admin/read' && req.method === 'POST') {
+        const body = await readBody(req, MAX_BODY);
+        const width = Math.round(Number(body?.width)), height = Math.round(Number(body?.height));
+        if (!body || typeof body.image !== 'string' || body.image.length > MAX_IMAGE_CHARS || !JPEG_B64.test(body.image) || !(width >= 32 && width <= 2600 && height >= 32 && height <= 2600)) return json(400, { error: 'image' });
+        try {
+          const out = await vision.detect(body.image, width, height, { lean: true });
+          return json(200, { note: out.note, items: out.items.map(it => ({ label: it.label, ...cleanAttrs(it), box: it.box })) });
+        } catch (err) { return json(502, { error: err.code || 'vision', message: String(err.message || '').slice(0, 200) }); }
       }
       return json(404, { error: 'not_found' });
     }

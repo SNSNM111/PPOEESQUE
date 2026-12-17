@@ -4257,6 +4257,11 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   }
 }
 
+/* On the About page the band follows the page's opening text, so it needs air above it. */
+.ppq-page > .ppq-container + .ppq-hunt {
+  margin-top: clamp(44px, 6vw, 96px);
+}
+
 /* The two sides: the hunt in the dark, PPOEESQUE in the light. */
 .ppq-hunt__grid {
   display: grid;

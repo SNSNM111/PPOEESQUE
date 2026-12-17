@@ -4990,3 +4990,199 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 @media (max-width: 480px) { .ppq-moved__actions .ppq-cta { flex: 1 1 100%; } }
 
 .ppq-visual__pic:empty { min-height: 320px; background: #e9e3d6; }
+
+/* ---------- Homepage: a row of trending items to swipe through (snippets/ppq-trending-row.liquid) ---------- */
+.ppq-trow {
+  margin-top: clamp(64px, 8vw, 128px);
+  color: var(--ppq-ink);
+}
+
+.ppq-trow[hidden] {
+  display: none;
+}
+
+.ppq-trow__head {
+  display: grid;
+  gap: 20px;
+}
+
+/* Small enough on a phone for "New and pre-owned." to stay on one line. */
+.ppq-trow__title {
+  font-size: clamp(28px, 9.4vw, 40px);
+}
+
+@media screen and (min-width: 600px) {
+  .ppq-trow__title {
+    font-size: clamp(40px, 5vw, 80px);
+  }
+}
+
+.ppq-trow__side {
+  display: grid;
+  gap: 8px;
+}
+
+.ppq-trow__lede {
+  max-width: 40ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #3a3a3a;
+}
+
+.ppq-trow__tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 28px;
+}
+
+.ppq-trow__tools .ppq-arrow {
+  margin-top: 0;
+}
+
+/* The arrows are for a mouse. A finger swipes. */
+.ppq-trow__nav {
+  display: none;
+  gap: 8px;
+}
+
+.ppq-trow__btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--ppq-ink);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+}
+
+.ppq-trow__btn:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.ppq-trow__btn:focus-visible {
+  outline: 2px solid var(--ppq-ink);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ppq-trow__nav {
+    display: flex;
+  }
+
+  .ppq-trow__btn:not(:disabled):hover {
+    background: var(--ppq-ink);
+    color: #fff;
+  }
+}
+
+/* The row runs to the edge of the screen, so the next piece peeks in and asks to be swiped. */
+.ppq-trow__track {
+  --gap: 12px;
+  --w: calc((100% - var(--gap) * 2) / 2.3);
+  display: flex;
+  gap: var(--gap);
+  margin: clamp(28px, 3.5vw, 52px) calc(var(--ppq-gutter) * -1) 0;
+  padding-inline: var(--ppq-gutter);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--ppq-gutter);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ppq-trow__track::-webkit-scrollbar {
+  display: none;
+}
+
+.ppq-trow__track > * {
+  flex: 0 0 var(--w);
+  width: var(--w);
+  scroll-snap-align: start;
+}
+
+@media screen and (min-width: 600px) {
+  .ppq-trow__track {
+    --gap: 16px;
+    --w: calc((100% - var(--gap) * 3) / 3.4);
+  }
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-trow__head {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    align-items: end;
+    gap: 24px clamp(40px, 6vw, 112px);
+  }
+
+  .ppq-trow__side {
+    gap: 14px;
+  }
+}
+
+@media screen and (min-width: 1000px) {
+  .ppq-trow__track {
+    --gap: 20px;
+    --w: calc((100% - var(--gap) * 4) / 5);
+  }
+}
+
+/* The last tile: on to the whole Trending items page. */
+.ppq-trow__all {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  aspect-ratio: 3 / 4;
+  align-self: flex-start;
+  padding: clamp(14px, 1.6vw, 24px);
+  background: var(--ppq-ink);
+  color: #fff;
+  text-decoration: none;
+}
+
+.ppq-trow__all[hidden] {
+  display: none;
+}
+
+.ppq-trow__all .ppq-label {
+  color: #b5b5b5;
+}
+
+.ppq-trow__all b {
+  font-family: var(--font-heading--family);
+  font-size: clamp(20px, 2vw, 30px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.ppq-trow__all svg {
+  align-self: flex-end;
+  transition: transform 0.3s ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ppq-trow__all:hover svg {
+    transform: translateX(6px);
+  }
+}
+
+.ppq-trow__all:focus-visible {
+  outline: 2px solid var(--ppq-ink);
+  outline-offset: 4px;
+}
+
+.ppq-trow__note {
+  margin: 20px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ppq-mut);
+}

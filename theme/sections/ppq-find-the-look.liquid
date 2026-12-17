@@ -203,8 +203,12 @@
     Full width, between the finder and the promises: first the problem PPOEESQUE solves (a black
     band, the same as on the About page), then How it works (the same customer journey as there).
   {%- endcomment -%}
-  {%- if section.settings.hunt_on or section.settings.journey_on -%}
+  {%- if section.settings.hunt_on or section.settings.journey_on or section.settings.trend_on -%}
   </div>
+  {%- comment -%} A row of trending items to swipe through, right under the finder. {%- endcomment -%}
+  {%- if section.settings.trend_on -%}
+    {%- render 'ppq-trending-row', s: section.settings, p: 'trend_' -%}
+  {%- endif -%}
   {%- if section.settings.hunt_on -%}
     <div class="ppq-home__band">
       {%- render 'ppq-hunt', s: section.settings, p: 'hunt_', attrs: '', href: '#ppq-finder', upload: true, about: pages['about-us'].url -%}
@@ -369,6 +373,54 @@
     {
       "type": "header",
       "content": "What makes PPOEESQUE different"
+    },
+    {
+      "type": "header",
+      "content": "Trending items row"
+    },
+    {
+      "type": "checkbox",
+      "id": "trend_on",
+      "label": "Show a row of trending items under the finder",
+      "default": false,
+      "info": "A row to swipe through: designer pieces from this season's trends, new and pre-owned, with today's prices. The same pieces as on the Trending items page, and each one links to the shop that sells it. Which trends are shown changes every day."
+    },
+    {
+      "type": "text",
+      "id": "trend_kicker",
+      "label": "Small label",
+      "default": "Now trending",
+      "info": "The season is added after it."
+    },
+    {
+      "type": "text",
+      "id": "trend_heading",
+      "label": "Heading",
+      "default": "Trending items."
+    },
+    {
+      "type": "text",
+      "id": "trend_heading_2",
+      "label": "Heading, second line (grey)",
+      "default": "New and pre-owned."
+    },
+    {
+      "type": "textarea",
+      "id": "trend_text",
+      "label": "Text",
+      "default": "Designer pieces from this season's trends. Each one links straight to the shop that sells it."
+    },
+    {
+      "type": "text",
+      "id": "trend_link",
+      "label": "Link to the Trending items page",
+      "default": "See all trending items"
+    },
+    {
+      "type": "text",
+      "id": "trend_note",
+      "label": "Small print",
+      "default": "Prices come from each shop's own listing and can change."
     },
     {
       "type": "header",

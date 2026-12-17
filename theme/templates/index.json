@@ -37,7 +37,8 @@
         "journey_step_5_title": "Save it, buy it, or ask us",
         "journey_step_5_text": "Keep your finds, buy from the shop, or ask us to source it for you.",
         "hero_note": "Free to use, anywhere in the world",
-        "hunt_on": true
+        "hunt_on": true,
+        "trend_on": true
       }
     },
     "designer": {

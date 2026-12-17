@@ -1,14 +1,19 @@
-/* Trending now (sections/ppq-trending.liquid): the trends come from the app, and each trend's
-   pieces load when the visitor scrolls near it, so prices are fresh. Plain ASCII only. */
+/* Trending items: the page (sections/ppq-trending.liquid) and the row on the homepage
+   (snippets/ppq-trending-row.liquid). The trends come from the app, and each trend's pieces load
+   when the visitor scrolls near it, so prices are fresh. Plain ASCII only. */
 (function () {
-  var root = document.querySelector('[data-ppq-trending]');
-  if (!root) return;
-  var API = (root.dataset.api || '').replace(/\/$/, '');
-  var COUNTRY = root.dataset.country || '';
-  var LANG = root.dataset.lang || 'en';
+  if (window.ppqTrendingReady) return;
+  window.ppqTrendingReady = true;
+  var root = document.querySelector('[data-ppq-trending]');      // the page
+  var strip = document.querySelector('[data-ppq-trending-row]'); // the row on the homepage
+  if (!root && !strip) return;
+  var from = (root || strip).dataset;
+  var API = (from.api || '').replace(/\/$/, '');
+  var COUNTRY = from.country || '';
+  var LANG = from.lang || 'en';
   var FIRST = 6; // pieces shown on a phone before "Show all"
   var $ = function (s, el) { return (el || root).querySelector(s); };
-  var box = $('[data-trends]');
+  var box = root ? $('[data-trends]') : null;
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -183,5 +188,111 @@
       box.appendChild(wrap);
     });
   }
-  start();
+  if (root) start();
+
+  /* The row on the homepage: for a few trends (a different set every day), one new and one
+     pre-owned piece each, side by side to swipe through. Trends load two at a time and each
+     fills its own places, so the first pieces show quickly. Nothing to show: the row hides. */
+  function row(strip) {
+    var track = $('[data-row]', strip), all = $('[data-all]', strip);
+    var prev = $('[data-prev]', strip), next = $('[data-next]', strip);
+    var many = Math.max(1, Number(strip.dataset.trends) || 6);
+    var still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var begun = false, tick = 0;
+
+    function arrows() {
+      var max = track.scrollWidth - track.clientWidth - 2;
+      prev.disabled = track.scrollLeft <= 2;
+      next.disabled = track.scrollLeft >= max;
+    }
+    function later() {
+      if (tick) return;
+      tick = requestAnimationFrame(function () { tick = 0; arrows(); });
+    }
+    function step(dir) {
+      track.scrollBy({ left: dir * Math.max(track.clientWidth * 0.8, 200), behavior: still ? 'auto' : 'smooth' });
+    }
+    prev.addEventListener('click', function () { step(-1); });
+    next.addEventListener('click', function () { step(1); });
+    track.addEventListener('scroll', later, { passive: true });
+    window.addEventListener('resize', later);
+
+    /* One new piece and one pre-owned piece of a trend, new first. */
+    function pair(pieces) {
+      var fresh = pieces.filter(function (p) { return !p.preloved; });
+      var used = pieces.filter(function (p) { return p.preloved; });
+      return (fresh.length && used.length ? [fresh[0], used[0]] : pieces.slice(0, 2));
+    }
+
+    function begin() {
+      if (begun) return;
+      begun = true;
+      get('/api/trends').then(function (list) {
+        var trends = list.trends || [];
+        if (!trends.length) throw new Error('none');
+        var day = Math.floor(Date.now() / 86400000);
+        var chosen = [];
+        for (var i = 0; i < Math.min(many, trends.length); i++) chosen.push(trends[(day + i) % trends.length]);
+        var season = $('[data-season]', strip);
+        if (season && list.season) season.textContent = ' \u00b7 ' + list.season;
+        var count = $('[data-all-count]', strip);
+        if (count) count.textContent = trends.length + ' trends';
+
+        // Two grey places per trend, in order, until its pieces arrive.
+        Array.prototype.forEach.call(track.querySelectorAll('[data-wait]'), function (w) { w.remove(); });
+        var places = chosen.map(function () {
+          var two = [];
+          for (var k = 0; k < 2; k++) {
+            var w = el('div', 'ppq-tr__card ppq-tr__card--wait');
+            w.setAttribute('aria-hidden', 'true');
+            w.appendChild(el('span', 'ppq-tr__pic'));
+            w.appendChild(el('span', 'ppq-tr__line'));
+            w.appendChild(el('span', 'ppq-tr__line ppq-tr__line--short'));
+            track.insertBefore(w, all);
+            two.push(w);
+          }
+          return two;
+        });
+
+        var at = 0, left = chosen.length, shown = 0;
+        function done() {
+          left--;
+          if (!left) {
+            if (!shown) { strip.hidden = true; return; }
+            all.hidden = false;
+            strip.classList.add('is-ready');
+          }
+          arrows();
+        }
+        function one() {
+          if (at >= chosen.length) return;
+          var i = at++;
+          get('/api/trends/' + chosen[i].key + (COUNTRY ? '?country=' + encodeURIComponent(COUNTRY) : '')).then(function (data) {
+            var pieces = pair(data.pieces || []);
+            places[i].forEach(function (w, k) {
+              if (!pieces[k]) { w.remove(); return; }
+              var c = card(pieces[k]);
+              c.querySelector('img').addEventListener('error', later);
+              track.replaceChild(c, w);
+              shown++;
+            });
+          }).catch(function () {
+            places[i].forEach(function (w) { w.remove(); });
+          }).then(function () { done(); one(); });
+        }
+        one();
+        one();
+      }).catch(function () { strip.hidden = true; });
+    }
+
+    if ('IntersectionObserver' in window) {
+      var watch = new IntersectionObserver(function (entries) {
+        if (!entries.some(function (e) { return e.isIntersecting; })) return;
+        watch.disconnect();
+        begin();
+      }, { rootMargin: '600px 0px' });
+      watch.observe(strip);
+    } else begin();
+  }
+  if (strip) row(strip);
 })();

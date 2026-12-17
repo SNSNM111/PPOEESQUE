@@ -1,0 +1,62 @@
+{%- comment -%}
+  Homepage: a row of trending items to swipe through, right under the finder.
+
+  The pieces are the same live ones as on the Trending items page (/?view=trending): for a few of
+  this season's trends, one new and one pre-owned designer piece each, with today's price, each
+  linking straight to the shop that sells it. Which trends are shown changes every day.
+  The row is filled in by assets/ppq-trending.js when the visitor scrolls near it. If nothing can
+  be loaded, the whole row hides itself.
+
+  Rendered from sections/ppq-find-the-look.liquid with its settings (s) and their prefix (p).
+{%- endcomment -%}
+{%- liquid
+  assign app = s.api_url | strip | default: 'https://ppoeesque.nullarchive111.workers.dev' | split: '?' | first
+  assign k = p | append: 'kicker'
+  assign kicker = s[k]
+  assign k = p | append: 'heading'
+  assign heading = s[k]
+  assign k = p | append: 'heading_2'
+  assign heading_2 = s[k]
+  assign k = p | append: 'text'
+  assign text = s[k]
+  assign k = p | append: 'link'
+  assign link = s[k]
+  assign k = p | append: 'note'
+  assign note = s[k]
+  assign all_url = routes.root_url | append: '?view=trending'
+-%}
+<section class="ppq-trow" data-ppq-trending-row data-api="{{ app | escape }}" data-country="{% if localization.available_countries.size > 1 %}{{ localization.country.iso_code }}{% endif %}" data-lang="{{ request.locale.iso_code | default: 'en' }}" data-trends="6" aria-labelledby="ppq-trow-title">
+  <div class="ppq-container">
+    <div class="ppq-trow__head">
+      <div>
+        <p class="ppq-label ppq-kicker">{{ kicker | escape }}<span data-season></span></p>
+        <h2 class="ppq-title ppq-trow__title" id="ppq-trow-title">{{ heading | escape }}{% if heading_2 != blank %}<span>{{ heading_2 | escape }}</span>{% endif %}</h2>
+      </div>
+      <div class="ppq-trow__side">
+        {%- if text != blank -%}<p class="ppq-trow__lede">{{ text | escape }}</p>{%- endif -%}
+        <div class="ppq-trow__tools">
+          {%- if link != blank -%}<a class="ppq-arrow" href="{{ all_url }}">{{ link | escape }}</a>{%- endif -%}
+          <div class="ppq-trow__nav">
+            <button class="ppq-trow__btn" type="button" data-prev aria-label="Earlier items" disabled><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+            <button class="ppq-trow__btn" type="button" data-next aria-label="More items" disabled><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {%- comment -%} The pieces. Grey tiles hold the place until they load. {%- endcomment -%}
+    <div class="ppq-trow__track" data-row>
+      {%- for n in (1..6) -%}
+        <div class="ppq-tr__card ppq-tr__card--wait" data-wait aria-hidden="true"><span class="ppq-tr__pic"></span><span class="ppq-tr__line"></span><span class="ppq-tr__line ppq-tr__line--short"></span></div>
+      {%- endfor -%}
+      <a class="ppq-trow__all" href="{{ all_url }}" data-all hidden>
+        <span class="ppq-label" data-all-count></span>
+        <b>{{ link | default: 'See all trending items' | escape }}</b>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+
+    {%- if note != blank -%}<p class="ppq-trow__note">{{ note | escape }}</p>{%- endif -%}
+  </div>
+</section>
+<script src="{{ 'ppq-trending.js' | asset_url }}" defer></script>

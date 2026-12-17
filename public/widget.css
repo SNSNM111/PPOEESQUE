@@ -20,9 +20,8 @@
 /* Buttons */
 .ppq-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 30px;border:1px solid var(--ppq-ink);background:var(--ppq-ink);font-size:var(--ppq-label);font-weight:500;letter-spacing:var(--ppq-track);text-transform:uppercase;text-decoration:none;cursor:pointer;border-radius:0;transition:background-color .2s,color .2s}
 .ppq .ppq-btn,.ppq a.ppq-btn{color:#fff}
-.ppq .ppq-btn:hover{background:#fff;color:var(--ppq-ink)}
 .ppq .ppq-btn.ppq-ghost{background:transparent;color:var(--ppq-ink)}
-.ppq .ppq-btn.ppq-ghost:hover{background:var(--ppq-ink);color:#fff}
+@media(hover:hover){.ppq .ppq-btn:hover{background:#fff;color:var(--ppq-ink)}.ppq .ppq-btn.ppq-ghost:hover{background:var(--ppq-ink);color:#fff}}
 .ppq-link{background:none;border:0;padding:0;min-height:44px;cursor:pointer;text-decoration:none}
 .ppq-link:hover{text-decoration:underline;text-underline-offset:4px}
 
@@ -304,3 +303,4 @@
 .ppq-askform__err{margin:0;padding:12px 14px;border:1px solid var(--ppq-ink);font-size:14px;line-height:1.4}
 .ppq-askform__err[hidden]{display:none}
 .ppq .ppq-req__ask{width:100%;margin-top:22px}
+.ppq .ppq-askform .ppq-btn[disabled]{opacity:.5;cursor:default}

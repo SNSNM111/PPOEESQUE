@@ -5294,10 +5294,17 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   transition: background 0.2s, color 0.2s;
 }
 
-.ppq-askband__btn:hover,
 .ppq-askband__btn:focus-visible {
   background: transparent;
   color: var(--ppq-ink);
+}
+
+/* Hover colours only where there is a real pointer: on a phone they would stick after a tap. */
+@media (hover: hover) {
+  .ppq-askband__btn:hover {
+    background: transparent;
+    color: var(--ppq-ink);
+  }
 }
 
 .ppq-askband__note {

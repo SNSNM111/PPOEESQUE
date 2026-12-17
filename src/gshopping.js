@@ -57,6 +57,7 @@ export function mapProduct(m, fallbackCurrency = 'EUR') {
   const old = Number(m?.extracted_old_price);
   const was = Number.isFinite(old) && old > price ? old : null;
   const used = String(m?.second_hand_condition || '').trim();
+  const usedLabel = /refurb/i.test(used) ? 'Refurbished' : 'Pre-owned';
   const source = String(m?.source || 'Google Shopping').slice(0, 60);
   const title = String(m?.title || '').slice(0, 160);
   let id = 0;
@@ -69,7 +70,7 @@ export function mapProduct(m, fallbackCurrency = 'EUR') {
     currency,
     was,
     off: was ? Math.round((1 - price / was) * 100) : 0,
-    condition: used,
+    condition: used ? usedLabel : '',
     // Marked used by Google: pre-loved. From a resale shop: left to the curator. Otherwise new.
     preloved: used ? true : looksResale(`${source} ${title}`) ? null : false,
     image: https(m?.thumbnail) || https(m?.serpapi_thumbnail),

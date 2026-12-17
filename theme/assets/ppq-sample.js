@@ -22,6 +22,7 @@
     root.dataset.ready = '1';
     const t = root.dataset;
     const api = t.api.replace(/\/$/, '');
+    const country = /^[A-Z]{2}$/.test(t.country || '') ? t.country : '';
     const lookBar = root.querySelector('[data-looks]');
     const tabBar = root.querySelector('[data-tabs]');
     const holder = root.querySelector('[data-panels]');
@@ -102,7 +103,7 @@
       if (seen) show(0);
       const key = L.key;
       if (!results.has(key)) {
-        results.set(key, fetch(`${api}/api/example?look=${encodeURIComponent(key)}`)
+        results.set(key, fetch(`${api}/api/example?look=${encodeURIComponent(key)}${country ? `&country=${encodeURIComponent(country)}` : ''}`)
           .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
           .catch(err => { results.delete(key); throw err; }));
       }

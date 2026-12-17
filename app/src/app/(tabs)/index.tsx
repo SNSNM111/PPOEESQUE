@@ -103,7 +103,7 @@ export default function Find() {
         {view === 'start' ? (
           <>
             {/* A paper card over PPOEESQUE's own painted background, the same as the top of the website. */}
-            <ImageBackground source={require('../../../assets/images/paint.jpg')} style={s.hero} resizeMode="cover">
+            <ImageBackground source={require('../../../assets/images/paint.jpg')} style={s.hero} imageStyle={s.heroImage} resizeMode="cover">
               <View style={s.wrap}>
                 <View style={s.heroCard}>
                   <Label muted>Find the look</Label>
@@ -242,7 +242,9 @@ function PhotoWithBoxes({ photo, width, items, active, onPick, scanning }: { pho
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.white },
   wrap: { width: '100%', maxWidth: MAX, alignSelf: 'center', paddingHorizontal: GUTTER },
-  hero: { width: '100%', paddingVertical: 36, backgroundColor: '#c9b79c' },
+  hero: { width: '100%', paddingVertical: 36, backgroundColor: '#c9b79c', overflow: 'hidden' },
+  // On the web the picture keeps its own height unless told otherwise, and would run on behind the finder.
+  heroImage: { width: '100%', height: '100%' },
   heroCard: { backgroundColor: '#f6f1e7', paddingHorizontal: 24, paddingVertical: 28 },
   out: { backgroundColor: C.ink, alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24 },
   outCount: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', paddingVertical: 7, paddingHorizontal: 12 },

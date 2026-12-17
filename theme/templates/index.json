@@ -227,6 +227,10 @@
     "sample": {
       "type": "ppq-sample",
       "settings": {}
+    },
+    "reviews": {
+      "type": "ppq-reviews",
+      "settings": {}
     }
   },
   "order": [
@@ -236,6 +240,7 @@
     "statement",
     "designer",
     "join",
+    "reviews",
     "faq",
     "news"
   ]

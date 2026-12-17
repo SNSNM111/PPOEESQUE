@@ -1,0 +1,96 @@
+{%- comment -%}
+  Reviews: what shoppers say, and a box to write one. Only signed-in shoppers can write; each
+  review waits until the owner approves it on the private ratings page (the app's /ratings link),
+  and only approved reviews show here. One review per shopper: writing again replaces it.
+  The review box uses the finder's sign-in on the same page (#ppq-finder), so keep this section on
+  a page that has the finder. Reviews come from the app: GET /api/reviews, POST /api/review.
+{%- endcomment -%}
+{%- liquid
+  assign app = section.settings.app_url | default: 'https://ppoeesque.nullarchive111.workers.dev' | split: '?' | first
+  capture login_url
+    render 'ppq-login-url'
+  endcapture
+  assign login_url = login_url | strip
+  assign suggested = ''
+  if customer and customer.first_name != blank
+    assign suggested = customer.first_name
+    if customer.last_name != blank
+      assign initial = customer.last_name | slice: 0 | upcase
+      assign suggested = suggested | append: ' ' | append: initial | append: '.'
+    endif
+  endif
+-%}
+<div class="ppq-rv" data-ppq-reviews data-api="{{ app | escape }}"
+  data-t-more="{{ section.settings.more_text | escape }}" data-t-empty="{{ section.settings.empty_text | escape }}"
+  data-t-avg="{{ section.settings.avg_text | escape }}" data-t-error="{{ section.settings.error_text | escape }}">
+  <div class="ppq-container ppq-rv__grid">
+    <div class="ppq-reveal">
+      <p class="ppq-label ppq-kicker">{{ section.settings.kicker | escape }}</p>
+      <h2 class="ppq-title">{{ section.settings.heading | escape }}</h2>
+      <p class="ppq-rv__avg" data-avg hidden></p>
+      <p class="ppq-rv__note">{{ section.settings.note | escape }}</p>
+    </div>
+    <div class="ppq-reveal">
+      <ul class="ppq-rv__list" data-list aria-busy="true"></ul>
+      <p class="ppq-rv__empty" data-empty hidden></p>
+      <button type="button" class="ppq-rv__more ppq-label" data-more hidden></button>
+
+      <div class="ppq-rv__box" id="ppq-review">
+        <h3 class="ppq-label">{{ section.settings.box_heading | escape }}</h3>
+        {%- if customer -%}
+          <p class="ppq-rv__mine" data-mine hidden></p>
+          <form class="ppq-rv__form" data-form novalidate>
+            <fieldset class="ppq-rv__stars" data-stars>
+              <legend>{{ section.settings.stars_label | escape }}</legend>
+              <div>
+                {%- for n in (1..5) -%}
+                  <input type="radio" name="stars" id="ppq-rv-{{ section.id }}-{{ n }}" value="{{ n }}">
+                  <label for="ppq-rv-{{ section.id }}-{{ n }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 6 6.6.7-4.9 4.5 1.3 6.5L12 17.3l-5.8 3.2 1.3-6.5-4.9-4.5 6.6-.7z"/></svg><span class="visually-hidden">{{ n }} out of 5</span></label>
+                {%- endfor -%}
+              </div>
+            </fieldset>
+            <label class="ppq-rv__field" for="ppq-rv-text-{{ section.id }}"><span class="ppq-label">{{ section.settings.text_label | escape }}</span></label>
+            <textarea id="ppq-rv-text-{{ section.id }}" name="text" rows="4" maxlength="800" placeholder="{{ section.settings.text_placeholder | escape }}"></textarea>
+            <label class="ppq-rv__field" for="ppq-rv-name-{{ section.id }}"><span class="ppq-label">{{ section.settings.name_label | escape }}</span></label>
+            <input id="ppq-rv-name-{{ section.id }}" name="name" maxlength="40" autocomplete="nickname" value="{{ suggested | escape }}">
+            <button class="ppq-cta" type="submit">{{ section.settings.submit | escape }}</button>
+            <p class="ppq-rv__msg" data-msg role="status"></p>
+          </form>
+        {%- else -%}
+          <p class="ppq-rv__mine">{{ section.settings.signin_text | escape }}</p>
+          <a class="ppq-cta" href="{{ login_url | escape }}">{{ section.settings.signin_button | escape }}</a>
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+</div>
+<script src="{{ 'ppq-reviews.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Reviews",
+  "tag": "section",
+  "class": "section-wrapper",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Small heading", "default": "Reviews" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "What shoppers say." },
+    { "type": "text", "id": "note", "label": "How reviews are checked", "default": "Every review is written by a signed-in shopper and checked before it appears, good or bad." },
+    { "type": "text", "id": "avg_text", "label": "Average ([avg] and [count] are filled in)", "default": "[avg] out of 5 from [count] reviews" },
+    { "type": "text", "id": "empty_text", "label": "No reviews yet", "default": "No reviews yet. Tried the finder? Be the first to say how it went." },
+    { "type": "text", "id": "more_text", "label": "Show more button", "default": "Show more reviews" },
+    { "type": "text", "id": "error_text", "label": "When reviews can't load", "default": "Reviews can't be shown right now." },
+    { "type": "header", "content": "Review box" },
+    { "type": "text", "id": "box_heading", "label": "Heading", "default": "Write a review" },
+    { "type": "text", "id": "stars_label", "label": "Rating label", "default": "Your rating" },
+    { "type": "text", "id": "text_label", "label": "Review label", "default": "Your review" },
+    { "type": "text", "id": "text_placeholder", "label": "Review placeholder", "default": "What did you find? How did the search go?" },
+    { "type": "text", "id": "name_label", "label": "Name label", "default": "Name shown with your review" },
+    { "type": "text", "id": "submit", "label": "Button", "default": "Post review" },
+    { "type": "text", "id": "signin_text", "label": "Text for shoppers who aren't signed in", "default": "Sign in with your free PPOEESQUE account to write a review." },
+    { "type": "text", "id": "signin_button", "label": "Sign-in button", "default": "Sign in to write a review" },
+    { "type": "header", "content": "App" },
+    { "type": "url", "id": "app_url", "label": "App address", "info": "The same address as in the Find the look section." }
+  ],
+  "presets": [{ "name": "Reviews" }]
+}
+{% endschema %}

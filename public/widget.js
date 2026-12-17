@@ -570,16 +570,10 @@
     asking = false;
     setRequests(data);
     // The request is kept. A copy goes to the team's inbox the same way as a request made under a result.
-    const f = SOURCE_FORM, body = f && f.querySelector('[name="contact[body]"]');
-    if (body) {
-      body.value = ['A shopper asked for a piece (Ask our shops)', '', `Piece: ${label}`, 'Asked without a photo search.', ...(note ? ['', `Shopper's note: ${note}`] : []), ...(budget ? [`Budget: ${budget}`] : []),
-        '', `Request ${data.id || ''}. Answer it on your private shops page, under Requests from shoppers: the shopper sees your answer on the site.`].join('\n');
-      keepState(true);
-      if (f.requestSubmit) f.requestSubmit(); else f.submit();
-      return;
-    }
-    openDrawer('requests');
-    toast('Request sent. Offers show up under Requests.');
+    const text = ['A shopper asked for a piece (Ask our shops)', '', `Piece: ${label}`, 'Asked without a photo search.', ...(note ? ['', `Shopper's note: ${note}`] : []), ...(budget ? [`Budget: ${budget}`] : []),
+      '', `Request ${data.id || ''}. Answer it on your private shops page, under Requests from shoppers: the shopper sees your answer on the site.`].join('\n');
+    const done = () => { openDrawer('requests'); toast('Request sent. Offers show up under Requests.'); };
+    if (!mailCopy(text, true, done)) done();
   }
   function setRequests(data) {
     if (Array.isArray(data.requests)) st.reqs = data.requests;
@@ -699,6 +693,18 @@
     try { sessionStorage.setItem(KEEP, JSON.stringify({ at: Date.now(), photoUrl: st.photoUrl, items: st.items, results, active: st.active, sourcing: st.sourcing, sourced: st.sourced, searchId: st.searchId, rating: st.rating, rateNote: st.rateNote, showRequests: !!showRequests })); } catch { /* storage full or off: the request still goes */ }
   }
   let asking = false;
+  // A copy of a new request goes to the team's inbox as a normal form post, so Shopify's spam check can
+  // run: the page reloads and the finder picks up where it was. The request itself is already kept, so
+  // if the page still hasn't left after a few seconds (a blocked spam check, say), carry on without it.
+  function mailCopy(text, showRequests, done) {
+    const f = SOURCE_FORM, body = f && f.querySelector('[name="contact[body]"]');
+    if (!body) return false;
+    body.value = text;
+    keepState(showRequests);
+    setTimeout(done, 5000);
+    try { if (f.requestSubmit) f.requestSubmit(); else f.submit(); } catch { /* the timer above carries on */ }
+    return true;
+  }
   async function sendSource() {
     if (asking) return;
     const i = st.active, it = st.items[i];
@@ -720,17 +726,9 @@
     asking = false;
     st.sourced.push(i); st.sourcing = -1; st.askNote = ''; st.askBudget = ''; st.askPic = false;
     setRequests(data);
-    // The request is kept. A copy goes to the team's inbox as a normal form post, so Shopify's spam
-    // check can run: the page reloads and the finder picks up where it was.
-    const f = SOURCE_FORM, body = f && f.querySelector('[name="contact[body]"]');
-    if (body) {
-      body.value = sourceText(note, budget, data.id);
-      keepState();
-      if (f.requestSubmit) f.requestSubmit(); else f.submit();
-      return;
-    }
-    renderMain();
-    toast('Request sent. Offers show up under Requests.');
+    // The request is kept. A copy goes to the team's inbox.
+    const done = () => { renderMain(); toast('Request sent. Offers show up under Requests.'); };
+    if (!mailCopy(sourceText(note, budget, data.id), false, done)) done();
   }
   // After the request: put the photo and results back, and confirm.
   function restoreState() {

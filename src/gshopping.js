@@ -19,14 +19,18 @@ export function createShopping({ apiKey = '', monthlyLimit = 250, designerFloor 
   const enabled = !!apiKey && monthlyLimit > 0;
   const left = async () => Math.max(0, monthlyLimit - await db.usage(COUNTER, month()));
 
-  // One Google Shopping search: its listings, or [] when Google found nothing.
+  // One Google Shopping search: its listings, or [] when Google found nothing. The filters Google
+  // offers with them are kept on the list (not enumerable) for the owner's check.
   async function one(params) {
     await db.addUsage(COUNTER, month());
     const r = await fetchImpl(`https://serpapi.com/search.json?${new URLSearchParams(params)}`);
     const data = await r.json().catch(() => ({}));
     if (/hasn't returned any results/i.test(String(data.error || ''))) return [];
     if (!r.ok || data.error) throw Object.assign(new Error(`SerpApi returned ${r.status}`), { detail: String(data.error || '').slice(0, 200) });
-    return Array.isArray(data.shopping_results) ? data.shopping_results : [];
+    const items = Array.isArray(data.shopping_results) ? data.shopping_results : [];
+    Object.defineProperty(items, 'filters', { value: (Array.isArray(data.filters) ? data.filters : []).slice(0, 12)
+      .map(f => `${String(f?.type || '').slice(0, 40)}: ${(Array.isArray(f?.options) ? f.options : []).slice(0, 30).map(o => String(o?.text || '').slice(0, 30)).join(', ')}`) });
+    return items;
   }
 
   async function searchByImage(_image, { query = '', country = 'NL', currency = 'EUR', designer = '' } = {}) {
@@ -34,9 +38,10 @@ export function createShopping({ apiKey = '', monthlyLimit = 250, designerFloor 
     const base = { engine: 'google_shopping', q: query, gl: country.toLowerCase(), hl: 'en', api_key: apiKey };
     const floor = !designer && designerFloor > 0 ? Math.round(approx(designerFloor, 'EUR', currency) || 0) : 0;
     const upper = floor > 0 && await left() >= 2;
+    let dearError = '';
     const [plain, dear] = await Promise.all([
       one(base),
-      upper ? one({ ...base, min_price: String(floor) }).catch(() => []) : []
+      upper ? one({ ...base, min_price: String(floor) }).catch(err => { dearError = `${err.message} ${err.detail || ''}`.trim(); return []; }) : []
     ]);
     // Taken in turns, the dearer search first, so each tier shows designer pieces early.
     const items = [], seen = new Set();
@@ -52,7 +57,7 @@ export function createShopping({ apiKey = '', monthlyLimit = 250, designerFloor 
     const list = ms => ms.slice(0, 40).map(m => `${String(m?.source || '').slice(0, 30)} ${m?.price || ''}${m?.second_hand_condition ? ` (${m.second_hand_condition})` : ''}`);
     Object.defineProperty(out, 'debug', { value: {
       found: plain.length + dear.length, kept: out.length, floor: upper ? floor : 0,
-      matches: list(plain), ...(upper ? { above: list(dear) } : {})
+      matches: list(plain), filters: plain.filters || [], ...(upper ? { above: list(dear), aboveError: dearError } : {})
     } });
     return out;
   }

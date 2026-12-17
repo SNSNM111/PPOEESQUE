@@ -52,7 +52,7 @@
       price.appendChild(el('em', '', ' -' + p.off + '%'));
     }
     a.appendChild(price);
-    a.appendChild(el('span', 'ppq-tr__shop', p.source + ' \u2197'));
+    a.appendChild(el('span', 'ppq-tr__shop', p.source)); // the arrow after it is drawn in CSS: as a character, iPhones turn it into an emoji
     a.setAttribute('aria-label', p.designer + ', ' + p.title + ', ' + money(p.price, p.currency) + ', at ' + p.source + ' (opens the shop in a new tab)');
     return a;
   }

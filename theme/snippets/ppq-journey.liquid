@@ -5,6 +5,8 @@
   Usage: render 'ppq-journey' with s: block.settings, p: '', attrs: block.shopify_attributes
   s holds the settings kicker, heading, photo, designer, step_1_title ... step_5_text, each with
   the prefix p in front of its name (the homepage uses p: 'journey_').
+  With short: true it shows three steps instead of five (upload, read, results: steps 2, 3 and 4),
+  for a page that should say it quickly.
 {%- endcomment -%}
 {%- liquid
   assign k = p | append: 'kicker'
@@ -19,21 +21,25 @@
   if photo != blank
     assign look = photo | image_url: width: 900
   endif
+  assign step_ids = '1,2,3,4,5' | split: ','
+  if short
+    assign step_ids = '2,3,4' | split: ','
+  endif
 -%}
-<section class="ppq-journey" data-ppq-journey {{ attrs }}>
+<section class="ppq-journey{% if short %} ppq-journey--short{% endif %}" data-ppq-journey {{ attrs }}>
   <div class="ppq-container ppq-journey__grid">
     <div class="ppq-journey__copy">
       {%- if kicker != blank -%}<p class="ppq-label ppq-kicker">{{ kicker | escape }}</p>{%- endif -%}
       {%- if heading != blank -%}<h2 class="ppq-title">{{ heading | escape }}</h2>{%- endif -%}
       <ol class="ppq-journey__steps" role="list">
-        {%- for i in (1..5) -%}
+        {%- for i in step_ids -%}
           {%- liquid
             assign t_key = p | append: 'step_' | append: i | append: '_title'
             assign x_key = p | append: 'step_' | append: i | append: '_text'
           -%}
           <li>
             <button type="button" class="ppq-journey__step" data-step="{{ forloop.index0 }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
-              <span class="ppq-journey__n">0{{ i }}</span>
+              <span class="ppq-journey__n">0{{ forloop.index }}</span>
               <span class="ppq-journey__t">
                 <b>{{ s[t_key] | escape }}</b>
                 <small>{{ s[x_key] | escape }}</small>
@@ -47,10 +53,12 @@
       <p class="ppq-journey__tag ppq-label">Example</p>
       <div class="ppq-phone">
         <div class="ppq-phone__screen" data-on="0">
+          {%- unless short -%}
           <div class="ppq-scr ppq-scr--look">
             <img src="{{ look }}" alt="" loading="lazy" width="900" height="1125">
             <span class="ppq-scr__toast">Screenshot saved</span>
           </div>
+          {%- endunless -%}
           <div class="ppq-scr ppq-scr--upload">
             <p class="ppq-scr__brand" aria-label="PPOEESQUE">{% render 'ppq-logo' %}</p>
             <div class="ppq-scr__drop">
@@ -84,6 +92,7 @@
               <div class="ppq-scr__card ppq-scr__more" style="--d:0.6s"><span>+9 more</span></div>
             </div>
           </div>
+          {%- unless short -%}
           <div class="ppq-scr ppq-scr--done">
             <div class="ppq-scr__hero">
               <img src="{{ 'ppq-journey-coat.jpg' | asset_url }}" alt="" loading="lazy" width="400" height="500">
@@ -98,6 +107,7 @@
               <span class="ppq-scr__note">Sent. We're on it.</span>
             </div>
           </div>
+          {%- endunless -%}
         </div>
       </div>
     </div>

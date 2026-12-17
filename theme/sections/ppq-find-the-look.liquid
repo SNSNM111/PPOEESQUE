@@ -204,7 +204,7 @@
         is no photo. The button opens the request form in the finder (or the sign-up popup).
       {%- endcomment -%}
       {%- if section.settings.source_requests != 'off' and section.settings.ask_heading != blank -%}
-        <div class="ppq-askband" id="ask">
+        <div class="ppq-askband{% if section.settings.ask_step_1 == blank %} ppq-askband--slim{% endif %}" id="ask">
           <div class="ppq-askband__text">
             {%- if section.settings.ask_kicker != blank -%}<p class="ppq-label ppq-askband__kicker">{{ section.settings.ask_kicker | escape }}</p>{%- endif -%}
             <h2 class="ppq-askband__title">{{ section.settings.ask_heading | escape }}{% if section.settings.ask_heading_2 != blank %} <span>{{ section.settings.ask_heading_2 | escape }}</span>{% endif %}</h2>
@@ -230,18 +230,22 @@
   {%- endcomment -%}
   {%- if section.settings.hunt_on or section.settings.journey_on or section.settings.trend_on -%}
   </div>
-  {%- comment -%} A row of trending items to swipe through, right under the finder. {%- endcomment -%}
-  {%- if section.settings.trend_on -%}
-    {%- render 'ppq-trending-row', s: section.settings, p: 'trend_' -%}
-  {%- endif -%}
+  {%- comment -%}
+    In this order: the problem (when it is on), How it works, then a row of trending items to
+    swipe through. How it works comes straight after the finder, so a new visitor reads what
+    PPOEESQUE is, tries it, and sees how it works before anything else.
+  {%- endcomment -%}
   {%- if section.settings.hunt_on -%}
     <div class="ppq-home__band">
       {%- render 'ppq-hunt', s: section.settings, p: 'hunt_', attrs: '', href: '#ppq-finder', upload: true, about: pages['about-us'].url -%}
     </div>
   {%- endif -%}
   {%- if section.settings.journey_on -%}
-    {%- render 'ppq-journey', s: section.settings, p: 'journey_', attrs: '' -%}
+    {%- render 'ppq-journey', s: section.settings, p: 'journey_', attrs: '', short: section.settings.journey_short -%}
     <script src="{{ 'ppq-page.js' | asset_url }}" defer></script>
+  {%- endif -%}
+  {%- if section.settings.trend_on -%}
+    {%- render 'ppq-trending-row', s: section.settings, p: 'trend_' -%}
   {%- endif -%}
   <div class="ppq-container">
   {%- endif -%}
@@ -544,6 +548,13 @@
       "label": "Show the customer journey under the finder",
       "default": true,
       "info": "The same five steps and phone as on the About page. When it's on, the finder's own short How it works is left out."
+    },
+    {
+      "type": "checkbox",
+      "id": "journey_short",
+      "label": "Show three steps instead of five",
+      "info": "Steps 2, 3 and 4 are shown, numbered 1 to 3.",
+      "default": false
     },
     {
       "type": "text",

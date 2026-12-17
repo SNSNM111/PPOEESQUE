@@ -33,6 +33,7 @@
       .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
       .then(d => {
         all = Array.isArray(d.reviews) ? d.reviews : [];
+        root.classList.toggle('is-empty', all.length === 0);
         const avg = root.querySelector('[data-avg]');
         if (d.avg) { avg.textContent = t.tAvg.replace('[avg]', Number(d.avg).toFixed(1)).replace('[count]', d.count); avg.hidden = false; }
         const empty = root.querySelector('[data-empty]');

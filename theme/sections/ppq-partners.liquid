@@ -1,17 +1,18 @@
 {%- comment -%}
   For designers and shops, on the homepage: one wide panel that links to the page where both
   join (/?view=shops). It says what the marketplace is for a seller: shoppers ask, they offer.
-  Clear the heading to hide the section.
+  Clear the heading to hide the section. Clear the three ways (and the text) for a short strip:
+  the label, the heading and the link only.
 {%- endcomment -%}
 {%- liquid
   assign s = section.settings
   assign join_url = routes.root_url | append: '?view=shops'
 -%}
 {%- if s.heading != blank -%}
-<div class="ppq-partners">
+<div class="ppq-partners{% if s.way_1 == blank %} ppq-partners--slim{% endif %}">
   <div class="ppq-container">
     {%- if s.kicker != blank -%}<p class="ppq-label ppq-kicker">{{ s.kicker | escape }}</p>{%- endif -%}
-    <a class="ppq-partners__card ppq-partners__card--dark ppq-partners__card--wide ppq-reveal" href="{{ join_url }}">
+    <a class="ppq-partners__card ppq-partners__card--dark ppq-partners__card--wide{% if s.way_1 == blank %} ppq-partners__card--slim{% endif %} ppq-reveal" href="{{ join_url }}">
       <div>
         <span class="ppq-label ppq-partners__tag">{{ s.tag | escape }}</span>
         <h2 class="ppq-partners__title">{{ s.heading | escape }}{% if s.heading_2 != blank %}<span>{{ s.heading_2 | escape }}</span>{% endif %}</h2>

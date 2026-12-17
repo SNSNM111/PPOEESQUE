@@ -4,6 +4,8 @@
   and only approved reviews show here. One review per shopper: writing again replaces it.
   The review box uses the finder's sign-in on the same page (#ppq-finder), so keep this section on
   a page that has the finder. Reviews come from the app: GET /api/reviews, POST /api/review.
+  While there is no public review yet the section stays short (class is-empty): one line and the
+  button. The script takes the class off as soon as there is a review to show.
 {%- endcomment -%}
 {%- liquid
   assign app = section.settings.app_url | default: 'https://ppoeesque.nullarchive111.workers.dev' | split: '?' | first
@@ -20,7 +22,7 @@
     endif
   endif
 -%}
-<div class="ppq-rv" data-ppq-reviews data-api="{{ app | escape }}"
+<div class="ppq-rv is-empty" data-ppq-reviews data-api="{{ app | escape }}"
   data-t-more="{{ section.settings.more_text | escape }}" data-t-empty="{{ section.settings.empty_text | escape }}"
   data-t-avg="{{ section.settings.avg_text | escape }}" data-t-error="{{ section.settings.error_text | escape }}">
   <div class="ppq-container ppq-rv__grid">
@@ -35,7 +37,7 @@
       <p class="ppq-rv__empty" data-empty hidden></p>
       <button type="button" class="ppq-rv__more ppq-label" data-more hidden></button>
 
-      <div class="ppq-rv__box" id="ppq-review">
+      <div class="ppq-rv__box{% unless customer %} ppq-rv__box--out{% endunless %}" id="ppq-review">
         <h3 class="ppq-label">{{ section.settings.box_heading | escape }}</h3>
         {%- if customer -%}
           <p class="ppq-rv__mine" data-mine hidden></p>

@@ -28,17 +28,22 @@
         "journey_designer": "Alexander McQueen",
         "journey_step_1_title": "You see a look",
         "journey_step_1_text": "On Instagram, on the runway, on the street. Screenshot it.",
-        "journey_step_2_title": "Upload the photo",
-        "journey_step_2_text": "Any photo works: a runway image, a screenshot or your own outfit.",
-        "journey_step_3_title": "We read every piece",
+        "journey_step_2_title": "Upload a photo",
+        "journey_step_2_text": "Any photo of a look: a screenshot, a runway image or your own outfit.",
+        "journey_step_3_title": "We find every piece in it",
         "journey_step_3_text": "Each piece is picked out, with the likely designer and era when we recognise it.",
-        "journey_step_4_title": "New and pre-owned, side by side",
-        "journey_step_4_text": "Listings for every piece from shops around the world, in one place. Designers come first, high-street brands last.",
+        "journey_step_4_title": "Shop it new or pre-owned",
+        "journey_step_4_text": "Listings for every piece from shops around the world, in one place. You buy from the shop itself.",
         "journey_step_5_title": "Save it, buy it, or ask us",
         "journey_step_5_text": "Keep your finds, buy from the shop, or ask for a piece you couldn't find.",
         "hero_note": "Free to use, anywhere in the world",
-        "hunt_on": true,
-        "trend_on": true
+        "hunt_on": false,
+        "trend_on": true,
+        "journey_short": true,
+        "ask_text": "Tell us what you're looking for. We look for it by hand, and the shops we work with can offer you theirs.",
+        "ask_step_1": "",
+        "ask_step_2": "",
+        "ask_step_3": ""
       }
     },
     "designer": {
@@ -110,7 +115,7 @@
           "type": "qa",
           "settings": {
             "question": "Where do the results come from?",
-            "answer": "<p>Our own pieces first. Then shops across the web: resale and archive sellers, and independent designers. Under every piece you can also search resale shops near you in one tap, like Vinted and Vestiaire Collective in Europe, The RealReal and Poshmark in the US, or Grailed and Depop anywhere.</p>"
+            "answer": "<p>From shops across the web: designers' own shops and luxury stores for new pieces, resale and archive sellers for pre-owned ones, and independent designers. Under every piece you can also search resale shops near you in one tap, like Vinted and Vestiaire Collective in Europe, The RealReal and Poshmark in the US, or Grailed and Depop anywhere.</p>"
           }
         },
         "q3": {
@@ -125,14 +130,16 @@
           "settings": {
             "question": "Do you show fast fashion?",
             "answer": "<p>Yes, but always last. Originals, pre-loved pieces and designers come first. High-street brands only show up after them, marked High street, and you can hide them with one tap.</p>"
-          }
+          },
+          "disabled": true
         },
         "q5": {
           "type": "qa",
           "settings": {
             "question": "Can you find something I can't?",
             "answer": "<p>Tap Ask for this piece under any result. We look for it by hand, and the shops we work with can offer you theirs. Offers show up on the site under Requests, and you buy from the shop itself.</p>"
-          }
+          },
+          "disabled": true
         },
         "q6": {
           "type": "qa",
@@ -146,14 +153,16 @@
           "settings": {
             "question": "I'm a designer, or I run a shop.",
             "answer": "<p>Join us. Your pieces show when shoppers search with a photo, and you can answer their requests with pieces you sell. Every month we also feature one independent designer on our homepage and on Instagram, for free. <a href=\"/?view=shops\">Here's how it works</a>.</p>"
-          }
+          },
+          "disabled": true
         },
         "q0": {
           "type": "qa",
           "settings": {
             "question": "What does PPOEESQUE do?",
             "answer": "<p>It finds every piece of a look from one photo. Instead of searching for each piece on one website after another, you upload the photo and see where to buy every piece, new and pre-owned, from shops around the world, in one place.</p>"
-          }
+          },
+          "disabled": true
         }
       },
       "block_order": [
@@ -177,25 +186,36 @@
     },
     "sample": {
       "type": "ppq-sample",
-      "settings": {}
+      "settings": {
+        "fold": true
+      }
     },
     "reviews": {
       "type": "ppq-reviews",
-      "settings": {}
+      "settings": {
+        "empty_text": "Tried the finder? Tell us how it went."
+      }
     },
     "partners": {
       "type": "ppq-partners",
-      "settings": {}
+      "settings": {
+        "kicker": "",
+        "text": "",
+        "way_1": "",
+        "way_2": "",
+        "way_3": "",
+        "button": "How to join"
+      }
     }
   },
   "order": [
     "finder",
     "sample",
     "designer",
-    "partners",
     "join",
     "reviews",
     "faq",
+    "partners",
     "news"
   ]
 }

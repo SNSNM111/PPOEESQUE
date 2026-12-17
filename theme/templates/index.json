@@ -226,46 +226,6 @@
     },
     "sample": {
       "type": "ppq-sample",
-      "blocks": {
-        "top": {
-          "type": "example",
-          "settings": {
-            "label": "Printed mesh top",
-            "key": "top",
-            "x": 10,
-            "y": 19,
-            "w": 57,
-            "h": 36
-          }
-        },
-        "bag": {
-          "type": "example",
-          "settings": {
-            "label": "Antler handle bag",
-            "key": "bag",
-            "x": 27,
-            "y": 20,
-            "w": 64,
-            "h": 63
-          }
-        },
-        "skirt": {
-          "type": "example",
-          "settings": {
-            "label": "Layered tulle skirt",
-            "key": "skirt",
-            "x": 0,
-            "y": 55,
-            "w": 95,
-            "h": 45
-          }
-        }
-      },
-      "block_order": [
-        "bag",
-        "skirt",
-        "top"
-      ],
       "settings": {}
     }
   },

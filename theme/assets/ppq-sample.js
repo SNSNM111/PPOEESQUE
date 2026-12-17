@@ -1,5 +1,6 @@
-/* Example results on the homepage: one real photo, and real listings for each piece in it,
-   searched live by the app (GET /api/example, kept 10 minutes). Tap a piece, sort the listings.
+/* Example results on the homepage: a few real photos, and real listings for each piece in them,
+   searched live by the app. The photos and their pieces come from GET /api/looks; the listings for
+   one photo from GET /api/example?look=<key> (kept 10 minutes). Pick a photo, tap a piece, sort.
    The first piece plays its "reading your photo" moment when the section scrolls into view. */
 (() => {
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -13,33 +14,21 @@
   // Country names, with "the" where English needs it (the Netherlands, the United States).
   const THE = new Set('US GB NL AE PH BS DO GM KY MV MH SB VG VI TC FK FO CF CD CG SC'.split(' '));
   const countryName = c => { try { const n = new Intl.DisplayNames([lang], { type: 'region' }).of(c) || c; return /^en/i.test(lang) && THE.has(c) ? `the ${n}` : n; } catch { return c; } };
+  const two = n => String(n).padStart(2, '0');
+  const pct = v => `${Math.max(0, Math.min(100, Number(v) || 0))}%`;
 
   document.querySelectorAll('[data-ppq-sample]').forEach(root => {
     if (root.dataset.ready) return;
     root.dataset.ready = '1';
     const t = root.dataset;
-    const tabs = [...root.querySelectorAll('.ppq-sm__tab')];
-    const panels = [...root.querySelectorAll('.ppq-sm__panel')];
-    let at = 0;
-
-    const show = (i, focus) => {
-      at = (i + tabs.length) % tabs.length;
-      tabs.forEach((tab, j) => { tab.setAttribute('aria-selected', j === at); tab.tabIndex = j === at ? 0 : -1; });
-      panels.forEach((p, j) => {
-        const on = j === at;
-        p.hidden = !on;
-        p.classList.remove('is-on');
-        if (on) { void p.offsetWidth; p.classList.add('is-on'); }
-      });
-      if (focus) tabs[at].focus();
-    };
-
-    tabs.forEach((tab, i) => tab.addEventListener('click', () => show(i)));
-    root.querySelector('[role="tablist"]')?.addEventListener('keydown', e => {
-      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-      if (!d) return;
-      e.preventDefault(); show(at + d, true);
-    });
+    const api = t.api.replace(/\/$/, '');
+    const lookBar = root.querySelector('[data-looks]');
+    const tabBar = root.querySelector('[data-tabs]');
+    const holder = root.querySelector('[data-panels]');
+    const tpl = root.querySelector('template[data-panel]');
+    const uid = Math.random().toString(36).slice(2, 7);
+    let looks = [], look = 0, at = 0, tabs = [], panels = [];
+    const results = new Map(); // look key -> Promise of its listings
 
     // One listing card, in the same style as the finder's results. Links go to the shop exactly as
     // the app returns them, so the shop knows where the visitor came from.
@@ -56,6 +45,68 @@
           <p class="ppq-sm__price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}${near}</p>
         </a>
       </li>`;
+    };
+
+    // Show one piece of the chosen photo.
+    const show = (i, focus) => {
+      if (!tabs.length) return;
+      at = (i + tabs.length) % tabs.length;
+      tabs.forEach((tab, j) => { tab.setAttribute('aria-selected', j === at); tab.tabIndex = j === at ? 0 : -1; });
+      panels.forEach((p, j) => {
+        const on = j === at;
+        p.hidden = !on;
+        p.classList.remove('is-on');
+        if (on) { void p.offsetWidth; p.classList.add('is-on'); }
+      });
+      if (focus) tabs[at].focus();
+    };
+
+    // The photos to pick from.
+    const drawLooks = () => {
+      lookBar.innerHTML = looks.map((L, i) => `<button type="button" class="ppq-sm__look" role="tab" aria-selected="${i === look}"${i === look ? '' : ' tabindex="-1"'}>
+          <img src="${esc(safe(L.photo))}" alt="" width="60" height="80" loading="lazy" decoding="async">
+          <span><small>${esc(t.tLook)} ${two(i + 1)}</small>${esc(L.label)}</span>
+        </button>`).join('');
+      [...lookBar.children].forEach((b, i) => b.addEventListener('click', () => pick(i)));
+    };
+
+    // The chosen photo: one tab and one panel per piece, then its listings.
+    const pick = (i, focus) => {
+      look = (i + looks.length) % looks.length;
+      [...lookBar.children].forEach((b, j) => { b.setAttribute('aria-selected', j === look); b.tabIndex = j === look ? 0 : -1; });
+      if (focus) lookBar.children[look].focus();
+      const L = looks[look];
+      tabBar.innerHTML = L.pieces.map((p, j) => `<button type="button" class="ppq-sm__tab" role="tab" id="ppq-sm-tab-${uid}-${j}" aria-controls="ppq-sm-panel-${uid}-${j}" aria-selected="${j === 0}"${j ? ' tabindex="-1"' : ''}>
+          <img src="${esc(safe(p.thumb))}" alt="" width="40" height="53" loading="lazy">
+          <span><small>${two(j + 1)}</small>${esc(p.label)}</span>
+        </button>`).join('');
+      tabs = [...tabBar.children];
+      tabs.forEach((tab, j) => tab.addEventListener('click', () => show(j)));
+      panels = L.pieces.map((p, j) => {
+        const panel = tpl.content.firstElementChild.cloneNode(true);
+        panel.id = `ppq-sm-panel-${uid}-${j}`;
+        panel.setAttribute('aria-labelledby', `ppq-sm-tab-${uid}-${j}`);
+        panel.dataset.key = p.key;
+        panel.hidden = j !== 0;
+        const img = panel.querySelector('.ppq-sm__youpic img');
+        img.src = safe(L.photo); img.alt = L.alt || '';
+        Object.assign(panel.querySelector('.ppq-sm__box').style, { left: pct(p.box.x), top: pct(p.box.y), width: pct(p.box.w), height: pct(p.box.h) });
+        panel.querySelector('[data-piece]').textContent = p.label;
+        if (p.designer) { const d = panel.querySelector('[data-designer]'); d.querySelector('b').textContent = p.designer; d.hidden = false; }
+        return panel;
+      });
+      holder.replaceChildren(...panels);
+      at = 0;
+      const credit = root.querySelector('[data-credit]');
+      if (credit && L.credit) credit.innerHTML = `${esc(t.tPhoto)} <a href="${esc(safe(L.credit.url))}" target="_blank" rel="noopener">${esc(L.credit.name)}</a>.`;
+      if (seen) show(0);
+      const key = L.key;
+      if (!results.has(key)) {
+        results.set(key, fetch(`${api}/api/example?look=${encodeURIComponent(key)}`)
+          .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+          .catch(err => { results.delete(key); throw err; }));
+      }
+      results.get(key).then(data => { if (looks[look].key === key) fill(data); }).catch(() => { if (looks[look].key === key) fail(); });
     };
 
     const fill = data => {
@@ -84,21 +135,38 @@
         p.querySelector('[data-commission]')?.toggleAttribute('hidden', !data.affiliate);
       });
       // Replay the arrival on the piece in view.
-      if (root.querySelector('.ppq-sm__panel.is-on')) show(at);
+      if (seen) show(at);
     };
 
-    const fail = () => panels.forEach(p => {
-      p.querySelectorAll('[data-list]').forEach(l => { l.innerHTML = ''; l.removeAttribute('aria-busy'); });
-      p.querySelector('[data-live]').textContent = t.tError;
-    });
+    const fail = () => {
+      if (!panels.length) { holder.innerHTML = `<p class="ppq-sm__live ppq-sm__muted">${esc(t.tError)}</p>`; lookBar.innerHTML = ''; return; }
+      panels.forEach(p => {
+        p.querySelectorAll('[data-list]').forEach(l => { l.innerHTML = ''; l.removeAttribute('aria-busy'); });
+        p.querySelector('[data-live]').textContent = t.tError;
+      });
+    };
 
-    let asked = false;
+    // Arrow keys move between photos and between pieces, like tabs.
+    const arrows = (e, move) => {
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault(); move(d);
+    };
+    lookBar.addEventListener('keydown', e => arrows(e, d => pick(look + d, true)));
+    tabBar.addEventListener('keydown', e => arrows(e, d => show(at + d, true)));
+
+    let asked = false, seen = false;
     const load = () => {
       if (asked) return;
       asked = true;
-      fetch(`${t.api.replace(/\/$/, '')}/api/example`)
+      fetch(`${api}/api/looks`)
         .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
-        .then(fill)
+        .then(d => {
+          looks = (d.looks || []).filter(L => L && L.pieces && L.pieces.length);
+          if (!looks.length) throw new Error('no looks');
+          drawLooks();
+          pick(0);
+        })
         .catch(fail);
     };
 
@@ -125,18 +193,18 @@
       });
     });
 
-    // Search when the section gets close, and play the first piece once it is in view.
+    // Load when the section gets close, and play the first piece once it is in view.
     if ('IntersectionObserver' in window) {
       const near = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { near.disconnect(); load(); } }, { rootMargin: '900px 0px' });
       near.observe(root);
-      if (!REDUCED && panels[0]) {
-        const io = new IntersectionObserver(es => {
-          if (!es.some(x => x.isIntersecting)) return;
-          io.disconnect();
-          if (!root.querySelector('.ppq-sm__panel.is-on')) show(at);
-        }, { rootMargin: '0px 0px -20% 0px' });
-        io.observe(panels[0]);
-      }
-    } else load();
+      const io = new IntersectionObserver(es => {
+        if (!es.some(x => x.isIntersecting)) return;
+        io.disconnect();
+        seen = true;
+        show(at);
+      }, { rootMargin: '0px 0px -20% 0px' });
+      io.observe(holder);
+    } else { seen = true; load(); }
+    if (REDUCED) seen = true;
   });
 })();

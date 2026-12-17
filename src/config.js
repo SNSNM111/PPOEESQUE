@@ -59,6 +59,9 @@ export function loadConfig(env = process.env) {
       // The homepage example's share: its Google Shopping listings are kept EXAMPLE_KEEP_DAYS and
       // refreshed with at most EXAMPLE_MONTHLY_SEARCHES of the monthly searches (the rest are shoppers').
       exampleMonthly: num(env.EXAMPLE_MONTHLY_SEARCHES, 30),
+      // Google Shopping: when no designer was recognised, also search above this price (in euros) so
+      // designer labels and luxury shops show up. 0 turns that second search off.
+      designerFloor: num(env.SERPAPI_DESIGNER_FLOOR, 150),
       exampleKeepDays: num(env.EXAMPLE_KEEP_DAYS, 7)
     },
     ebay: {

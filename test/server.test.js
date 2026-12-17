@@ -120,7 +120,7 @@ test('search: shop matches first, then pre-owned and new as separate sections; f
   assert.ok(fresh.every((d, i) => i === 0 || !(d.off > 0) || fresh[i - 1].off > 0), 'new pieces on sale come before full price');
   assert.ok(!member.deals.some(d => 'domain' in d));
   assert.equal(member.deals.find(d => d.id === 'lens:1').group, 'original', 'a resale shop counts as pre-loved');
-  assert.deepEqual(globalThis.__lensCalls[0], { query: 'Plein Sud Black blazer', country: 'NL', currency: 'EUR', maxPrice: 0 }, 'the likely designer is searched too');
+  assert.deepEqual(globalThis.__lensCalls[0], { query: 'Plein Sud Black blazer', country: 'NL', currency: 'EUR', designer: 'Plein Sud', maxPrice: 0 }, 'the likely designer is searched too');
   assert.ok(member.links.some(l => l.url.includes('vinted.nl') && l.url.includes('Plein%20Sud')), 'falls back to the shop country');
 });
 

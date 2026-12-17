@@ -104,7 +104,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
   const exampleCache = new Map();
   const EXAMPLE_COUNTER = '__example_searches';
   async function keptSearch(source, piece, look, opts) {
-    const key = `example:${source.name}:${look}:${piece.key}:${opts.country}:${opts.query}`;
+    const key = `example:${source.name}:v2:${look}:${piece.key}:${opts.country}:${opts.query}`;
     const old = await db.kept(key);
     const fresh = old && Date.now() - old.at < (config.lens?.exampleKeepDays ?? 7) * 86_400_000;
     if (fresh) return old.data;
@@ -129,15 +129,15 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       // The same search the finder makes: the likely designer, when recognised, comes first.
       const designer = p.designer || '';
       const query = (designer && !p.query.toLowerCase().includes(designer.toLowerCase()) ? `${designer} ${p.query}` : p.query).slice(0, 100);
-      const opts = { query, country, currency, maxPrice: 0 };
+      const opts = { query, country, currency, designer, maxPrice: 0 };
       const lists = await Promise.all([
         ...free.map(s => cached(s, p.image, opts).catch(err => { console.error(`[example] ${s.name}: ${err.message} ${err.detail || ''}`); return FAILED; })),
         ...limited.map(s => keptSearch(s, p, look.key, opts).catch(err => { console.error(`[example] ${s.name}: ${err.message} ${err.detail || ''}`); return null; }))
       ]);
       const { deals: all } = curator.curate(mix(lists.filter(l => Array.isArray(l))), { designer });
       for (const d of all) d.approx = d.currency === currency ? d.price : approx(d.price, d.currency, currency);
-      // The same range the finder shows: the middle half of the pre-loved prices found.
-      const pre = all.filter(d => d.preloved === true && Number.isFinite(d.approx)).map(d => d.approx).sort((a, b) => a - b);
+      // The middle half of the prices found, new and pre-loved.
+      const pre = all.filter(d => Number.isFinite(d.approx)).map(d => d.approx).sort((a, b) => a - b);
       const at = q => pre[Math.min(pre.length - 1, Math.max(0, Math.round(q * (pre.length - 1))))];
       return {
         key: p.key,
@@ -190,7 +190,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       const designer = words(body.designer).slice(0, 40);
       const label = words(body.label).slice(0, 80);
       const query = (designer && !label.toLowerCase().includes(designer.toLowerCase()) ? `${designer} ${label}` : label).slice(0, 100);
-      const opts = { query, country, currency, maxPrice: Math.max(0, Number(body.maxPrice) || 0) };
+      const opts = { query, country, currency, designer, maxPrice: Math.max(0, Number(body.maxPrice) || 0) };
       const active = sources.filter(s => !s.forUser || s.forUser(user));
       const errors = {};
       const [own, ...lists] = await Promise.all([

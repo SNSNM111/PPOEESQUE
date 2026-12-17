@@ -3,32 +3,56 @@
 // A text search with the piece's description from the photo reader and the likely designer, so it
 // finds new pieces with prices in shops that list on Google Shopping, luxury stores included
 // (SSENSE, Farfetch, Mytheresa, Net-a-Porter...), and second-hand ones Google marks as used.
+// When no designer was recognised, a second search above a price floor (SERPAPI_DESIGNER_FLOOR, in
+// euros, converted to the shopper's currency) brings up designer labels and luxury shops that the
+// plain search buries under cheaper listings. That uses two searches for the piece instead of one.
 // Google Shopping gives no direct shop link: each listing opens on Google Shopping, which shows the
 // shops that sell it. Nothing is uploaded: only the text is sent.
 import { looksResale } from './curate.js';
+import { approx } from './fx.js';
 
 const https = u => (typeof u === 'string' && u.startsWith('https://') ? u : null);
 const COUNTER = '__serpapi';
 const DOLLARS = ['USD', 'AUD', 'CAD', 'NZD', 'SGD', 'HKD', 'MXN'];
 
-export function createShopping({ apiKey = '', monthlyLimit = 250, db, month, fetchImpl = fetch } = {}) {
+export function createShopping({ apiKey = '', monthlyLimit = 250, designerFloor = 150, db, month, fetchImpl = fetch } = {}) {
   const enabled = !!apiKey && monthlyLimit > 0;
   const left = async () => Math.max(0, monthlyLimit - await db.usage(COUNTER, month()));
 
-  async function searchByImage(_image, { query = '', country = 'NL', currency = 'EUR' } = {}) {
-    if (!enabled || !query || await left() <= 0) return null;
-    const params = new URLSearchParams({ engine: 'google_shopping', q: query, gl: country.toLowerCase(), hl: 'en', api_key: apiKey });
+  // One Google Shopping search: its listings, or [] when Google found nothing.
+  async function one(params) {
     await db.addUsage(COUNTER, month());
-    const r = await fetchImpl(`https://serpapi.com/search.json?${params}`);
+    const r = await fetchImpl(`https://serpapi.com/search.json?${new URLSearchParams(params)}`);
     const data = await r.json().catch(() => ({}));
     if (/hasn't returned any results/i.test(String(data.error || ''))) return [];
     if (!r.ok || data.error) throw Object.assign(new Error(`SerpApi returned ${r.status}`), { detail: String(data.error || '').slice(0, 200) });
-    const items = Array.isArray(data.shopping_results) ? data.shopping_results : [];
+    return Array.isArray(data.shopping_results) ? data.shopping_results : [];
+  }
+
+  async function searchByImage(_image, { query = '', country = 'NL', currency = 'EUR', designer = '' } = {}) {
+    if (!enabled || !query || await left() <= 0) return null;
+    const base = { engine: 'google_shopping', q: query, gl: country.toLowerCase(), hl: 'en', api_key: apiKey };
+    const floor = !designer && designerFloor > 0 ? Math.round(approx(designerFloor, 'EUR', currency) || 0) : 0;
+    const upper = floor > 0 && await left() >= 2;
+    const [plain, dear] = await Promise.all([
+      one(base),
+      upper ? one({ ...base, min_price: String(floor) }).catch(() => []) : []
+    ]);
+    // Taken in turns, the dearer search first, so each tier shows designer pieces early.
+    const items = [], seen = new Set();
+    for (let i = 0; i < Math.max(plain.length, dear.length); i++) {
+      for (const m of [dear[i], plain[i]]) {
+        const id = m && String(m.product_id || m.product_link || '');
+        if (!m || seen.has(id)) continue;
+        seen.add(id); items.push(m);
+      }
+    }
     const out = items.map(m => mapProduct(m, currency)).filter(Boolean);
     // For the owner's check (/api/search?key=<ratings key>).
+    const list = ms => ms.slice(0, 40).map(m => `${String(m?.source || '').slice(0, 30)} ${m?.price || ''}${m?.second_hand_condition ? ` (${m.second_hand_condition})` : ''}`);
     Object.defineProperty(out, 'debug', { value: {
-      found: items.length, kept: out.length,
-      matches: items.slice(0, 60).map(m => `${String(m?.source || '').slice(0, 30)} ${m?.price || ''}${m?.second_hand_condition ? ` (${m.second_hand_condition})` : ''}`)
+      found: plain.length + dear.length, kept: out.length, floor: upper ? floor : 0,
+      matches: list(plain), ...(upper ? { above: list(dear) } : {})
     } });
     return out;
   }

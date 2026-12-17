@@ -412,3 +412,26 @@ test('normalizeItems keeps the piece story only when the designer is recognised'
   assert.deepEqual([unknown.collection, unknown.about, unknown.checks, unknown.price], ['', '', [], null]);
   assert.equal(unknown.era, 'mid-2000s');
 });
+
+test('google shopping: without a designer, a second search above the price floor is merged in, dearer first', async () => {
+  const { createShopping } = await import('../src/gshopping.js');
+  const usage = new Map();
+  const db = { usage: async k => usage.get(k) || 0, addUsage: async k => usage.set(k, (usage.get(k) || 0) + 1) };
+  const asked = [];
+  const item = (id, source, price) => ({ product_id: id, product_link: `https://www.google.com/shopping/product/${id}`, source, title: `${source} piece`, price: `€${price}`, extracted_price: price });
+  const fetchImpl = async url => {
+    const q = new URL(url).searchParams;
+    asked.push(q.get('min_price'));
+    const list = q.get('min_price') ? [item('a', 'Mytheresa', 640), item('same', 'SSENSE', 300)] : [item('b', 'Some Shop', 40), item('same', 'SSENSE', 300)];
+    return new Response(JSON.stringify({ shopping_results: list }));
+  };
+  const shop = createShopping({ apiKey: 'k', db, month: () => '2026-12', fetchImpl });
+  const out = await shop.searchByImage(null, { query: 'wide jeans', country: 'NL', currency: 'EUR' });
+  assert.deepEqual(asked.sort(), ['150', null].sort());
+  assert.deepEqual(out.map(d => d.source), ['Mytheresa', 'Some Shop', 'SSENSE']);
+  assert.equal(await shop.left(), 248);
+  asked.length = 0;
+  await shop.searchByImage(null, { query: 'Dior gown', country: 'NL', currency: 'EUR', designer: 'Dior' });
+  assert.deepEqual(asked, [null]);
+  assert.equal(await shop.left(), 247);
+});

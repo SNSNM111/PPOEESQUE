@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { C, F, GUTTER, MAX, em, useWidth } from '../../ui/theme';
@@ -10,7 +10,16 @@ import { PieceResults, type Result } from '../../ui/Results';
 import { useSession } from '../../lib/session';
 import { ApiError, message } from '../../lib/api';
 import { cropPiece, pickPhoto, preparePhoto, type Photo } from '../../lib/photo';
+import { openPage } from '../../lib/open';
 import type { Item, Plan, Results } from '../../lib/types';
+
+// The two photos at the top of the start screen. Free to use with this credit (CC BY 2.0), cut at the neck so no face shows.
+const MCQUEEN = require('../../../assets/images/hero-mcqueen.jpg');
+const CAVALLI = require('../../../assets/images/hero-cavalli.jpg');
+const MCQUEEN_ALT = 'A pale blue printed dress with full sleeves, a crystal collar and a pale leather box bag in the hand';
+const CAVALLI_ALT = 'A sheer leopard-print gown with a cape, a black leather harness and a wide belt, on a dark runway';
+const MCQUEEN_PAGE = 'https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(50999797873).jpg';
+const CAVALLI_PAGE = 'https://commons.wikimedia.org/wiki/File:Roberto_Cavalli_FW22-3724_(51902004965).jpg';
 
 type Piece = Item & { thumb?: string };
 type View_ = 'start' | 'reading' | 'results';
@@ -35,6 +44,23 @@ export default function Find() {
   const [searchId, setSearchId] = useState('');
   const [secs, setSecs] = useState(0);
   const scroll = useRef<ScrollViewInstance>(null);
+
+  // The top of the start screen: on a phone the two photos take turns, fading into each other.
+  const wide = width >= 600;
+  const heroH = wide ? 520 : Math.max(440, Math.min(Math.round(width * 1.36), 600));
+  const fade = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (wide || view !== 'start') return;
+    let on = true;
+    let loop: Animated.CompositeAnimation | null = null;
+    AccessibilityInfo.isReduceMotionEnabled().then(reduce => {
+      if (!on || reduce) return;
+      const step = (toValue: number) => Animated.timing(fade, { toValue, duration: 1200, easing: Easing.inOut(Easing.quad), useNativeDriver: false });
+      loop = Animated.loop(Animated.sequence([Animated.delay(5000), step(1), Animated.delay(5500), step(0)]));
+      loop.start();
+    }).catch(() => {});
+    return () => { on = false; loop?.stop(); fade.setValue(0); };
+  }, [wide, view, fade]);
 
   async function start(camera: boolean) {
     if (!session.loggedIn) { await signIn(); return; }
@@ -102,21 +128,36 @@ export default function Find() {
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 56 }}>
         {view === 'start' ? (
           <>
-            {/* Two runway photos that are free to use, then the words on paper: the same as the top of the website. */}
-            <View style={s.hero}>
-              <View style={[s.heroPhotos, { height: Math.min(Math.round(width * 0.62), 380) }]}>
-                <Image source={require('../../../assets/images/hero-1.jpg')} style={s.heroPhoto} contentFit="cover" contentPosition={{ left: '30%', top: '50%' }} accessibilityLabel="A black leather jacket over an ivory coat, with a chain-strap bag in the hand" />
-                <Image source={require('../../../assets/images/hero-2.jpg')} style={s.heroPhoto} contentFit="cover" contentPosition={{ left: '44%', top: '56%' }} accessibilityLabel="A deep green belted dress, with a green leather bag and silver bangles" />
-              </View>
-              <View style={s.wrap}>
-                <View style={s.heroCard}>
-                  <Label muted>Find the look</Label>
-                  <Title size={Math.min(60, width * 0.115)} style={{ marginTop: 14 }}>Find the look.</Title>
-                  <Title size={Math.min(60, width * 0.115)} style={{ color: '#6e6a62' }}>In one search.</Title>
-                  <Body style={{ marginTop: 16, maxWidth: 420 }}>You see a look you love, then hunt for it piece by piece, website by website. Not here. Upload the photo and we find every piece, new and pre-owned, in one place.</Body>
-                  <Small style={{ marginTop: 18, color: '#7a756b', fontSize: 10.5, lineHeight: 15 }}>Alexander McQueen, Fall/Winter 2018. Photos: Christopher Macsurak, CC BY 2.0, resized.</Small>
+            {/* White words on top of two runway photos that are free to use: the same as the top of the website. */}
+            <View style={[s.hero, { height: heroH }]}>
+              {wide ? (
+                <View style={s.heroRow}>
+                  <Image source={CAVALLI} style={s.heroHalf} contentFit="cover" contentPosition={{ left: '28%', top: '0%' }} accessibilityLabel={CAVALLI_ALT} />
+                  <Image source={MCQUEEN} style={s.heroHalf} contentFit="cover" contentPosition={{ left: '60%', top: '0%' }} accessibilityLabel={MCQUEEN_ALT} />
+                </View>
+              ) : (
+                <>
+                  <Image source={MCQUEEN} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ left: '78%', top: '0%' }} accessibilityLabel={MCQUEEN_ALT} />
+                  <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
+                    <Image source={CAVALLI} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ left: '30%', top: '0%' }} accessibilityLabel={CAVALLI_ALT} />
+                  </Animated.View>
+                </>
+              )}
+              <Image source={require('../../../assets/images/hero-shade.png')} style={s.heroShade} contentFit="fill" accessible={false} />
+              <View style={s.heroWords}>
+                <View style={s.wrap}>
+                  <Title light size={Math.min(60, width * 0.115)} style={s.heroText}>Find the look.</Title>
+                  <Title light size={Math.min(60, width * 0.115)} style={[s.heroText, { color: 'rgba(255,255,255,0.8)' }]}>In one search.</Title>
+                  <Body light style={[s.heroText, { marginTop: 14, maxWidth: 420 }]}>You see a look you love, then hunt for it piece by piece, website by website. Not here. Upload the photo and we find every piece, new and pre-owned, in one place.</Body>
                 </View>
               </View>
+            </View>
+            <View style={s.wrap}>
+              <Small style={s.credit}>
+                Photos: Christopher Macsurak, <Text style={s.creditLink} onPress={() => openPage('https://creativecommons.org/licenses/by/2.0')} accessibilityRole="link">CC BY 2.0</Text>, cropped.{' '}
+                <Text style={s.creditLink} onPress={() => openPage(MCQUEEN_PAGE)} accessibilityRole="link">Alexander McQueen, Fall/Winter 2018</Text> and{' '}
+                <Text style={s.creditLink} onPress={() => openPage(CAVALLI_PAGE)} accessibilityRole="link">Roberto Cavalli, Fall/Winter 2022</Text>.
+              </Small>
             </View>
 
             <View style={s.wrap}>
@@ -247,10 +288,14 @@ function PhotoWithBoxes({ photo, width, items, active, onPick, scanning }: { pho
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.white },
   wrap: { width: '100%', maxWidth: MAX, alignSelf: 'center', paddingHorizontal: GUTTER },
-  hero: { width: '100%', backgroundColor: '#f6f1e7' },
-  heroPhotos: { flexDirection: 'row', gap: 3, width: '100%', overflow: 'hidden', backgroundColor: '#fff' },
-  heroPhoto: { flex: 1, height: '100%', backgroundColor: '#d9d2c3' },
-  heroCard: { paddingTop: 28, paddingBottom: 30 },
+  hero: { width: '100%', overflow: 'hidden', backgroundColor: '#101010' },
+  heroRow: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, flexDirection: 'row', gap: 3 },
+  heroHalf: { flex: 1, height: '100%', backgroundColor: '#1b1b1b' },
+  heroShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 380 },
+  heroWords: { position: 'absolute', left: 0, right: 0, bottom: 26 },
+  heroText: { textShadowColor: 'rgba(0,0,0,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 14 },
+  credit: { marginTop: 10, color: '#6f6b63', fontSize: 10.5, lineHeight: 15 },
+  creditLink: { textDecorationLine: 'underline' },
   out: { backgroundColor: C.ink, alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24 },
   outCount: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', paddingVertical: 7, paddingHorizontal: 12 },
   outNote: { backgroundColor: C.ink, paddingVertical: 12, paddingHorizontal: 14, marginTop: 12 },

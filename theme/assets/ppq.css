@@ -4595,85 +4595,91 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   }
 }
 
-/* ---------- Homepage top: the words on paper, next to two runway photos that are free to use ---------- */
+/* ---------- Homepage top: white words on top of two runway photos that are free to use ---------- */
+/* Phones show one photo at a time and fade between the two. From 600px they sit side by side. */
 .ppq-hero--looks {
-  --ppq-paper: #f6f1e7;
-  display: block;
-  min-height: 0;
-  background: var(--ppq-paper);
-  color: var(--ppq-ink);
-}
-
-.ppq-hero--looks::before {
-  content: none;
+  min-height: clamp(420px, calc(100svh - 124px), 700px);
+  background: #101010;
 }
 
 .ppq-hero__looks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px;
-  height: 62vw;
-  max-height: 460px;
+  position: absolute;
+  inset: 0;
+  z-index: -2;
 }
 
 .ppq-hero__look {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #1b1b1b;
+}
+
+.ppq-hero__look img {
   display: block;
   width: 100%;
   height: 100%;
-  min-height: 0;
   object-fit: cover;
-  background: #d9d2c3;
 }
 
-/* Keep the bag in view when the photo is cut to a tall, narrow shape. */
-.ppq-hero__look--1 { object-position: 30% 50%; }
-.ppq-hero__look--2 { object-position: 44% 56%; }
+/* Where each photo is held when it is cut to fit: the collar and the bag, the harness and the belt. */
+.ppq-hero__look--1 img { object-position: 78% 0%; }
+.ppq-hero__look--2 img { object-position: 30% 0%; }
+
+.ppq-hero__look--2 {
+  opacity: 0;
+  animation: ppq-hero-swap 14s ease-in-out 1s infinite;
+}
+
+@keyframes ppq-hero-swap {
+  0%, 36% { opacity: 0; }
+  44%, 88% { opacity: 1; }
+  96%, 100% { opacity: 0; }
+}
+
+/* The shade the words sit on: dark at the foot of the photos, clear above. Measured from the
+   bottom in pixels, because the words take the same room however tall the photos are. */
+.ppq-hero--looks::before {
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.88) 0, rgba(0, 0, 0, 0.78) 200px, rgba(0, 0, 0, 0.64) 340px, rgba(0, 0, 0, 0.3) 420px, rgba(0, 0, 0, 0) 500px);
+}
 
 .ppq-hero--looks .ppq-hero__inner {
-  padding-block: 30px 34px;
+  align-items: flex-end;
+  padding-block: 40px 30px;
 }
 
 .ppq-hero--looks .ppq-hero__words {
-  width: 100%;
+  gap: 14px;
 }
 
 .ppq-hero--looks .ppq-display {
-  color: #000;
+  font-size: clamp(42px, 12vw, 58px);
+  text-shadow: 0 1px 24px rgba(0, 0, 0, 0.35);
 }
 
 .ppq-hero--looks .ppq-display__mute {
-  color: #6e6a62;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .ppq-hero--looks .ppq-hero__intro {
-  color: #1c1b19;
-}
-
-.ppq-hero--looks .ppq-hero__btn {
-  border-color: #000;
-  background: #000;
+  max-width: 36ch;
   color: #fff;
-}
-
-.ppq-hero--looks .ppq-hero__btn:hover {
-  background: transparent;
-  color: #000;
-}
-
-.ppq-hero--looks .ppq-hero__btn:focus-visible {
-  outline-color: #000;
+  font-size: 14.5px;
+  line-height: 1.55;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
 }
 
 .ppq-hero--looks .ppq-hero__note {
-  color: #5e5a52;
+  color: #fff;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
 }
 
 .ppq-hero__credit {
-  margin: 6px 0 0;
+  margin: 10px 0 0;
   font-size: 10.5px;
   line-height: 1.5;
   letter-spacing: 0.02em;
-  color: #7a756b;
+  color: #6f6b63;
 }
 
 .ppq-hero__credit a {
@@ -4682,39 +4688,101 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   text-underline-offset: 2px;
 }
 
-@media screen and (min-width: 900px) {
+@media (prefers-reduced-motion: reduce) {
+  .ppq-hero__look--2 {
+    animation: none;
+  }
+}
+
+@media screen and (min-width: 600px) {
   .ppq-hero--looks {
-    display: flex;
-    min-height: max(520px, min(calc(100svh - var(--ppq-head-h)), 740px));
-    min-height: max(520px, min(calc(100dvh - var(--ppq-head-h)), 740px));
+    min-height: clamp(560px, calc(100svh - var(--ppq-head-h)), 760px);
   }
 
   .ppq-hero__looks {
-    position: absolute;
-    inset: 0 0 0 auto;
-    width: 56%;
-    height: auto;
-    max-height: none;
-    gap: 4px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .ppq-hero__look {
+    position: relative;
+    inset: auto;
+    min-height: 0;
+  }
+
+  /* The dark photo goes on the left, under the words. */
+  .ppq-hero__look--1 { order: 2; }
+
+  .ppq-hero__look--2 {
+    opacity: 1;
+    animation: none;
+  }
+
+  .ppq-hero__look--1 img { object-position: 60% 0%; }
+  .ppq-hero__look--2 img { object-position: 28% 0%; }
+
+  .ppq-hero--looks::before {
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.86) 0, rgba(0, 0, 0, 0.74) 220px, rgba(0, 0, 0, 0.6) 360px, rgba(0, 0, 0, 0.28) 450px, rgba(0, 0, 0, 0) 540px);
   }
 
   .ppq-hero--looks .ppq-hero__inner {
-    align-items: flex-end;
+    padding-block: 48px 40px;
+  }
+
+  .ppq-hero--looks .ppq-hero__words {
+    gap: 18px;
+    max-width: 520px;
+  }
+
+  .ppq-hero--looks .ppq-hero__intro {
+    max-width: 40ch;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-hero--looks {
+    min-height: max(560px, min(calc(100svh - var(--ppq-head-h)), 860px));
+  }
+
+  .ppq-hero__looks {
+    gap: 4px;
+  }
+
+  /* Only the left photo is shaded; the right one stays as it was taken. */
+  .ppq-hero--looks::before {
+    right: 50%;
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.82) 0, rgba(0, 0, 0, 0.68) 260px, rgba(0, 0, 0, 0.54) 430px, rgba(0, 0, 0, 0.24) 530px, rgba(0, 0, 0, 0) 640px);
+  }
+
+  .ppq-hero--looks .ppq-hero__inner {
     padding-block: 64px clamp(40px, 5vw, 72px);
   }
 
   .ppq-hero--looks .ppq-hero__words {
-    width: calc(44% - clamp(28px, 4vw, 72px));
+    gap: 22px;
     max-width: none;
+    width: calc(50% - clamp(40px, 5vw, 88px));
   }
 
   .ppq-hero--looks .ppq-display {
-    font-size: clamp(44px, 4.9vw, 86px);
+    font-size: clamp(46px, 5vw, 92px);
   }
 
   .ppq-hero__credit {
-    margin-top: 14px;
+    text-align: right;
   }
+}
+
+/* Very wide screens cut the photos shorter: keep the bag in view. */
+@media screen and (min-width: 1600px) {
+  .ppq-hero--looks {
+    min-height: max(560px, min(calc(100svh - var(--ppq-head-h)), 900px));
+  }
+
+  .ppq-hero__look--1 img { object-position: 60% 10%; }
 }
 
 /* ---------- How it works: the small credit for the free runway photo ---------- */

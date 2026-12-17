@@ -53,9 +53,11 @@
 -%}
 {%- if section.settings.hero_image_on -%}
   {%- comment -%}
-    The headline at the top of the homepage. With a photo chosen in the theme editor: white words
-    over that photo. Without one: the words on paper next to two runway photos that are free to
-    use with a credit (Alexander McQueen, Fall/Winter 2018, by Christopher Macsurak, CC BY 2.0).
+    The headline at the top of the homepage: white words on top of the photos, on every screen.
+    With a photo chosen in the theme editor, that photo. Without one, two runway photos that are
+    free to use with a credit (Christopher Macsurak, CC BY 2.0), cut at the neck so no face shows:
+    Alexander McQueen Fall/Winter 2018 and Roberto Cavalli Fall/Winter 2022. Phones show one at a
+    time and fade between them; wider screens show them side by side.
   {%- endcomment -%}
   {%- if section.settings.hero_image -%}
   <div class="ppq-hero">
@@ -66,8 +68,12 @@
   {%- else -%}
   <div class="ppq-hero ppq-hero--looks">
     <div class="ppq-hero__looks">
-      <img class="ppq-hero__look ppq-hero__look--1" src="{{ 'ppq-hero-look-1-lg.jpg' | asset_url }}" srcset="{{ 'ppq-hero-look-1-sm.jpg' | asset_url }} 720w, {{ 'ppq-hero-look-1-lg.jpg' | asset_url }} 1200w" sizes="(min-width: 900px) 28vw, 50vw" width="1200" height="1500" alt="A black leather jacket over an ivory coat, with a chain-strap bag in the hand" fetchpriority="high" loading="eager" decoding="async">
-      <img class="ppq-hero__look ppq-hero__look--2" src="{{ 'ppq-hero-look-2-lg.jpg' | asset_url }}" srcset="{{ 'ppq-hero-look-2-sm.jpg' | asset_url }} 720w, {{ 'ppq-hero-look-2-lg.jpg' | asset_url }} 1200w" sizes="(min-width: 900px) 28vw, 50vw" width="1200" height="1500" alt="A deep green belted dress, with a green leather bag and silver bangles" loading="eager" decoding="async">
+      <div class="ppq-hero__look ppq-hero__look--1">
+        <img src="{{ 'ppq-hero-mcqueen-1100.jpg' | asset_url }}" srcset="{{ 'ppq-hero-mcqueen-700.jpg' | asset_url }} 700w, {{ 'ppq-hero-mcqueen-1100.jpg' | asset_url }} 1100w, {{ 'ppq-hero-mcqueen-1600.jpg' | asset_url }} 1600w" sizes="(min-width: 900px) 50vw, (min-width: 600px) 80vw, 130vw" width="1100" height="1412" alt="A pale blue printed dress with full sleeves, a crystal collar and a pale leather box bag in the hand" fetchpriority="high" loading="eager" decoding="async">
+      </div>
+      <div class="ppq-hero__look ppq-hero__look--2">
+        <img src="{{ 'ppq-hero-cavalli-1100.jpg' | asset_url }}" srcset="{{ 'ppq-hero-cavalli-700.jpg' | asset_url }} 700w, {{ 'ppq-hero-cavalli-1100.jpg' | asset_url }} 1100w, {{ 'ppq-hero-cavalli-1600.jpg' | asset_url }} 1600w" sizes="(min-width: 900px) 50vw, (min-width: 600px) 90vw, 150vw" width="1100" height="1173" alt="A sheer leopard-print gown with a cape, a black leather harness and a wide belt, on a dark runway" loading="eager" decoding="async">
+      </div>
     </div>
   {%- endif -%}
     <div class="ppq-container ppq-hero__inner">
@@ -91,12 +97,14 @@
             {%- endif -%}
           </div>
         {%- endif -%}
-        {%- unless section.settings.hero_image -%}
-          <p class="ppq-hero__credit">Alexander McQueen, Fall/Winter 2018. Photos: Christopher Macsurak (<a href="https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(50999659018).jpg" target="_blank" rel="noopener">1</a>, <a href="https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(51000618712).jpg" target="_blank" rel="noopener">2</a>), <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a>, resized</p>
-        {%- endunless -%}
       </div>
     </div>
   </div>
+  {%- unless section.settings.hero_image -%}
+    <div class="ppq-container">
+      <p class="ppq-hero__credit">Photos: Christopher Macsurak, <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a>, cropped. <a href="https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(50999797873).jpg" target="_blank" rel="noopener">Alexander McQueen, Fall/Winter 2018</a> and <a href="https://commons.wikimedia.org/wiki/File:Roberto_Cavalli_FW22-3724_(51902004965).jpg" target="_blank" rel="noopener">Roberto Cavalli, Fall/Winter 2022</a>.</p>
+    </div>
+  {%- endunless -%}
 {%- endif -%}
 <div class="ppq-home{% if section.settings.hero_image_on %} ppq-home--after-hero{% endif %}">
   <div class="ppq-container">
@@ -295,14 +303,14 @@
     {
       "type": "checkbox",
       "id": "hero_image_on",
-      "label": "Show the large top with photos next to the heading",
+      "label": "Show the large top: heading on top of the photos",
       "default": true
     },
     {
       "type": "image_picker",
       "id": "hero_image",
       "label": "Your own photo behind the heading",
-      "info": "Optional. Without one, two runway photos that are free to use are shown next to the heading, with their credit. Only use a photo you took yourself or have written permission to use. Choose a calm photo with space for the text; set its focal point in Shopify so the important part stays in view."
+      "info": "Optional. Without one, two runway photos that are free to use are shown behind the heading, with their credit under it. Only use a photo you took yourself or have written permission to use. The heading is always white, on top of the photo, so choose a calm photo and set its focal point in Shopify to keep the important part in view."
     },
     {
       "type": "text",
@@ -373,20 +381,94 @@
       "default": false,
       "info": "Hunting for a look piece by piece, next to one photo that finds every piece. The same band as on the About page."
     },
-    {"type": "text", "id": "hunt_kicker", "label": "Small heading", "default": "The problem, and the fix"},
-    {"type": "text", "id": "hunt_heading", "label": "Heading", "default": "You see it. You want it."},
-    {"type": "text", "id": "hunt_heading_2", "label": "Second line, in grey", "default": "We find every piece."},
-    {"type": "richtext", "id": "hunt_text", "label": "Text", "default": "<p>A look on Instagram, on the runway, on someone walking past. Nothing tells you what it is or where to buy it.</p><p><strong>Without PPOEESQUE, you hunt for it piece by piece. With PPOEESQUE, you add one photo.</strong></p>"},
-    {"type": "text", "id": "hunt_old_label", "label": "Left side: label", "default": "Without PPOEESQUE"},
-    {"type": "textarea", "id": "hunt_old_searches", "label": "Left side: searches in the picture", "default": "red and black printed coat\nbag in the same print, who makes it\nblack boots with a red cuff\nsame coat, in stock, in my size\nprinted coat, second hand", "info": "One per line."},
-    {"type": "textarea", "id": "hunt_old_steps", "label": "Left side: steps", "default": "Guess what each piece is called\nSearch for it, one piece at a time\nOpen shop after shop to compare\nStart again for the next piece", "info": "One per line."},
-    {"type": "text", "id": "hunt_old_sum", "label": "Left side: closing line", "default": "3 pieces. 3 hunts. Tab after tab."},
-    {"type": "text", "id": "hunt_new_label", "label": "Right side: label", "default": "With PPOEESQUE"},
-    {"type": "textarea", "id": "hunt_new_pieces", "label": "Right side: pieces in the picture", "default": "Printed coat\nMatching bag\nRed-cuff boots", "info": "One per line."},
-    {"type": "textarea", "id": "hunt_new_steps", "label": "Right side: steps", "default": "Upload one photo of the look\nEvery piece is picked out for you\nNew and pre-owned, from shops around the world\nAll in one place, one tap from the shop", "info": "One per line."},
-    {"type": "text", "id": "hunt_new_sum", "label": "Right side: closing line", "default": "3 pieces. 1 photo. 1 place."},
-    {"type": "text", "id": "hunt_line", "label": "Large line at the end", "default": "One photo. Every piece. One place."},
-    {"type": "text", "id": "hunt_button", "label": "Button", "default": "Upload a photo"},
+    {
+      "type": "text",
+      "id": "hunt_kicker",
+      "label": "Small heading",
+      "default": "The problem, and the fix"
+    },
+    {
+      "type": "text",
+      "id": "hunt_heading",
+      "label": "Heading",
+      "default": "You see it. You want it."
+    },
+    {
+      "type": "text",
+      "id": "hunt_heading_2",
+      "label": "Second line, in grey",
+      "default": "We find every piece."
+    },
+    {
+      "type": "richtext",
+      "id": "hunt_text",
+      "label": "Text",
+      "default": "<p>A look on Instagram, on the runway, on someone walking past. Nothing tells you what it is or where to buy it.</p><p><strong>Without PPOEESQUE, you hunt for it piece by piece. With PPOEESQUE, you add one photo.</strong></p>"
+    },
+    {
+      "type": "text",
+      "id": "hunt_old_label",
+      "label": "Left side: label",
+      "default": "Without PPOEESQUE"
+    },
+    {
+      "type": "textarea",
+      "id": "hunt_old_searches",
+      "label": "Left side: searches in the picture",
+      "default": "red and black printed coat\nbag in the same print, who makes it\nblack boots with a red cuff\nsame coat, in stock, in my size\nprinted coat, second hand",
+      "info": "One per line."
+    },
+    {
+      "type": "textarea",
+      "id": "hunt_old_steps",
+      "label": "Left side: steps",
+      "default": "Guess what each piece is called\nSearch for it, one piece at a time\nOpen shop after shop to compare\nStart again for the next piece",
+      "info": "One per line."
+    },
+    {
+      "type": "text",
+      "id": "hunt_old_sum",
+      "label": "Left side: closing line",
+      "default": "3 pieces. 3 hunts. Tab after tab."
+    },
+    {
+      "type": "text",
+      "id": "hunt_new_label",
+      "label": "Right side: label",
+      "default": "With PPOEESQUE"
+    },
+    {
+      "type": "textarea",
+      "id": "hunt_new_pieces",
+      "label": "Right side: pieces in the picture",
+      "default": "Printed coat\nMatching bag\nRed-cuff boots",
+      "info": "One per line."
+    },
+    {
+      "type": "textarea",
+      "id": "hunt_new_steps",
+      "label": "Right side: steps",
+      "default": "Upload one photo of the look\nEvery piece is picked out for you\nNew and pre-owned, from shops around the world\nAll in one place, one tap from the shop",
+      "info": "One per line."
+    },
+    {
+      "type": "text",
+      "id": "hunt_new_sum",
+      "label": "Right side: closing line",
+      "default": "3 pieces. 1 photo. 1 place."
+    },
+    {
+      "type": "text",
+      "id": "hunt_line",
+      "label": "Large line at the end",
+      "default": "One photo. Every piece. One place."
+    },
+    {
+      "type": "text",
+      "id": "hunt_button",
+      "label": "Button",
+      "default": "Upload a photo"
+    },
     {
       "type": "text",
       "id": "hunt_link_label",

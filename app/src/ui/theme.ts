@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 
 // The website's look: black on white, one typeface (Geist), small spaced capitals for labels.
@@ -27,8 +28,14 @@ export const shadow = Platform.select({
   default: {}
 });
 
-/** Screen width. The web build is pre-rendered with no screen, so fall back to a phone width until the real one is known. */
+/**
+ * Screen width. The web build is pre-rendered at a phone width with no screen, and the browser keeps
+ * that first layout unless something changes after it loads. So on the web the first pass repeats the
+ * phone width, and the real width follows straight after; phones and tablets get the real width at once.
+ */
 export function useWidth() {
   const { width } = useWindowDimensions();
-  return width || 390;
+  const [loaded, setLoaded] = useState(Platform.OS !== 'web');
+  useEffect(() => setLoaded(true), []);
+  return (loaded && width) || 390;
 }

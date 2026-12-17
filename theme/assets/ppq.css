@@ -147,10 +147,6 @@
   }
 }
 
-.ppq-nav__short {
-  display: none;
-}
-
 /* Until there is room for four links beside the logo, the menu gets a row of its own. */
 @media screen and (max-width: 1149px) {
   .ppq-header__row {
@@ -185,14 +181,15 @@
   }
 }
 
-/* Small phones: "Designers" and "Shops", spread across the row. */
+/* Small phones: the four names in full, set a little tighter so they fit on one row. */
 @media screen and (max-width: 429px) {
-  .ppq-nav__full {
-    display: none;
+  .ppq-header .ppq-header__nav {
+    gap: 10px;
   }
 
-  .ppq-nav__short {
-    display: inline;
+  .ppq-header .ppq-header__nav a {
+    font-size: 10px;
+    letter-spacing: 0.1em;
   }
 }
 

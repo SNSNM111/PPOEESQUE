@@ -105,6 +105,8 @@ const onDomain = (h, list) => list.some(d => h === d || h.endsWith('.' + d));
 // Whether a brand name is one of the designer labels above.
 const DESIGNER_WORDS = words(DESIGNERS);
 export const isDesignerName = text => DESIGNER_WORDS.test(plain(text));
+// Whether a web address belongs to one of the luxury shops or designers' own boutiques above.
+export const isLuxuryShopSite = site => !!site && onDomain(String(site).toLowerCase().replace(/^www\d?\./, ''), LUXURY_SHOPS);
 
 export function createCurator({ blocked = [], independent = [], fastFashion = 'last' } = {}) {
   const designerWords = DESIGNER_WORDS;

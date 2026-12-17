@@ -61,6 +61,8 @@ export function loadConfig(env = process.env) {
       exampleMonthly: num(env.EXAMPLE_MONTHLY_SEARCHES, 30),
       exampleKeepDays: num(env.EXAMPLE_KEEP_DAYS, 7)
     },
+    // Trending now (the catalog page): TRENDS=off switches it off; pieces shown per trend.
+    trends: { enabled: env.TRENDS !== 'off', pieces: Math.min(Math.max(num(env.TREND_PIECES, 10), 1), 20) },
     // PPOEESQUE for shops (the pilot): other shops put the finder on their own site.
     shops: {
       enabled: env.SHOPS !== 'off',

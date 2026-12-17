@@ -138,6 +138,15 @@ A shop that leaves the box ticked also has its pieces shown in PPOEESQUE's own r
 
 What it can cost is capped: 100 photo searches a month per shop (`SHOP_SEARCHES_PER_MONTH`, or a number per shop on the shops page), 5 a day per visitor (`SHOP_VISITOR_SEARCHES_PER_DAY`), and all of it counts towards the monthly Claude cap. A photo search in a shop costs about 2 to 4 cents. Set `SHOPS=off` to switch the whole pilot off.
 
+### Trending now (the catalog page)
+A page of designer pieces for sale right now, a few per trend, at `yourshop.com/?view=trending` (theme files `sections/ppq-trending.liquid`, `assets/ppq-trending.js`, `templates/index.trending.json`; the menu link is in `sections/ppq-header.liquid`). Each piece links straight to the shop that sells it; nothing is sold or stocked here. It is free to run: it searches Shopify's catalogue by words and never calls Claude.
+
+- **The trends** are in `src/trends.js`: a title, a few words, the publications that reported it, and six to eight searches, each for one designer and one kind of piece, new or pre-owned. They are our own reading of the season's shows and should be reviewed each season (September/October and February/March).
+- **What may be shown** is strict, so nobody has to check the page by hand (`src/edit.js`): the listing must name the designer that was searched for and the trend's own words; the shop must have its own web address; the price must be above the trend's floor, doubled for new pieces unless the shop is a known luxury shop or the designer's own boutique; perfume, children's wear, copies and jewellery are left out. Ten pieces per trend (`TREND_PIECES`), at most two from one shop, new first.
+- **Prices** are at most 10 minutes old, as Shopify's catalogue asks: each trend's pieces are searched when a visitor scrolls near it and kept 9 minutes. Without a Shopify Catalog key a search returns 10 listings at most, which is enough; with one (`SHOPIFY_CATALOG_CLIENT_ID` and `_SECRET`) more can be asked.
+- **To leave a shop out**, add its web address to `SKIP_SITES` in `src/trends.js`. `TRENDS=off` switches the page's data off.
+- The pictures and prices are the shops' own listings. Links from this page earn a commission only with Shopify's promoted placements (`SHOPIFY_CATALOG_ID`, by invitation); say so on the page when that is on.
+
 ### Source it for me
 Under each piece's results, shoppers can ask you to find it: "Can't find it? We'll source it." The request is sent through your shop's contact form (rendered hidden on the homepage), so it arrives by email like any contact message, with Shopify's spam check. It holds the piece's description, the likely designer and era, the shopper's note and the closest finds so far. The photo isn't sent. The shopper's results are kept while the page reloads. Choose who can ask under **Source it for me** in the homepage section: everyone signed in, members only, or nobody.
 
@@ -216,6 +225,8 @@ Every `/api` call sends the page's token as `Authorization: Bearer <token>`.
 | `POST /api/search` | `{item, label, designer, country, image, maxPrice}` (image = crop of the piece) → `{own, deals, more, blocked, links, dealsError}` for one piece. Each deal has a `group`: independent, original, sale or more. |
 | `POST /api/saved` | `{action: add\|remove, deal\|id}` |
 | `POST /api/app-token` | With a shop sign-in → a longer sign-in for the phone app |
+| `GET /api/trends` | The catalog page's trends: `{season, trends:[{key, title, text, sources}]}`. No token. |
+| `GET /api/trends/<key>?country=` | One trend's pieces, new first: `{key, country, currency, pieces:[{designer, title, price, currency, was, off, condition, preloved, image, url, source, site}]}`; `error: 'busy'` when the catalogue can't be reached. No token. |
 | `POST /api/shops/apply` | `{name, url, email, kind, listed}` → a shop asks to join the pilot; answers its id and dashboard key. No token. |
 | `POST /api/shops/me`, `/api/shops/update` | `{id, key}` → the shop's dashboard; update takes `listed`, `kind` or `refresh`. No token. |
 | `GET /api/embed/info?shop=`, `POST /api/embed/find` | For `public/embed.js` on a shop's own website: `{shop, image, width, height}` → pieces with the shop's closest products. Answers only to the shop's own web address. |
@@ -238,6 +249,7 @@ All settings are listed in `.env.example`.
 - `src/fx.js`: rough exchange rates for sorting
 - `src/catalog.js`: reads and tags shop products
 - `src/match.js`: scores shop pieces against a detected piece
+- `src/trends.js`, `src/edit.js`: Trending now, the catalog page: the season's trends with their searches, and the rules for which listings may be shown
 - `src/shops.js`, `src/shopstore.js`, `public/embed.js`: PPOEESQUE for shops: sign-up, the owner's shops page, reading and tagging each shop's products, and the finder on a shop's own website
 - `src/token.js`, `src/db.js` (SQLite file on Node), `src/config.js`, `src/mock.js`
 - `public/widget.js`, `public/widget.css`: the finder shown on the page

@@ -3,7 +3,7 @@
   The PPOEESQUE header: the menu links, the wordmark, then account and cart.
   Account and cart reuse the theme's own header actions, so the cart drawer keeps working.
   @example
-  <!-- Header group: wordmark centred; Find the look, About, For designers and For shops on the left -->
+  <!-- Header group: wordmark centred; Find the look, Trending, About, For designers and For shops on the left -->
 {% endcomment %}
 {%- liquid
   assign about_url = section.settings.about_page.url | default: '/pages/about-us'
@@ -25,17 +25,39 @@
   assign designers_label = section.settings.designers_label
   assign shops_url = routes.root_url | append: '?view=shops'
   assign shops_label = section.settings.shops_label
+  comment
+    Trending now: the catalog page (templates/index.trending.json), for shoppers.
+  endcomment
+  assign trending_url = routes.root_url | append: '?view=trending'
+  assign trending_label = section.settings.trending_label
 -%}
 <div class="ppq-header">
   <div class="ppq-container ppq-header__row">
     <nav class="ppq-header__nav" aria-label="Main">
-      <a href="{{ finder_url }}"{% if template.suffix != 'shops' and request.path == finder_url or template.name == 'index' and finder_url == routes.root_url %} aria-current="page"{% endif %}>{{ home_label | escape }}</a>
+      {%- liquid
+        assign on_finder = false
+        if request.path == finder_url
+          assign on_finder = true
+        endif
+        if template.name == 'index' and finder_url == routes.root_url
+          assign on_finder = true
+        endif
+        if template.suffix == 'shops' or template.suffix == 'trending'
+          assign on_finder = false
+        endif
+      -%}
+      <a href="{{ finder_url }}"{% if on_finder %} aria-current="page"{% endif %}>{{ home_label | escape }}</a>
+      {%- if trending_label != blank -%}
+        <a href="{{ trending_url }}"{% if template.suffix == 'trending' %} aria-current="page"{% endif %}>{{ trending_label | escape }}</a>
+      {%- endif -%}
       <a href="{{ about_url }}"{% if request.path == about_url %} aria-current="page"{% endif %}>{{ about_label | escape }}</a>
+      {%- comment -%} For people who want to work with us: on phones these get a quieter row of their own. {%- endcomment -%}
+      {%- if designers_label != blank or shops_label != blank -%}<span class="ppq-header__break" aria-hidden="true"></span>{%- endif -%}
       {%- if designers_label != blank -%}
-        <a href="{{ designers_url }}"{% if request.path == designers_url %} aria-current="page"{% endif %}>{{ designers_label | escape }}</a>
+        <a class="ppq-header__biz" href="{{ designers_url }}"{% if request.path == designers_url %} aria-current="page"{% endif %}>{{ designers_label | escape }}</a>
       {%- endif -%}
       {%- if shops_label != blank -%}
-        <a href="{{ shops_url }}"{% if template.suffix == 'shops' %} aria-current="page"{% endif %}>{{ shops_label | escape }}</a>
+        <a class="ppq-header__biz" href="{{ shops_url }}"{% if template.suffix == 'shops' %} aria-current="page"{% endif %}>{{ shops_label | escape }}</a>
       {%- endif -%}
     </nav>
     <a class="ppq-wordmark" href="{{ routes.root_url }}" aria-label="{{ shop.name | escape }}, home">{% render 'ppq-logo' %}</a>
@@ -51,6 +73,7 @@
   "enabled_on": { "groups": ["header"] },
   "settings": [
     { "type": "text", "id": "home_label", "label": "Homepage link", "default": "Find the look" },
+    { "type": "text", "id": "trending_label", "label": "Trending now link", "default": "Trending", "info": "Leave empty to hide it." },
     { "type": "page", "id": "about_page", "label": "About page" },
     { "type": "text", "id": "about_label", "label": "About link", "default": "About" },
     { "type": "text", "id": "designers_label", "label": "For designers link", "default": "For designers", "info": "Leave empty to hide it." },

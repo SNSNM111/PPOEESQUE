@@ -59,7 +59,12 @@
 
 .ppq-header__nav {
   display: flex;
-  gap: 32px;
+  gap: 24px;
+}
+
+/* Only on phones: starts the second row of the menu (see below). */
+.ppq-header__break {
+  display: none;
 }
 
 .ppq-header__nav a,
@@ -147,8 +152,8 @@
   }
 }
 
-/* Until there is room for four links beside the logo, the menu gets a row of its own. */
-@media screen and (max-width: 1149px) {
+/* Until there is room for five links beside the logo, the menu gets a row of its own. */
+@media screen and (max-width: 1365px) {
   .ppq-header__row {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'logo actions' 'nav nav';
@@ -175,21 +180,9 @@
   }
 }
 
-@media screen and (min-width: 750px) and (max-width: 1149px) {
+@media screen and (min-width: 750px) and (max-width: 1365px) {
   :root {
     --ppq-head-h: 109px;
-  }
-}
-
-/* Small phones: the four names in full, set a little tighter so they fit on one row. */
-@media screen and (max-width: 429px) {
-  .ppq-header .ppq-header__nav {
-    gap: 10px;
-  }
-
-  .ppq-header .ppq-header__nav a {
-    font-size: 10px;
-    letter-spacing: 0.1em;
   }
 }
 
@@ -206,9 +199,33 @@
     gap: 6px;
   }
 
+  /* Two rows: the pages for shoppers, then, smaller and greyer, the pages for designers and shops. */
   .ppq-header__nav {
-    gap: 12px;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0 22px;
+    padding-bottom: 2px;
+  }
+
+  .ppq-header__nav a {
+    min-height: 38px;
+  }
+
+  .ppq-header__break {
+    display: block;
+    flex-basis: 100%;
+    height: 0;
+    border-top: 1px solid var(--ppq-line);
+  }
+
+  .ppq-header .ppq-header__nav a.ppq-header__biz {
+    min-height: 30px;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--ppq-mut);
+  }
+
+  .ppq-header .ppq-header__nav a.ppq-header__biz[aria-current] {
+    color: var(--ppq-ink);
   }
 
   .ppq-header .cart-bubble {
@@ -3806,3 +3823,376 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   .ppq-partners a.ppq-partners__card:hover .ppq-partners__go::after { transform: translateX(6px); }
 }
 .ppq-partners a.ppq-partners__card:focus-visible { outline: 2px solid var(--ppq-ink); outline-offset: 3px; }
+
+/* ---------- Trending now (sections/ppq-trending.liquid): the catalog page ---------- */
+.ppq-tr {
+  color: var(--ppq-ink);
+  padding-bottom: clamp(64px, 8vw, 128px);
+}
+
+.ppq-tr__head {
+  padding-top: clamp(56px, 8vw, 128px);
+  padding-bottom: clamp(36px, 5vw, 72px);
+}
+
+.ppq-tr__lede {
+  max-width: 46ch;
+  margin: clamp(24px, 3vw, 40px) 0 0;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.5;
+}
+
+.ppq-tr__wait,
+.ppq-tr__msg {
+  margin: 0;
+  padding-block: 32px;
+  font-size: 15px;
+  color: var(--ppq-mut);
+}
+
+.ppq-tr__again {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: none;
+  color: var(--ppq-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The list of trends: a row to swipe on phones, two rows of five on wide screens. */
+.ppq-tr__index {
+  border-top: 1px solid var(--ppq-line);
+}
+
+.ppq-tr__index ol {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ppq-tr__index ol::-webkit-scrollbar {
+  display: none;
+}
+
+.ppq-tr__index li {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ppq-mut);
+}
+
+.ppq-tr__index a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 56px;
+  font-size: 14px;
+  color: var(--ppq-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ppq-tr__index a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media screen and (min-width: 1000px) {
+  .ppq-tr__index ol {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0 24px;
+    padding-block: 10px;
+    overflow: visible;
+  }
+
+  .ppq-tr__index a {
+    min-height: 44px;
+    white-space: normal;
+  }
+}
+
+/* One trend: its number, name and a few words, then its pieces. */
+.ppq-tr__trend {
+  border-top: 1px solid var(--ppq-line);
+  padding-block: clamp(44px, 6vw, 96px);
+  scroll-margin-top: calc(var(--ppq-head-h) + 48px);
+}
+
+.ppq-tr__thead {
+  display: grid;
+  gap: 14px;
+  margin-bottom: clamp(24px, 3vw, 44px);
+}
+
+.ppq-tr__num {
+  color: var(--ppq-mut);
+}
+
+.ppq-tr__title {
+  margin: 0;
+  font-family: var(--font-heading--family);
+  font-weight: 400;
+  font-size: clamp(32px, 4.2vw, 64px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+.ppq-tr__text {
+  max-width: 48ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.ppq-tr__src {
+  margin: 12px 0 0;
+  color: var(--ppq-mut);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+@media screen and (min-width: 900px) {
+  .ppq-tr__thead {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    column-gap: 48px;
+    align-items: end;
+  }
+
+  .ppq-tr__num {
+    grid-column: 1 / -1;
+  }
+}
+
+.ppq-tr__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 12px;
+}
+
+@media screen and (min-width: 750px) {
+  .ppq-tr__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 36px 16px;
+  }
+}
+
+@media screen and (min-width: 1000px) {
+  .ppq-tr__grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 44px 20px;
+  }
+}
+
+.ppq-tr__card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ppq-tr__pic {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #f1f0ee;
+}
+
+.ppq-tr__pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.ppq-tr__pic--fit img {
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ppq-tr__card:hover .ppq-tr__pic img {
+    transform: scale(1.035);
+  }
+}
+
+.ppq-tr__card:focus-visible {
+  outline: 2px solid var(--ppq-ink);
+  outline-offset: 4px;
+}
+
+.ppq-tr__tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 4px 7px;
+  background: #fff;
+  color: var(--ppq-ink);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.ppq-tr__tag--used {
+  background: var(--ppq-ink);
+  color: #fff;
+}
+
+.ppq-tr__tag--ad {
+  top: auto;
+  bottom: 8px;
+  color: var(--ppq-mut);
+}
+
+.ppq-tr__by {
+  margin-top: 12px;
+  font-size: 10px;
+}
+
+.ppq-tr__name {
+  display: -webkit-box;
+  margin-top: 4px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #3a3a3a;
+  overflow-wrap: anywhere;
+}
+
+.ppq-tr__price {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.ppq-tr__price s {
+  font-weight: 400;
+  color: var(--ppq-mut);
+}
+
+.ppq-tr__price em {
+  font-style: normal;
+  font-weight: 400;
+}
+
+.ppq-tr__shop {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ppq-mut);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ppq-tr__card:hover .ppq-tr__shop {
+  color: var(--ppq-ink);
+}
+
+/* While a trend's pieces load. */
+.ppq-tr__line {
+  display: block;
+  width: 70%;
+  height: 10px;
+  margin-top: 12px;
+  background: #f1f0ee;
+}
+
+.ppq-tr__line--short {
+  width: 40%;
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ppq-tr__card--wait {
+    animation: ppq-tr-wait 1.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes ppq-tr-wait {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Below five across, a trend starts with six pieces and a button for the rest. */
+.ppq-tr__more {
+  display: none;
+}
+
+@media screen and (max-width: 999px) {
+  .ppq-tr__trend:not(.ppq-tr__trend--all) .ppq-tr__card--more {
+    display: none;
+  }
+
+  .ppq-tr__more:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 28px;
+    border: 1px solid var(--ppq-ink);
+    border-radius: 0;
+    background: #fff;
+    color: var(--ppq-ink);
+    font: inherit;
+    font-size: var(--ppq-label);
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+}
+
+.ppq-tr__end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+  border-top: 1px solid var(--ppq-ink);
+  padding-block: clamp(40px, 5vw, 72px);
+}
+
+.ppq-tr__end-title {
+  margin: 0;
+  font-family: var(--font-heading--family);
+  font-weight: 400;
+  font-size: clamp(28px, 3.2vw, 48px);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-transform: none;
+}
+
+.ppq-tr__end p {
+  max-width: 44ch;
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.ppq-tr__note {
+  max-width: 88ch;
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ppq-mut);
+}

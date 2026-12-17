@@ -8,6 +8,7 @@ import { cleanAttrs, matchOwn } from './match.js';
 import { createCurator } from './curate.js';
 import { LOOKS } from './example.js';
 import { createShops } from './shops.js';
+import { createEdit } from './edit.js';
 
 // The Find the look API as one fetch handler, so the same code runs on Cloudflare Workers and on Node.
 // The widget's files (public/) are served next to it: by Cloudflare's static assets, or by server.js.
@@ -54,6 +55,9 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
     const currency = currencyFor(country) || config.shopCurrency;
     return { country, currency, rate: approx(1, config.shopCurrency, currency) || 1 };
   }
+
+  // Trending now: a catalog page of designer pieces per trend, from Shopify's catalogue (edit.js).
+  const edit = createEdit({ catalog: sources.find(s => typeof s.searchByText === 'function'), db, shopperOf, count: config.trends?.pieces ?? 10, enabled: config.trends?.enabled !== false, now: () => now().getTime() });
 
   // Per-customer caps per hour, and a short cache so repeat clicks don't search again.
   // Prices are kept 10 minutes at most, as Shopify Catalog's rules ask.
@@ -346,6 +350,14 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
           else if (pathname === '/api/reviews' && req.method === 'GET') { res = json(200, await publicReviews()); res.headers.set('Cache-Control', 'public, max-age=60'); }
           // The homepage's live example: no sign-in needed. Browsers may keep it 5 minutes.
           else if (pathname === '/api/example' && req.method === 'GET') { res = json(200, await example(req, searchParams.get('look'), searchParams.get('country'))); res.headers.set('Cache-Control', 'public, max-age=300'); }
+          // Trending now: the trends, and one trend's pieces. No sign-in needed. Prices are at most
+          // 9 minutes old here and browsers may keep them a minute: 10 at most, as Shopify asks.
+          else if (pathname === '/api/trends' && req.method === 'GET') { res = json(200, edit.list()); res.headers.set('Cache-Control', 'public, max-age=600'); }
+          else if (pathname.startsWith('/api/trends/') && req.method === 'GET') {
+            const data = await edit.trend(req, pathname.slice('/api/trends/'.length), searchParams.get('country'));
+            res = data ? json(200, data) : json(404, { error: 'not_found' });
+            if (data && !data.error) res.headers.set('Cache-Control', 'public, max-age=60');
+          }
           else if (pathname.startsWith('/api/shops/')) res = await shops.api(req, pathname, ctx);
           else if (pathname === '/api/looks' && req.method === 'GET') { res = json(200, { looks: looks(req.url) }); res.headers.set('Cache-Control', 'public, max-age=3600'); }
           else res = await api(req, pathname, ctx);

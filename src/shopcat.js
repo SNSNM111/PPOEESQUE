@@ -16,7 +16,7 @@ const PROFILE = 'https://shopify.dev/ucp/agent-profiles/examples/2026-08-25/vali
 const https = u => (typeof u === 'string' && u.startsWith('https://') ? u : null);
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
-export function createShopCatalog({ clientId = '', clientSecret = '', catalogId = '', excludeDomains = [], limit = 24, fetchImpl = fetch, now = () => Date.now() } = {}) {
+export function createShopCatalog({ clientId = '', clientSecret = '', catalogId = '', excludeDomains = [], limit = 24, fetchImpl = fetch, now = () => Date.now(), sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
   let token = null, tokenExp = 0;
   const excluded = new Set(excludeDomains.map(d => d.replace(/^www\./, '').toLowerCase()));
 
@@ -48,6 +48,8 @@ export function createShopCatalog({ clientId = '', clientSecret = '', catalogId 
       body: JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', id: 1, params: { name: 'search_catalog', arguments: { meta: { 'ucp-agent': { profile: PROFILE } }, catalog } } })
     });
     if (r.status === 401 && auth && retry) { await getToken(true); return call(catalog, false); }
+    // Too many searches at once: Shopify says how long to wait (a second or so); one more try.
+    if (r.status === 429 && retry) { await sleep(Math.min(Math.max(Number(r.headers.get('retry-after')) || 1, 1), 3) * 1000); return call(catalog, false); }
     if (!r.ok) throw Object.assign(new Error(`Shopify Catalog returned ${r.status}`), { detail: (await r.text()).slice(0, 300) });
     const data = await r.json();
     if (data.error) throw Object.assign(new Error('Shopify Catalog error'), { detail: JSON.stringify(data.error).slice(0, 300) });
@@ -74,8 +76,24 @@ export function createShopCatalog({ clientId = '', clientSecret = '', catalogId 
     });
   }
 
+  /**
+   * Finds products by words, in one condition ('new' or 'secondhand'), for pages that list pieces
+   * without a photo (Trending now). Without a key Shopify returns 10 at most per search.
+   */
+  async function searchByText(query, { country = 'NL', currency = 'EUR', condition = 'new', minPrice = 0, max = 10 } = {}) {
+    const list = await call({
+      ...(catalogId ? { catalog_id: catalogId } : {}),
+      query: String(query).slice(0, 100),
+      view: 'compact',
+      context: { address_country: country, currency, language: 'en' },
+      pagination: { limit: max },
+      filters: { ships_to: { country }, available: true, condition: [condition], ...(minPrice ? { price: { min: Math.round(minPrice * 100) } } : {}) }
+    });
+    return list.map(p => mapProduct(p, condition)).filter(d => d && !excluded.has(d.domain));
+  }
+
   // Results are filtered to listings that ship to the shopper's country.
-  return { searchByImage, keyed: !!(clientId && clientSecret), shipsTo: true, affiliate: !!catalogId };
+  return { searchByImage, searchByText, keyed: !!(clientId && clientSecret), shipsTo: true, affiliate: !!catalogId };
 }
 
 export function mapProduct(p, condition) {
@@ -92,6 +110,8 @@ export function mapProduct(p, condition) {
     id: `shop:${String(v.id || p.id).replace(/^gid:\/\/[^/]+\//, '').replace(/\?.*$/, '').slice(0, 100)}`,
     source: String(v.seller?.name || 'Shopify store').slice(0, 60),
     domain: (v.seller?.domain || host(v.seller?.url || v.url) || '').replace(/^www\./, '').toLowerCase(),
+    // The address the shopper lands on (the shop's own website, when it has one).
+    site: host(v.url) || host(v.seller?.url),
     title: String(p.title || v.title || '').slice(0, 160),
     price,
     currency: String(v.price.currency || ''),

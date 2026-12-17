@@ -154,7 +154,7 @@ test('Shopify Catalog: photo search request, pre-loved first, own shop left out'
   const cat = createShopCatalog({ clientId: 'cid', clientSecret: 'sec', excludeDomains: ['ppoeesque.com'], fetchImpl });
   const out = await cat.searchByImage('/9j/abc', { query: 'Black blazer', country: 'DE', maxPrice: 300 });
   assert.deepEqual(out.map(d => d.id), ['shop:ProductVariant/a', 'shop:ProductVariant/b']);
-  assert.deepEqual(out[0], { id: 'shop:ProductVariant/a', source: 'Shop a', domain: 'resale.example', title: 'Blazer a', price: 225, currency: 'EUR', was: 2680, off: 92, condition: 'Pre-owned', preloved: true, image: 'https://cdn.shopify.com/a.jpg?width=600', url: 'https://resale.example/products/a?variant=1&_gsid=abc&utm_source=shopify' });
+  assert.deepEqual(out[0], { id: 'shop:ProductVariant/a', source: 'Shop a', domain: 'resale.example', site: 'resale.example', title: 'Blazer a', price: 225, currency: 'EUR', was: 2680, off: 92, condition: 'Pre-owned', preloved: true, image: 'https://cdn.shopify.com/a.jpg?width=600', url: 'https://resale.example/products/a?variant=1&_gsid=abc&utm_source=shopify' });
   const search = calls.filter(c => c.catalog);
   assert.equal(calls[0].token.grant_type, 'client_credentials');
   assert.equal(search.length, 2);

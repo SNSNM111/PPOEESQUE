@@ -3,7 +3,7 @@
 *Find the look. Not the copy.* Shoppers upload a photo of an outfit. The app picks out each piece and, when it recognises it, tells the piece's story: likely designer, collection and era, why it matters, what to check before buying, and a rough pre-loved price next to the price range of the listings found. It shows matching pieces from the PPOEESQUE shop first. Then come independent designers, pre-loved and archive pieces, and new pieces from the designer (on sale first) from other shops, using only free sources. Designers always come first; fast fashion comes last, marked High street (or is left out with `FAST_FASHION=hide`). If nothing fits, the shopper can ask PPOEESQUE to source the piece.
 
 - **Free account:** 3 photo searches a month; per piece, the top 6 pre-owned and top 6 new lookalikes.
-- **Member:** up to 100 searches a month (a fair-use cap), up to 36 pre-owned and 36 new lookalikes per piece, Google Lens results, saved deals.
+- **Member:** up to 100 searches a month (a fair-use cap), up to 36 pre-owned and 36 new lookalikes per piece, Google Shopping results (everyone gets them while `LENS_FOR=all`), saved deals.
 
 It has two parts:
 
@@ -15,7 +15,7 @@ Shopper's browser ──photo──▶ your server ──▶ Claude (what's in t
       ▲                          │──────▶ ppoeesque.com/products.json (your pieces)
       │                          │──────▶ Shopify Catalog (Shopify stores worldwide)
       │                          │──────▶ eBay (if keys are set)
-      └──── results ◀────────────┘──────▶ Google Lens via SerpApi (members, free plan)
+      └──── results ◀────────────┘──────▶ Google Shopping via SerpApi (free plan; Lens optional)
 ```
 
 ## Where the lookalikes come from (all free)
@@ -170,7 +170,7 @@ then see "Photo search is taking a break" and everything else keeps working. It 
 pauses when the credit runs out. `/health` shows `"photoSearch": "on"` or `"paused for this month"`.
 
 ## Privacy
-- The photo is sent to Anthropic to pick out the pieces. A crop of each piece is sent to the outside sources in use (Shopify Catalog, eBay, and for members SerpApi, which keeps it for 10 minutes). This server doesn't store photos.
+- The photo is sent to Anthropic to pick out the pieces. A crop of each piece is sent to the outside sources in use (Shopify Catalog, eBay, and SerpApi only if Google Lens is switched on, which keeps it for 10 minutes). Google Shopping gets only the piece's description, no picture. This server doesn't store photos.
 - Results are kept for 10 minutes at most, as Shopify Catalog's rules ask. Product links are used exactly as the sources return them.
 - The server stores only: the Shopify customer id, how many searches they used this month, and the deals they saved.
 - Add a line about photo search to your privacy policy.

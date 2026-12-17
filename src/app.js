@@ -6,7 +6,7 @@ import { approx, currencyFor } from './fx.js';
 import { mockListingSvg } from './mock.js';
 import { cleanAttrs, matchOwn } from './match.js';
 import { createCurator } from './curate.js';
-import { EXAMPLE } from './example.js';
+import { LOOKS } from './example.js';
 
 // The Find the look API as one fetch handler, so the same code runs on Cloudflare Workers and on Node.
 // The widget's files (public/) are served next to it: by Cloudflare's static assets, or by server.js.
@@ -88,19 +88,31 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
     return data;
   }
 
-  // The homepage's example: live listings for the pieces of one real photo (src/example.js), so
-  // the example only ever shows real pieces for sale. No sign-in and no Claude: the photo was read
-  // once, and only free sources without a monthly limit are searched. Kept 10 minutes per country.
+  // The homepage's example: a few real photos (src/example.js), and live listings for the pieces of
+  // one of them, so the example only ever shows real pieces for sale. No sign-in and no Claude: each
+  // photo was read once, and only free sources without a monthly limit are searched.
+  // GET /api/looks lists the photos and their pieces; GET /api/example?look=<key> searches one look,
+  // kept 10 minutes per look and country. Photos and tab pictures are served from /example/.
+  const looks = base => LOOKS.map(L => ({
+    key: L.key, label: L.label, alt: L.alt, credit: L.credit, width: L.width, height: L.height,
+    photo: new URL('/' + L.photo, base).href,
+    pieces: L.pieces.map(p => ({ key: p.key, label: p.label, designer: p.designer, box: p.box, thumb: new URL('/' + p.thumb, base).href }))
+  }));
   const exampleCache = new Map();
-  async function example(req) {
+  async function example(req, key) {
+    const look = LOOKS.find(L => L.key === key) || LOOKS[0];
     const { country, currency } = shopperOf(req, {});
-    const hit = exampleCache.get(country);
+    const id = `${look.key}:${country}`;
+    const hit = exampleCache.get(id);
     if (hit && Date.now() - hit.at < 10 * 60_000) return hit.data;
     const free = sources.filter(s => !s.left && !s.forUser);
-    const pieces = await Promise.all(EXAMPLE.map(async p => {
-      const opts = { query: p.label, country, currency, maxPrice: 0 };
+    const pieces = await Promise.all(look.pieces.map(async p => {
+      // The same search the finder makes: the likely designer, when recognised, comes first.
+      const designer = p.designer || '';
+      const query = (designer && !p.query.toLowerCase().includes(designer.toLowerCase()) ? `${designer} ${p.query}` : p.query).slice(0, 100);
+      const opts = { query, country, currency, maxPrice: 0 };
       const lists = await Promise.all(free.map(s => cached(s, p.image, opts).catch(err => { console.error(`[example] ${s.name}: ${err.message} ${err.detail || ''}`); return FAILED; })));
-      const { deals: all } = curator.curate(mix(lists.filter(l => Array.isArray(l))), {});
+      const { deals: all } = curator.curate(mix(lists.filter(l => Array.isArray(l))), { designer });
       for (const d of all) d.approx = d.currency === currency ? d.price : approx(d.price, d.currency, currency);
       // The same range the finder shows: the middle half of the pre-loved prices found.
       const pre = all.filter(d => d.preloved === true && Number.isFinite(d.approx)).map(d => d.approx).sort((a, b) => a - b);
@@ -114,9 +126,9 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         error: lists.length > 0 && lists.every(l => l === FAILED)
       };
     }));
-    const data = { country, currency, affiliate: free.some(s => s.affiliate), pieces };
+    const data = { country, currency, affiliate: free.some(s => s.affiliate), look: look.key, pieces };
     if (pieces.some(p => !p.error)) {
-      exampleCache.set(country, { at: Date.now(), data });
+      exampleCache.set(id, { at: Date.now(), data });
       if (exampleCache.size > 60) exampleCache.delete(exampleCache.keys().next().value);
     }
     return data;
@@ -256,7 +268,8 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
           // The average rating, for showing on the site: no sign-in needed.
           else if (pathname === '/api/rating-summary' && req.method === 'GET') res = json(200, await publicSummary());
           // The homepage's live example: no sign-in needed. Browsers may keep it 5 minutes.
-          else if (pathname === '/api/example' && req.method === 'GET') { res = json(200, await example(req)); res.headers.set('Cache-Control', 'public, max-age=300'); }
+          else if (pathname === '/api/example' && req.method === 'GET') { res = json(200, await example(req, searchParams.get('look'))); res.headers.set('Cache-Control', 'public, max-age=300'); }
+          else if (pathname === '/api/looks' && req.method === 'GET') { res = json(200, { looks: looks(req.url) }); res.headers.set('Cache-Control', 'public, max-age=3600'); }
           else res = await api(req, pathname, ctx);
         } catch (err) {
           console.error(`[api] ${pathname}: ${err.stack || err.message}`);

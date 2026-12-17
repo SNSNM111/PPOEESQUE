@@ -124,14 +124,31 @@ test('search: shop matches first, then pre-owned and new as separate sections; f
   assert.ok(member.links.some(l => l.url.includes('vinted.nl') && l.url.includes('Plein%20Sud')), 'falls back to the shop country');
 });
 
+test('homepage example: real photos with their pieces, served by the app', async () => {
+  const res = await fetch(base + '/api/looks', { headers: { Origin: 'https://ppoeesque.com' } });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('access-control-allow-origin'), 'https://ppoeesque.com');
+  const { looks } = await res.json();
+  assert.deepEqual(looks.map(l => l.key), ['denim', 'gown', 'wrap']);
+  for (const l of looks) {
+    assert.ok(l.label && l.alt && l.pieces.length > 0, l.key);
+    assert.equal((await fetch(l.photo)).headers.get('content-type'), 'image/jpeg', l.photo);
+    for (const p of l.pieces) {
+      assert.ok(p.label && p.box && !('image' in p), p.key);
+      assert.equal((await fetch(p.thumb)).status, 200, p.thumb);
+    }
+  }
+});
+
 test('homepage example: live listings for a real photo, no sign-in, no paid sources', async () => {
   const lens = globalThis.__lensCalls.length;
-  const res = await fetch(base + '/api/example', { headers: { Origin: 'https://ppoeesque.com' } });
+  const res = await fetch(base + '/api/example?look=denim', { headers: { Origin: 'https://ppoeesque.com' } });
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('access-control-allow-origin'), 'https://ppoeesque.com');
   assert.match(res.headers.get('cache-control'), /public/);
   const ex = await res.json();
-  assert.deepEqual(ex.pieces.map(p => p.key), ['top', 'bag', 'skirt']);
+  assert.equal(ex.look, 'denim');
+  assert.deepEqual(ex.pieces.map(p => p.key), ['jeans', 'top', 'sneakers']);
   for (const p of ex.pieces) {
     assert.ok(p.label && p.preowned.length > 0 && p.new.length > 0, p.key);
     assert.ok(p.preowned.length <= 6 && p.new.length <= 6);
@@ -139,8 +156,11 @@ test('homepage example: live listings for a real photo, no sign-in, no paid sour
     assert.ok(!p.range || p.range.low <= p.range.high);
   }
   assert.equal(globalThis.__lensCalls.length, lens, 'no paid or limited sources');
-  const again = await (await fetch(base + '/api/example')).json();
+  const again = await (await fetch(base + '/api/example?look=denim')).json();
   assert.deepEqual(again, ex, 'kept for 10 minutes');
+  const gown = await (await fetch(base + '/api/example?look=gown')).json();
+  assert.deepEqual(gown.pieces.map(p => p.key), ['gown']);
+  assert.equal((await (await fetch(base + '/api/example?look=nope')).json()).look, 'denim', 'unknown looks fall back to the first');
 });
 
 test('saved deals: add, list, remove', async () => {

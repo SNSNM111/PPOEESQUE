@@ -25,7 +25,16 @@ export function createLens({ apiKey = '', country = 'NL', monthlyLimit = 250, db
     const r = await fetchImpl(`https://serpapi.com/search.json?${params}`);
     const data = await r.json().catch(() => ({}));
     if (!r.ok || data.error) throw Object.assign(new Error(`SerpApi returned ${r.status}`), { detail: String(data.error || '').slice(0, 200) });
-    return (data.visual_matches || []).map(mapMatch).filter(Boolean);
+    const matches = Array.isArray(data.visual_matches) ? data.visual_matches : [];
+    const out = matches.map(mapMatch).filter(Boolean);
+    // For the owner's check (/api/search?key=<ratings key>): what Lens sent before listings without
+    // a price were left out.
+    Object.defineProperty(out, 'debug', { value: {
+      found: matches.length, kept: out.length,
+      sections: Object.keys(data).filter(k => Array.isArray(data[k])),
+      sample: matches.slice(0, 3).map(m => ({ source: String(m?.source || '').slice(0, 40), price: m?.price ?? null }))
+    } });
+    return out;
   }
 
   return { searchByImage, enabled, left };

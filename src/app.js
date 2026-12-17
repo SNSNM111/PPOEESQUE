@@ -170,10 +170,20 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       const query = (designer && !label.toLowerCase().includes(designer.toLowerCase()) ? `${designer} ${label}` : label).slice(0, 100);
       const opts = { query, country, currency, maxPrice: Math.max(0, Number(body.maxPrice) || 0) };
       const active = sources.filter(s => !s.forUser || s.forUser(user));
+      const errors = {};
       const [own, ...lists] = await Promise.all([
         catalog.list(ctx?.waitUntil?.bind(ctx)).then(ps => matchOwn(item, ps)).catch(err => { console.error(`[search] shop products: ${err.message}`); return []; }),
-        ...active.map(s => cached(s, body.image, opts).catch(err => { console.error(`[search] ${s.name}: ${err.message} ${err.detail || ''}`); return FAILED; }))
+        ...active.map(s => cached(s, body.image, opts).catch(err => {
+          errors[s.name] = `${err.message} ${err.detail || ''}`.trim().slice(0, 240);
+          console.error(`[search] ${s.name}: ${errors[s.name]}`);
+          return FAILED;
+        }))
       ]);
+      // The owner's check: with ?key=<ratings key>, say what each source returned.
+      const check = checkRatingsKey(new URL(req.url).searchParams.get('key'), config.tokenSecret)
+        ? { sources: active.map((s, i) => ({ name: s.name, ...(lists[i] === FAILED ? { error: errors[s.name] || 'failed' }
+          : lists[i] === null ? { skipped: true } : { found: lists[i].length, ...(lists[i].debug ? { debug: lists[i].debug } : {}) }) })) }
+        : {};
       const { deals: all, blocked } = curator.curate(mix(lists.filter(l => Array.isArray(l))), { designer });
       // approx: the price in the shopper's currency, roughly, for sorting, filtering and showing "≈".
       for (const d of all) d.approx = d.currency === currency ? d.price : approx(d.price, d.currency, currency);
@@ -201,7 +211,8 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         shipsTo: active.length && active.every(s => s.shipsTo) ? country : '',
         member: user.member,
         country,
-        currency
+        currency,
+        ...check
       });
     },
 

@@ -13,10 +13,10 @@ import type { Deal, Item, Results } from '../lib/types';
 
 export type Result = { status: 'loading' | 'done' | 'error'; data?: Results; msg?: string };
 
-// Pre-owned and new are kept apart, like on the website; new starts with independent designers.
+// New and pre-owned are kept apart, like on the website: new first, starting with independent designers.
 const SECTIONS: { k: 'pre' | 'new' | 'more'; title: string; groups: string[] }[] = [
-  { k: 'pre', title: 'Pre-owned', groups: ['original'] },
   { k: 'new', title: 'New', groups: ['independent', 'new'] },
+  { k: 'pre', title: 'Pre-owned', groups: ['original'] },
   { k: 'more', title: 'Other shops', groups: ['more'] }
 ];
 

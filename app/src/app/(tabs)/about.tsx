@@ -21,7 +21,7 @@ const STEPS = [
   ['You see a look', 'On Instagram, on the runway, on the street. Screenshot it.'],
   ['Upload the photo', 'Any photo works: a runway image, a screenshot or your own outfit.'],
   ['We read every piece', 'Each piece is picked out, with the likely designer and era when we recognise it.'],
-  ['Pre-owned and new, side by side', 'Originals from resale shops and new pieces from designers come first. High-street brands come last.'],
+  ['New and pre-owned, side by side', 'New pieces from designers and originals from resale shops come first. High-street brands come last.'],
   ['Save it, buy it, or ask us', 'Keep your finds, buy from the shop, or ask us to source it for you.']
 ];
 

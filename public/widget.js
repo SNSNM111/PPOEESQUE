@@ -23,7 +23,7 @@
   const KEEP = 'ppq-finder-state';
   // Outside listings are shown in sections: pre-owned and new kept apart (new starts with independent
   // designers), then listings whose condition the shop doesn't give.
-  const SECTIONS = [['pre', 'Pre-owned', ['original']], ['new', 'New', ['independent', 'new']], ['more', 'Other shops', ['more']]];
+  const SECTIONS = [['new', 'New', ['independent', 'new']], ['pre', 'Pre-owned', ['original']], ['more', 'Other shops', ['more']]];
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeUrl = u => (typeof u === 'string' && (u.startsWith('https://') || (u.startsWith('/') && !u.startsWith('//')) || (API && u.startsWith(API + '/'))) ? u : '');
@@ -471,11 +471,11 @@
     list = [...list.filter(d => !d.highStreet), ...list.filter(d => d.highStreet)];
     const filtered = st.saleOnly || st.hideHigh || st.maxPrice > 0;
     const parts = SECTIONS.map(([k, title, groups]) => ({ k, title, ds: list.filter(d => groups.includes(d.group || 'more')) }));
-    // The switch above the listings: All, Pre-owned or New, with how many of each.
+    // The switch above the listings: All, New or Pre-owned, with how many of each.
     const seg = $('ppqSeg');
     if (seg) seg.innerHTML = [{ k: 'all', title: 'All', ds: list }, ...parts.filter(p => p.k !== 'more')]
       .map(p => `<button type="button" data-act="cond" data-c="${p.k}" aria-pressed="${st.cond === p.k}">${esc(p.title)} <span>${p.ds.length}</span></button>`).join('');
-    // Pre-owned and New always get their heading, so it's clear when one of them found nothing.
+    // New and Pre-owned always get their heading, so it's clear when one of them found nothing.
     const shown = parts.filter(p => (st.cond === 'all' ? p.k !== 'more' || p.ds.length : p.k === st.cond));
     const lock = r.more > 0 ? `<article class="ppq-card ppq-lock"><div class="ppq-pic"><div><b>+${esc(r.more)} more</b><span>listings for members</span>${MEMBERSHIP ? `<a class="ppq-lock-cta" href="${esc(safeUrl(MEMBERSHIP) || '#')}">Become a member</a>` : ''}</div></div></article>` : '';
     const none = k => filtered ? 'None match these filters.'

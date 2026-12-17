@@ -152,7 +152,7 @@ export default function Find() {
                 {[
                   ['01', 'Upload a photo', 'Any look: a runway image, a screenshot or your own outfit.'],
                   ['02', 'We pick out every piece', 'With the likely designer and era when we recognise it.'],
-                  ['03', 'Pre-owned and new, side by side', 'Originals from resale shops and new pieces from designers come first. High-street brands come last.']
+                  ['03', 'New and pre-owned, side by side', 'New pieces from designers and originals from resale shops come first. High-street brands come last.']
                 ].map(([n, t, x]) => (
                   <View key={n} style={s.step}>
                     <Text style={s.stepN}>{n}</Text>

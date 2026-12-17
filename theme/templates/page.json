@@ -25,7 +25,7 @@
             "fold": true,
             "open": true,
             "fold_title": "Good to know.",
-            "text": "<p><strong>At PPOEESQUE.</strong> Our own edit comes first when we have something like it.</p><p><strong>Pre-owned.</strong> The original, second-hand, from resale shops around the world.</p><p><strong>New.</strong> The original, new, from the designer or the shops that stock them, and from independent designers with a point of view of their own. Pieces on sale come first.</p><p>Pre-owned and New each have their own section, and you can switch between All, Pre-owned and New.</p>"
+            "text": "<p><strong>At PPOEESQUE.</strong> Our own edit comes first when we have something like it.</p><p><strong>New.</strong> The original, new, from the designer or the shops that stock them, and from independent designers with a point of view of their own. Pieces on sale come first.</p><p><strong>Pre-owned.</strong> The original, second-hand, from resale shops around the world.</p><p>New and Pre-owned each have their own section, and you can switch between All, New and Pre-owned.</p>"
           }
         },
         "part_4": {
@@ -158,8 +158,8 @@
             "step_2_text": "Any photo works: a runway image, a screenshot or your own outfit.",
             "step_3_title": "We read every piece",
             "step_3_text": "Each piece is picked out, with the likely designer and era when we recognise it.",
-            "step_4_title": "Pre-owned and new, side by side",
-            "step_4_text": "Originals from resale shops and new pieces from designers come first. High-street brands come last.",
+            "step_4_title": "New and pre-owned, side by side",
+            "step_4_text": "New pieces from designers and originals from resale shops come first. High-street brands come last.",
             "step_5_title": "Save it, buy it, or ask us",
             "step_5_text": "Keep your finds, buy from the shop, or ask us to source it for you."
           }

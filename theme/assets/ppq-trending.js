@@ -221,9 +221,22 @@
       src.hidden = false;
     }
     // A link straight to one trend (#trend-skirts): go there once the page has its sections.
+    // The trends above it grow as their pieces arrive, which would push it off the screen, so it
+    // is put back in place for a few seconds, until the visitor scrolls or taps.
     if (location.hash.indexOf('#trend-') === 0) {
       var target = document.getElementById(location.hash.slice(1));
-      if (target) { load(target, target.dataset.key); target.scrollIntoView(); }
+      if (target && !target.hidden) {
+        load(target, target.dataset.key);
+        target.scrollIntoView();
+        var until = Date.now() + 7000, mine = false;
+        var hold = setInterval(function () {
+          if (mine || Date.now() > until) { clearInterval(hold); return; }
+          target.scrollIntoView();
+        }, 250);
+        ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) {
+          window.addEventListener(ev, function () { mine = true; }, { passive: true, once: true });
+        });
+      }
     }
   }
 

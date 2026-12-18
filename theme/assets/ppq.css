@@ -5844,3 +5844,9 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   .ppq-sdemo__card, .ppq-sc, .ppq-sc li, .ppq-sc__box, .ppq-sc__found, .ppq-sc__tiles i, .ppq-shops__pieces li, .ppq-sdemo .ppq-cta { animation: none !important; }
   .ppq-sways__more, .ppq-shops__facts dd, .ppq-shops__sticky { transition: none; }
 }
+
+/* ---------- Homepage in two parts (the finder section added twice, see its "Which part this block shows") ----------
+   The second part starts with the trending items, which bring their own space above. Its Ask band comes
+   after How it works, so it gets the room of a section above and below. */
+.ppq-home--rest { padding-top: 0; }
+.ppq-home--rest .ppq-askband { margin-block: clamp(56px, 7vw, 104px); }

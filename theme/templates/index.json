@@ -12,6 +12,23 @@
         "heading_2": "In one search.",
         "source_requests": "all",
         "membership_handle": "ppoeesque-membership",
+        "journey_on": true,
+        "hero_note": "Free to use, anywhere in the world",
+        "part": "top",
+        "ask_place": "end"
+      }
+    },
+    "sample": {
+      "type": "ppq-sample",
+      "settings": {
+        "fold": true
+      }
+    },
+    "more": {
+      "type": "ppq-find-the-look",
+      "settings": {
+        "api_url": "https://ppoeesque.nullarchive111.workers.dev",
+        "source_requests": "all",
         "promise_1_caption": "Street style, Florence",
         "promise_2_caption": "Piece by piece",
         "promise_3_caption": "On the rail, Montréal",
@@ -36,7 +53,6 @@
         "journey_step_4_text": "Listings for every piece from shops around the world, in one place. You buy from the shop itself.",
         "journey_step_5_title": "Save it, buy it, or ask us",
         "journey_step_5_text": "Keep your finds, buy from the shop, or ask for a piece you couldn't find.",
-        "hero_note": "Free to use, anywhere in the world",
         "hunt_on": false,
         "trend_on": true,
         "journey_short": true,
@@ -45,7 +61,9 @@
         "ask_step_2": "",
         "ask_step_3": "",
         "promise_photos_tint": false,
-        "promises_on": false
+        "promises_on": false,
+        "part": "rest",
+        "ask_place": "end"
       }
     },
     "join": {
@@ -90,6 +108,13 @@
         "open": false
       },
       "disabled": true
+    },
+    "reviews": {
+      "type": "ppq-reviews",
+      "disabled": true,
+      "settings": {
+        "empty_text": "Tried the finder? Tell us how it went."
+      }
     },
     "faq": {
       "type": "ppq-faq",
@@ -170,23 +195,6 @@
         "heading": "Good to know."
       }
     },
-    "news": {
-      "type": "ppq-newsletter",
-      "settings": {}
-    },
-    "sample": {
-      "type": "ppq-sample",
-      "settings": {
-        "fold": true
-      }
-    },
-    "reviews": {
-      "type": "ppq-reviews",
-      "disabled": true,
-      "settings": {
-        "empty_text": "Tried the finder? Tell us how it went."
-      }
-    },
     "partners": {
       "type": "ppq-partners",
       "settings": {
@@ -197,11 +205,16 @@
         "way_3": "",
         "button": "How to join"
       }
+    },
+    "news": {
+      "type": "ppq-newsletter",
+      "settings": {}
     }
   },
   "order": [
     "finder",
     "sample",
+    "more",
     "join",
     "reviews",
     "faq",

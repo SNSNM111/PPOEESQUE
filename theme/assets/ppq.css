@@ -5618,6 +5618,9 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   .ppq-fold:not([open]) > summary:hover .ppq-fold__plus { background: var(--ppq-fold-ink, #fff); color: var(--ppq-fold-bg, #000); transform: scale(1.1); }
 }
 @media (prefers-reduced-motion: reduce) { .ppq-fold:not([open]) .ppq-fold__plus { transition: none; } }
+/* With the Why PPOEESQUE cards switched off, How it works is the last thing in the finder section:
+   the example block then follows it directly, without a white strip between the two. */
+.shopify-section:has(> .ppq-home > .ppq-journey):not(:has(.ppq-why)) + .shopify-section > .ppq-fold { margin-top: 0; }
 
 /* The For sellers panel: the small label a little stronger than on the grey cards. */
 .ppq-partners__card--dark .ppq-partners__tag { opacity: 0.8; }

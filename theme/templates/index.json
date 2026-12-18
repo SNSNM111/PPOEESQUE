@@ -44,7 +44,8 @@
         "ask_step_1": "",
         "ask_step_2": "",
         "ask_step_3": "",
-        "promise_photos_tint": false
+        "promise_photos_tint": false,
+        "promises_on": false
       }
     },
     "join": {

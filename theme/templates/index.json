@@ -12,11 +12,11 @@
         "heading_2": "In one search.",
         "source_requests": "all",
         "membership_handle": "ppoeesque-membership",
-        "promise_1_caption": "Paul Poiret, c. 1920",
-        "promise_2_caption": "Inside label, 1930s",
-        "promise_3_caption": "Pre-loved sale",
-        "promise_4_caption": "Marché Vernaison, Paris",
-        "promise_credits": "<p>Photos from Wikimedia Commons, cropped and tinted: <a href=\"https://commons.wikimedia.org/wiki/File:Flonflon_MET_2005.191_label1.jpg\">Paul Poiret label</a>, The Metropolitan Museum of Art, <a href=\"https://creativecommons.org/publicdomain/zero/1.0/\">CC0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Jacket_(AM_2001.42.6-3).jpg\">jacket labels</a>, Auckland Museum, <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Cov_PreLoved-106.jpg\">pre-loved sale</a> by Cole Procter / Charlotte Doran Davies, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>; <a href=\"https://commons.wikimedia.org/wiki/File:Saint-Ouen-sur-Seine_(93)_March%C3%A9_aux_puces_978.jpg\">Marché Vernaison</a> by GFreihalter, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>.</p>",
+        "promise_1_caption": "Alexander McQueen",
+        "promise_2_caption": "Leather, up close",
+        "promise_3_caption": "The piece, in hand",
+        "promise_4_caption": "Paris Fashion Week",
+        "promise_credits": "<p>Photos from Wikimedia Commons, cropped: Alexander McQueen Autumn/Winter 2018 show, Paris, by Christopher Macsurak, <a href=\"https://creativecommons.org/licenses/by/2.0/\">CC BY 2.0</a>: <a href=\"https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(51000366541).jpg\">striped shirt</a>, <a href=\"https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(50999796563).jpg\">leather skirt</a>, <a href=\"https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(50999659018).jpg\">bag in hand</a>, <a href=\"https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(51000480077).jpg\">fringed bag</a>.</p>",
         "promise_1_title": "Designers first",
         "promise_1_text": "Originals and independent designers always come first. High-street brands only show up after them, marked High street, and you can hide them with one tap.",
         "promise_4_title": "Wherever you are",
@@ -43,7 +43,8 @@
         "ask_text": "Tell us what you're looking for. We look for it by hand, and the shops we work with can offer you theirs.",
         "ask_step_1": "",
         "ask_step_2": "",
-        "ask_step_3": ""
+        "ask_step_3": "",
+        "promise_photos_tint": false
       }
     },
     "join": {

@@ -1,4 +1,4 @@
-/* Trending items: the page (sections/ppq-trending.liquid) and the three rows on the homepage
+/* Trending items: the page (sections/ppq-trending.liquid) and the three rows on the homepage (one trend each)
    (snippets/ppq-trending-row.liquid). The trends and their categories come from the app, and each
    trend's pieces load when the visitor scrolls near it, so prices are fresh. Plain ASCII only. */
 (function () {
@@ -245,35 +245,39 @@
   }
   if (root) start();
 
-  /* The rows on the homepage: for a few trends (a different set every day), a few pieces each,
-     new and pre-owned in turn, in three rows that swipe sideways as one. Each trend fills its own
-     places, two trends at a time, so the first pieces show quickly. A category above the rows
-     shows that category's trends. Nothing to show at all: the section hides. */
+  /* The rows on the homepage: three trends (a different set every day), one row each, with the
+     trend's name above its pieces. A row shows the trend's pieces, new and pre-owned in turn, and
+     swipes sideways on its own. A category above the rows shows that category's trends. Nothing
+     to show at all: the section hides. */
   function row(strip) {
-    var track = $('[data-row]', strip), all = $('[data-all]', strip), catBox = $('[data-cats]', strip);
-    var prev = $('[data-prev]', strip), next = $('[data-next]', strip);
+    var rows = $('[data-rows]', strip), catBox = $('[data-cats]', strip);
     var links = strip.querySelectorAll('[data-all-link]');
-    var allUrl = strip.dataset.allUrl || (all ? all.getAttribute('href') : '') || '';
-    var many = Math.max(1, Number(strip.dataset.trends) || 6);
-    var CARDS = 24; // three rows of eight
+    var allUrl = strip.dataset.allUrl || '';
+    var many = Math.max(1, Number(strip.dataset.trends) || 3);
+    var PER = 10;  // pieces in a row
+    var WAIT = 6;  // grey places while a row loads
     var still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    var begun = false, tick = 0, list = null, turn = 0, kept = {};
+    var begun = false, tick = 0, list = null, turn = 0, kept = {}, live = [];
+    var LEFT = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>';
+    var RIGHT = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>';
+    var ARROW = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
 
     function arrows() {
-      var max = track.scrollWidth - track.clientWidth - 2;
-      prev.disabled = track.scrollLeft <= 2;
-      next.disabled = track.scrollLeft >= max;
+      live.forEach(function (r) {
+        var max = r.track.scrollWidth - r.track.clientWidth - 2;
+        r.prev.disabled = r.track.scrollLeft <= 2;
+        r.next.disabled = r.track.scrollLeft >= max;
+        // A row that fits on the screen needs no arrows.
+        r.nav.hidden = max <= 2;
+      });
     }
     function later() {
       if (tick) return;
       tick = requestAnimationFrame(function () { tick = 0; arrows(); });
     }
-    function step(dir) {
+    function step(track, dir) {
       track.scrollBy({ left: dir * Math.max(track.clientWidth * 0.8, 200), behavior: still ? 'auto' : 'smooth' });
     }
-    prev.addEventListener('click', function () { step(-1); });
-    next.addEventListener('click', function () { step(1); });
-    track.addEventListener('scroll', later, { passive: true });
     window.addEventListener('resize', later);
 
     /* n pieces of a trend: new and pre-owned in turn, new first. */
@@ -297,8 +301,21 @@
       return kept[key];
     }
 
-    /* Which trends to show: a different set every day. For All, one from each category in turn,
-       so women's and men's pieces, shoes, bags and accessories all show up. */
+    /* The Trending items page, on one category, and at one trend if a key is given. */
+    function to(cat, key) {
+      var u = allUrl + (cat === 'all' ? '' : (allUrl.indexOf('?') < 0 ? '?' : '&') + 'cat=' + encodeURIComponent(cat));
+      return key ? u + '#trend-' + key : u;
+    }
+    function count(cat) { return list.trends.filter(function (t) { return inCat(t, cat); }).length; }
+    function catTitle(cat) {
+      var name = '';
+      (list.categories || []).forEach(function (c) { if (c.key === cat) name = c.title; });
+      return name;
+    }
+
+    /* Which trends to show, one per row: a different set every day. For All, the first two
+       categories (women, men) each give a row and the others (shoes, bags, accessories) take
+       turns for the third, day by day. Each choice remembers the category it stands for. */
     function choose(cat) {
       var day = Math.floor(Date.now() / 86400000);
       var turned = function (pool) {
@@ -306,65 +323,107 @@
         for (var i = 0; i < pool.length; i++) out.push(pool[(day + i) % pool.length]);
         return out;
       };
+      var of = function (key) { return turned(list.trends.filter(function (t) { return inCat(t, key); })); };
       var cats = list.categories || [];
-      if (cat !== 'all' || !cats.length) return turned(list.trends.filter(function (t) { return inCat(t, cat); })).slice(0, many);
-      var pools = cats.map(function (c) { return turned(list.trends.filter(function (t) { return inCat(t, c.key); })); });
-      var out = [];
-      while (out.length < many && pools.some(function (p) { return p.length; })) {
+      if (cat !== 'all' || !cats.length) return of(cat).slice(0, many).map(function (t) { return { t: t, cat: cat }; });
+      var pools = cats.slice(0, 2).concat(turned(cats.slice(2))).map(function (c) { return { cat: c.key, pool: of(c.key) }; });
+      var out = [], seen = [];
+      while (out.length < many && pools.some(function (p) { return p.pool.length; })) {
         pools.forEach(function (p) {
-          while (p.length && out.length < many) {
-            var t = p.shift();
-            if (out.indexOf(t) < 0) { out.push(t); break; }
+          while (p.pool.length && out.length < many) {
+            var t = p.pool.shift();
+            if (seen.indexOf(t) < 0) { seen.push(t); out.push({ t: t, cat: p.cat }); break; }
           }
         });
       }
       return out;
     }
 
+    /* One row: the trend's name (it opens the trend on the Trending items page), arrows for a
+       mouse, grey places for its pieces, and a last tile that leads to more of its category. */
+    function make(t, home, cat) {
+      var box = el('div', 'ppq-trow__row');
+      box.setAttribute('role', 'group');
+      var id = 'ppq-trow-' + t.key;
+      box.setAttribute('aria-labelledby', id);
+
+      var head = el('div', 'ppq-trow__rowhead');
+      var names = el('div', 'ppq-trow__rowname');
+      var kinds = catNames(t, list.categories);
+      if (kinds) names.appendChild(el('p', 'ppq-label ppq-trow__rowkind', kinds));
+      var h = el('h3', 'ppq-trow__rowtitle');
+      h.id = id;
+      var a = el('a', '', t.title);
+      a.href = to(cat, t.key);
+      h.appendChild(a);
+      names.appendChild(h);
+      head.appendChild(names);
+
+      var nav = el('div', 'ppq-trow__nav');
+      nav.hidden = true;
+      var prev = el('button', 'ppq-trow__btn'), next = el('button', 'ppq-trow__btn');
+      prev.type = next.type = 'button';
+      prev.disabled = next.disabled = true;
+      prev.setAttribute('aria-label', 'Earlier items: ' + t.title);
+      next.setAttribute('aria-label', 'More items: ' + t.title);
+      prev.innerHTML = LEFT;
+      next.innerHTML = RIGHT;
+      nav.appendChild(prev);
+      nav.appendChild(next);
+      head.appendChild(nav);
+      box.appendChild(head);
+
+      var track = el('div', 'ppq-trow__track');
+      var waits = [];
+      for (var k = 0; k < WAIT; k++) {
+        var w = el('div', 'ppq-tr__card ppq-tr__card--wait');
+        w.setAttribute('aria-hidden', 'true');
+        w.appendChild(el('span', 'ppq-tr__pic'));
+        w.appendChild(el('span', 'ppq-tr__line'));
+        w.appendChild(el('span', 'ppq-tr__line ppq-tr__line--short'));
+        track.appendChild(w);
+        waits.push(w);
+      }
+      var all = el('a', 'ppq-trow__all');
+      all.href = to(home);
+      all.hidden = true;
+      var total = count(home), name = catTitle(home);
+      all.appendChild(el('span', 'ppq-label', (name ? name + ' \u00b7 ' : '') + total + (total === 1 ? ' trend' : ' trends')));
+      all.appendChild(el('b', '', name ? 'More in ' + name : 'See all trending items'));
+      var arrow = el('span', 'ppq-trow__allgo');
+      arrow.innerHTML = ARROW;
+      all.appendChild(arrow);
+      track.appendChild(all);
+      box.appendChild(track);
+
+      prev.addEventListener('click', function () { step(track, -1); });
+      next.addEventListener('click', function () { step(track, 1); });
+      track.addEventListener('scroll', later, { passive: true });
+      return { t: t, box: box, track: track, waits: waits, all: all, prev: prev, next: next, nav: nav };
+    }
+
     function show(cat) {
       var mine = ++turn;
       var chosen = choose(cat);
-      Array.prototype.forEach.call(track.querySelectorAll('.ppq-tr__card'), function (c) { c.remove(); });
-      all.hidden = true;
-      track.scrollLeft = 0;
+      rows.textContent = '';
+      live = [];
       strip.classList.remove('is-ready');
 
       // "See all" opens the Trending items page on the same category.
-      var href = allUrl + (cat === 'all' ? '' : (allUrl.indexOf('?') < 0 ? '?' : '&') + 'cat=' + encodeURIComponent(cat));
-      Array.prototype.forEach.call(links, function (a) { a.href = href; });
-      var count = $('[data-all-count]', strip);
-      if (count) {
-        var total = list.trends.filter(function (t) { return inCat(t, cat); }).length;
-        var name = '';
-        (list.categories || []).forEach(function (c) { if (c.key === cat) name = c.title + ' \u00b7 '; });
-        count.textContent = name + total + (total === 1 ? ' trend' : ' trends');
-      }
+      Array.prototype.forEach.call(links, function (a) { a.href = to(cat); });
 
-      // Grey places until the pieces arrive. A column is one trend's three pieces, and the trends
-      // take turns, column by column, so the first screen shows several of them.
-      var columns = Math.min(3, Math.max(1, Math.round(CARDS / 3 / Math.max(1, chosen.length))));
-      var per = columns * 3;
-      var places = chosen.map(function () { return []; });
-      for (var col = 0; col < columns; col++) {
-        chosen.forEach(function (t, i) {
-          for (var k = 0; k < 3; k++) {
-            var w = el('div', 'ppq-tr__card ppq-tr__card--wait');
-            w.setAttribute('aria-hidden', 'true');
-            w.appendChild(el('span', 'ppq-tr__pic'));
-            w.appendChild(el('span', 'ppq-tr__line'));
-            w.appendChild(el('span', 'ppq-tr__line ppq-tr__line--short'));
-            track.insertBefore(w, all);
-            places[i].push(w);
-          }
-        });
-      }
+      var built = chosen.map(function (c) { return make(c.t, c.cat, cat); });
+      built.forEach(function (b) { rows.appendChild(b.box); live.push(b); });
 
-      var at = 0, left = chosen.length, shown = 0;
+      var at = 0, left = built.length, shown = 0;
       function end() {
-        // Nothing at all on the first load: no section. Otherwise the last tile leads to the page.
+        // Nothing at all on the first load: no section.
         if (!shown && cat === 'all') { strip.hidden = true; return; }
-        all.hidden = false;
         strip.classList.add('is-ready');
+      }
+      function drop(b) {
+        b.box.remove();
+        live = live.filter(function (x) { return x !== b; });
       }
       function done() {
         if (mine !== turn) return;
@@ -373,24 +432,27 @@
         arrows();
       }
       function one() {
-        if (mine !== turn || at >= chosen.length) return;
-        var i = at++;
-        pieces(chosen[i].key).then(function (got) {
+        if (mine !== turn || at >= built.length) return;
+        var b = built[at++];
+        pieces(b.t.key).then(function (got) {
           if (mine !== turn) return;
-          var picked = mix(got, per);
-          places[i].forEach(function (w, k) {
-            if (!picked[k]) { w.remove(); return; }
-            var c = card(picked[k]);
+          var picked = mix(got, PER);
+          if (!picked.length) { drop(b); return; }
+          b.waits.forEach(function (w) { w.remove(); });
+          picked.forEach(function (p) {
+            var c = card(p);
             c.querySelector('img').addEventListener('error', later);
-            track.replaceChild(c, w);
-            shown++;
+            b.track.insertBefore(c, b.all);
           });
+          b.all.hidden = false;
+          shown += picked.length;
         }).catch(function () {
           if (mine !== turn) return;
-          places[i].forEach(function (w) { w.remove(); });
+          drop(b);
         }).then(function () { done(); one(); });
       }
-      if (!left) { end(); arrows(); return; }
+      if (!left) { end(); return; }
+      one();
       one();
       one();
     }

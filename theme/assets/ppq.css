@@ -5106,7 +5106,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   margin-top: 0;
 }
 
-/* The arrows are for a mouse. A finger swipes. */
+/* The arrows (one pair per row) are for a mouse. A finger swipes. */
 .ppq-trow__nav {
   display: none;
   gap: 8px;
@@ -5147,18 +5147,91 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   }
 }
 
-/* Three rows that swipe sideways as one. They run to the edge of the screen, so the next column
-   peeks in and asks to be swiped. Each column holds one trend's pieces. */
+/* Three rows, one trend each, with the trend's name above its pieces. Each row swipes sideways
+   on its own and runs to the edge of the screen, so the next piece peeks in and asks to be swiped. */
+.ppq-trow__row {
+  margin-top: clamp(30px, 3.6vw, 56px);
+}
+
+.ppq-trow__rows > .ppq-trow__row:first-child {
+  margin-top: clamp(22px, 2.6vw, 36px);
+}
+
+.ppq-trow__rowhead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+}
+
+.ppq-trow__rowname {
+  min-width: 0;
+}
+
+.ppq-trow__rowkind {
+  margin: 0 0 6px;
+  color: var(--ppq-mut);
+}
+
+.ppq-trow__rowtitle {
+  margin: 0;
+  font-family: var(--font-heading--family);
+  font-size: clamp(22px, 2.3vw, 34px);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  text-transform: none;
+  color: var(--ppq-ink);
+}
+
+.ppq-trow__rowtitle a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ppq-trow__rowtitle a:focus-visible {
+  outline: 2px solid var(--ppq-ink);
+  outline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .ppq-trow__rowtitle a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.14em;
+  }
+}
+
+/* The grey line that holds a row's name until it loads. */
+.ppq-trow__rowhead > .ppq-tr__line {
+  width: min(240px, 55%);
+  height: 24px;
+  margin: 0;
+}
+
+.ppq-trow__rowhead .ppq-trow__nav {
+  flex: none;
+}
+
+.ppq-trow__rowhead .ppq-trow__nav[hidden] {
+  display: none;
+}
+
+.ppq-trow__rowhead .ppq-trow__btn {
+  width: 40px;
+  height: 40px;
+}
+
 .ppq-trow__track {
   --gap: 10px;
   --w: calc((100% - var(--gap) * 2) / 2.6);
   display: grid;
-  grid-template-rows: repeat(3, auto);
   grid-auto-flow: column;
   grid-auto-columns: var(--w);
   align-items: start;
-  gap: 20px var(--gap);
-  margin: 20px calc(var(--ppq-gutter) * -1) 0;
+  gap: var(--gap);
+  margin: 14px calc(var(--ppq-gutter) * -1) 0;
   padding-inline: var(--ppq-gutter);
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -5202,7 +5275,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   .ppq-trow__track {
     --gap: 14px;
     --w: calc((100% - var(--gap) * 3) / 4.4);
-    gap: 26px var(--gap);
+    margin-top: 18px;
   }
 }
 
@@ -5218,29 +5291,32 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   }
 }
 
+/* On a desktop the pictures are large: five across, six on a wide screen. */
 @media screen and (min-width: 1000px) {
   .ppq-trow__track {
-    --gap: 16px;
-    --w: calc((100% - var(--gap) * 6) / 7);
-    gap: 28px var(--gap);
+    --gap: 18px;
+    --w: calc((100% - var(--gap) * 4) / 5);
+    margin-top: 22px;
+  }
+
+  .ppq-trow__track .ppq-tr__by {
+    margin-top: 12px;
   }
 }
 
 @media screen and (min-width: 1280px) {
   .ppq-trow__track {
-    --w: calc((100% - var(--gap) * 7) / 8);
+    --w: calc((100% - var(--gap) * 5) / 6);
   }
 }
 
-/* The last column, as tall as the three rows: on to the whole Trending items page. */
+/* The last tile of a row, as tall as a picture: on to more trends of its category. */
 .ppq-trow__all {
-  grid-row: 1 / -1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 16px;
-  align-self: stretch;
-  min-height: 240px;
+  aspect-ratio: 4 / 5;
   padding: clamp(14px, 1.6vw, 24px);
   background: var(--ppq-ink);
   color: #fff;
@@ -5263,13 +5339,15 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   letter-spacing: -0.03em;
 }
 
-.ppq-trow__all svg {
+.ppq-trow__allgo {
+  display: block;
   align-self: flex-end;
+  line-height: 0;
   transition: transform 0.3s ease;
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .ppq-trow__all:hover svg {
+  .ppq-trow__all:hover .ppq-trow__allgo {
     transform: translateX(6px);
   }
 }

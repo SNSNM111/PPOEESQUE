@@ -6,21 +6,28 @@
   read once by the finder, and the listings, prices and shops are whatever is for sale right now.
   The photos and their pieces come from the app (GET /api/looks, listings from /api/example?look=).
   To change them, the app's example is rebuilt; this section only holds the texts.
-  With "Keep it closed" on, the page shows one line ("See a real example") that opens the section,
-  so a short page stays short. The listings are only searched once it is opened.
+  With "Keep it closed" on, the page shows a block of colour instead: a big line ("See a real example
+  before you upload."), the example's photos and a round button. A tap opens the section, and the block
+  becomes a slim row with a Close button. The listings are only searched once it is opened.
 {%- endcomment -%}
 {%- liquid
   assign app = section.settings.app_url | default: 'https://ppoeesque.nullarchive111.workers.dev' | split: '?' | first
 -%}
 {%- if section.settings.fold -%}
-<details class="ppq-fold" id="example">
+<details class="ppq-fold" id="example"{% if section.settings.fold_bg != blank and section.settings.fold_ink != blank %} style="--ppq-fold-bg: {{ section.settings.fold_bg }}; --ppq-fold-ink: {{ section.settings.fold_ink }};"{% endif %}>
   <summary>
     <span class="ppq-container ppq-fold__row">
       <span class="ppq-fold__words">
-        <b class="ppq-label">{{ section.settings.fold_label | escape }}</b>
-        {%- if section.settings.fold_text != blank -%}<span>{{ section.settings.fold_text | escape }}</span>{%- endif -%}
+        <b class="ppq-fold__title">{{ section.settings.fold_label | escape }}{% if section.settings.fold_label_2 != blank %} <span>{{ section.settings.fold_label_2 | escape }}</span>{% endif %}</b>
+        {%- if section.settings.fold_text != blank -%}<span class="ppq-fold__text">{{ section.settings.fold_text | escape }}</span>{%- endif -%}
       </span>
-      <i class="ppq-fold__plus" aria-hidden="true"></i>
+      {%- comment -%} The example's photos, filled in by ppq-sample.js when the block gets close. {%- endcomment -%}
+      <span class="ppq-fold__peek" data-peek aria-hidden="true" hidden></span>
+      <span class="ppq-fold__go">
+        <span class="ppq-label ppq-fold__say ppq-fold__say--open">{{ section.settings.fold_open | escape }}</span>
+        <span class="ppq-label ppq-fold__say ppq-fold__say--close">{{ section.settings.fold_close | escape }}</span>
+        <i class="ppq-fold__plus" aria-hidden="true"></i>
+      </span>
     </span>
   </summary>
 {%- endif -%}
@@ -106,9 +113,14 @@
   "class": "ppq-section ppq-section--sample",
   "settings": [
     { "type": "paragraph", "content": "The photos and their pieces come from the app. Ask for the app's example to be rebuilt to change them." },
-    { "type": "checkbox", "id": "fold", "label": "Keep it closed until a visitor opens it", "info": "The page then shows one line that opens the example.", "default": false },
-    { "type": "text", "id": "fold_label", "label": "Closed: small label", "default": "See a real example" },
+    { "type": "checkbox", "id": "fold", "label": "Keep it closed until a visitor opens it", "info": "The page then shows a block of colour with a big line, the example's photos and a button that opens it.", "default": false },
+    { "type": "text", "id": "fold_label", "label": "Closed: big line", "default": "See a real example" },
+    { "type": "text", "id": "fold_label_2", "label": "Closed: big line, second part (lighter)", "default": "before you upload." },
     { "type": "text", "id": "fold_text", "label": "Closed: line under it", "default": "A real photo, and real listings for every piece in it." },
+    { "type": "text", "id": "fold_open", "label": "Closed: word next to the button", "default": "Open" },
+    { "type": "text", "id": "fold_close", "label": "Open: word next to the button", "default": "Close" },
+    { "type": "color", "id": "fold_bg", "label": "Closed: block colour", "default": "#5c0f1e" },
+    { "type": "color", "id": "fold_ink", "label": "Closed: text colour", "default": "#f6e9dc" },
     { "type": "text", "id": "kicker", "label": "Small label", "default": "Before you upload" },
     { "type": "text", "id": "heading", "label": "Heading", "default": "What your results" },
     { "type": "text", "id": "heading_2", "label": "Heading, second line (grey)", "default": "look like." },

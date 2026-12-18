@@ -1,6 +1,7 @@
 {%- comment -%}
   For sellers, on the homepage: one wide panel that links to the page where shops
   join (/?view=shops). It says what the marketplace is for a seller: shoppers ask, they offer.
+  The panel has its own two colours (panel and text), which swap when the pointer is over it.
   Clear the heading to hide the section. Clear the three ways (and the text) for a short strip:
   the label, the heading and the link only.
 {%- endcomment -%}
@@ -12,7 +13,7 @@
 <div class="ppq-partners{% if s.way_1 == blank %} ppq-partners--slim{% endif %}">
   <div class="ppq-container">
     {%- if s.kicker != blank -%}<p class="ppq-label ppq-kicker">{{ s.kicker | escape }}</p>{%- endif -%}
-    <a class="ppq-partners__card ppq-partners__card--dark ppq-partners__card--wide{% if s.way_1 == blank %} ppq-partners__card--slim{% endif %} ppq-reveal" href="{{ join_url }}">
+    <a class="ppq-partners__card ppq-partners__card--dark ppq-partners__card--wide{% if s.way_1 == blank %} ppq-partners__card--slim{% endif %} ppq-reveal" href="{{ join_url }}"{% if s.panel_color != blank and s.text_color != blank %} style="--ppq-sell-bg: {{ s.panel_color }}; --ppq-sell-ink: {{ s.text_color }};"{% endif %}>
       <div>
         <span class="ppq-label ppq-partners__tag">{{ s.tag | escape }}</span>
         <h2 class="ppq-partners__title">{{ s.heading | escape }}{% if s.heading_2 != blank %}<span>{{ s.heading_2 | escape }}</span>{% endif %}</h2>
@@ -96,6 +97,18 @@
       "id": "button",
       "label": "Link text",
       "default": "For sellers"
+    },
+    {
+      "type": "color",
+      "id": "panel_color",
+      "label": "Panel colour",
+      "default": "#f0dc9c"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text colour",
+      "default": "#5c0f1e"
     }
   ],
   "presets": [

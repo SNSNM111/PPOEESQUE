@@ -1,6 +1,7 @@
 /* Example results on the homepage: a few real photos, and real listings for each piece in them,
    searched live by the app. The photos and their pieces come from GET /api/looks; the listings for
    one photo from GET /api/example?look=<key> (kept 10 minutes). Pick a photo, tap a piece, sort.
+   When the section is kept closed, its closed block shows the photos as a preview (no listings yet).
    The first piece plays its "reading your photo" moment when the section scrolls into view. */
 (() => {
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -157,11 +158,15 @@
     tabBar.addEventListener('keydown', e => arrows(e, d => show(at + d, true)));
 
     let asked = false, seen = false;
+    // The photos are asked for once, by the closed block's preview or by the section itself.
+    let looksAsked = null;
+    const getLooks = () => looksAsked || (looksAsked = fetch(`${api}/api/looks`)
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+      .catch(err => { looksAsked = null; throw err; }));
     const load = () => {
       if (asked) return;
       asked = true;
-      fetch(`${api}/api/looks`)
-        .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+      getLooks()
         .then(d => {
           looks = (d.looks || []).filter(L => L && L.pieces && L.pieces.length);
           if (!looks.length) throw new Error('no looks');
@@ -193,6 +198,22 @@
         });
       });
     });
+
+    // Kept closed: show the photos in the closed block once it gets close. Nothing is searched yet.
+    const fold = root.closest('details.ppq-fold');
+    const peek = fold && fold.querySelector('[data-peek]');
+    if (peek) {
+      const fillPeek = () => getLooks().then(d => {
+        const pics = (d.looks || []).map(L => L && safe(L.photo)).filter(Boolean).slice(0, 3);
+        if (!pics.length) return;
+        peek.innerHTML = pics.map(u => `<img src="${esc(u)}" alt="" width="120" height="160" decoding="async">`).join('');
+        peek.hidden = false;
+      }).catch(() => {});
+      if ('IntersectionObserver' in window) {
+        const close = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { close.disconnect(); fillPeek(); } }, { rootMargin: '900px 0px' });
+        close.observe(fold);
+      } else fillPeek();
+    }
 
     // Load when the section gets close, and play the first piece once it is in view.
     if ('IntersectionObserver' in window) {

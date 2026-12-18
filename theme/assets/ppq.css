@@ -3822,7 +3822,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   background: #f3f3f1; color: var(--ppq-ink); text-decoration: none;
   transition: background-color 0.3s, color 0.3s;
 }
-.ppq-partners a.ppq-partners__card--dark { background: #000; color: #fff; }
+.ppq-partners a.ppq-partners__card--dark { background: var(--ppq-sell-bg, #000); color: var(--ppq-sell-ink, #fff); }
 .ppq-partners__tag { opacity: 0.6; }
 .ppq-partners__title {
   margin: auto 0 0; padding-top: 48px; max-width: 13ch;
@@ -3837,7 +3837,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 .ppq-partners__go::after { content: '→'; letter-spacing: 0; font-size: 14px; transition: transform 0.25s; }
 @media (hover: hover) {
   .ppq-partners a.ppq-partners__card:hover { background: #000; color: #fff; }
-  .ppq-partners a.ppq-partners__card--dark:hover { background: #f3f3f1; color: var(--ppq-ink); }
+  .ppq-partners a.ppq-partners__card--dark:hover { background: var(--ppq-sell-ink, #f3f3f1); color: var(--ppq-sell-bg, #000); }
   .ppq-partners a.ppq-partners__card:hover .ppq-partners__go::after { transform: translateX(6px); }
 }
 .ppq-partners a.ppq-partners__card:focus-visible { outline: 2px solid var(--ppq-ink); outline-offset: 3px; }
@@ -5610,3 +5610,41 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 .ppq-rv.is-empty .ppq-rv__box { margin-top: 22px; }
 .ppq-rv.is-empty .ppq-rv__box--out { padding: 0; background: none; }
 .ppq-rv.is-empty .ppq-rv__box--out h3, .ppq-rv.is-empty .ppq-rv__box--out .ppq-rv__mine { display: none; }
+
+/* ---------- The example, closed: a bold block that invites a tap (sections/ppq-sample.liquid) ----------
+   Closed, the row is a block of colour with a big two-tone line, the example's photos and a filled round
+   button. Open, it goes back to a slim row above the example, with a Close button. */
+.ppq-fold__title { font-size: var(--ppq-label); font-weight: 500; letter-spacing: var(--ppq-track); text-transform: uppercase; line-height: 1.4; }
+.ppq-fold__title span, .ppq-fold__peek, .ppq-fold__say { display: none; }
+.ppq-fold__go { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 14px; }
+.ppq-fold[open] .ppq-fold__say--close { display: inline; color: var(--ppq-mut); }
+
+.ppq-fold:not([open]) { border-top: 0; background: var(--ppq-fold-bg, #5c0f1e); color: var(--ppq-fold-ink, #f6e9dc); }
+.ppq-fold:not([open]) > summary:focus-visible { outline-color: var(--ppq-fold-ink, #f6e9dc); outline-offset: -4px; }
+.ppq-fold:not([open]) .ppq-fold__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 28px 16px; padding-block: clamp(40px, 5.6vw, 96px); }
+.ppq-fold:not([open]) .ppq-fold__words { grid-column: 1 / -1; gap: clamp(14px, 1.5vw, 22px); }
+.ppq-fold:not([open]) .ppq-fold__title { font-family: var(--font-heading--family); font-weight: 400; font-size: clamp(40px, 7.4vw, 64px); line-height: 0.96; letter-spacing: -0.045em; text-transform: none; }
+.ppq-fold:not([open]) .ppq-fold__title span { display: block; opacity: 0.5; }
+.ppq-fold:not([open]) .ppq-fold__words > .ppq-fold__text { max-width: 40ch; color: inherit; opacity: 0.78; font-size: clamp(16px, 1.3vw, 19px); }
+.ppq-fold:not([open]) .ppq-fold__peek:not([hidden]) { display: flex; gap: 6px; }
+.ppq-fold__peek img { display: block; width: clamp(58px, 17vw, 88px); height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
+.ppq-fold:not([open]) .ppq-fold__go { grid-column: 2; justify-self: end; }
+.ppq-fold:not([open]) .ppq-fold__say--open { display: inline; }
+.ppq-fold:not([open]) .ppq-fold__plus { width: 60px; height: 60px; border-color: var(--ppq-fold-ink, #f6e9dc); background: var(--ppq-fold-ink, #f6e9dc); color: var(--ppq-fold-bg, #5c0f1e); transition: transform 0.25s; }
+.ppq-fold:not([open]) .ppq-fold__plus::before, .ppq-fold:not([open]) .ppq-fold__plus::after { width: 20px; height: 1.5px; }
+@media screen and (min-width: 1100px) {
+  .ppq-fold:not([open]) .ppq-fold__row { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 24px clamp(28px, 4vw, 72px); }
+  .ppq-fold:not([open]) .ppq-fold__words { grid-column: auto; }
+  .ppq-fold:not([open]) .ppq-fold__go { grid-column: auto; }
+  .ppq-fold:not([open]) .ppq-fold__title { font-size: clamp(48px, 4.8vw, 80px); white-space: nowrap; }
+  .ppq-fold__peek img { width: clamp(92px, 9vw, 150px); }
+  .ppq-fold:not([open]) .ppq-fold__peek:not([hidden]) { gap: 8px; }
+  .ppq-fold:not([open]) .ppq-fold__plus { width: 76px; height: 76px; }
+}
+@media (hover: hover) {
+  .ppq-fold:not([open]) > summary:hover .ppq-fold__plus { background: var(--ppq-fold-ink, #f6e9dc); color: var(--ppq-fold-bg, #5c0f1e); transform: scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) { .ppq-fold:not([open]) .ppq-fold__plus { transition: none; } }
+
+/* The For sellers panel in its own two colours: the small label needs a little more weight on a light panel. */
+.ppq-partners__card--dark .ppq-partners__tag { opacity: 0.8; }

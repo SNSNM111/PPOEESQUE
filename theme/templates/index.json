@@ -181,6 +181,7 @@
     },
     "reviews": {
       "type": "ppq-reviews",
+      "disabled": true,
       "settings": {
         "empty_text": "Tried the finder? Tell us how it went."
       }

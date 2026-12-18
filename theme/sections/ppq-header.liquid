@@ -3,7 +3,7 @@
   The PPOEESQUE header: the menu links, the wordmark, then account and cart.
   Account and cart reuse the theme's own header actions, so the cart drawer keeps working.
   @example
-  <!-- Header group: wordmark centred; Find the look, Trending items, About and For shops on the left -->
+  <!-- Header group: wordmark centred; Find the look, Trending items, About and For sellers on the left -->
 {% endcomment %}
 {%- liquid
   assign about_url = section.settings.about_page.url | default: '/pages/about-us'
@@ -19,7 +19,7 @@
     assign finder_url = finder_page.url
   endif
   comment
-    For shops: one page for shops that want to sell through us, so the name says who it is for.
+    For sellers: one page for shops that want to sell through us, so the name says who it is for.
   endcomment
   assign shops_url = routes.root_url | append: '?view=shops'
   assign shops_label = section.settings.shops_label
@@ -71,7 +71,7 @@
     { "type": "text", "id": "trending_label", "label": "Trending items link", "default": "Trending items", "info": "Leave empty to hide it." },
     { "type": "page", "id": "about_page", "label": "About page" },
     { "type": "text", "id": "about_label", "label": "About link", "default": "About" },
-    { "type": "text", "id": "shops_label", "label": "For shops link", "default": "For shops", "info": "Leave empty to hide it." },
+    { "type": "text", "id": "shops_label", "label": "For sellers link", "default": "For sellers", "info": "Leave empty to hide it." },
     { "type": "select", "id": "actions_font", "label": "Account and cart font", "default": "body", "options": [ { "value": "body", "label": "Body" }, { "value": "heading", "label": "Heading" } ] }
   ],
   "presets": [{ "name": "PPOEESQUE header" }]

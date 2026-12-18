@@ -107,7 +107,7 @@ Visitors who aren't signed in and try to upload (the button on the photo, the up
 
 Every sign-in and sign-up link (the popup's two buttons and the header's **Sign in**) uses one address, built in `theme/snippets/ppq-login-url.liquid`: `/customer_authentication/login?return_to=/?ppq=welcome`. With Shopify's customer accounts, signing in and signing up are the same email-code step. Afterwards Shopify returns the shopper to the homepage, where the finder scrolls into view and a popup offers **Upload a photo** (phones only open the photo picker after a tap). To give the header a plain **Sign in** link instead of Shopify's account pop-up, the theme's `snippets/header-actions.liquid` is changed for signed-out visitors; signed-in customers still get Shopify's account menu. A copy is in `theme/snippets/`.
 
-**The homepage says each thing once.** In this order: the headline, the finder, a short **Can't find a piece? Ask for it.** box, three rows of trending items with their categories, *How it works* in three steps, the four promises, one line that opens a real example, reviews, four questions, a short **For shops** strip and the newsletter. To keep it short, a few parts are switched off or shortened, not deleted, and each has a switch in the theme editor (**Online Store → Themes → Customize**, on the homepage):
+**The homepage says each thing once.** In this order: the headline, the finder, a short **Can't find a piece? Ask for it.** box, three rows of trending items with their categories, *How it works* in three steps, the four promises, one line that opens a real example, reviews, four questions, a short **For sellers** strip and the newsletter. To keep it short, a few parts are switched off or shortened, not deleted, and each has a switch in the theme editor (**Online Store → Themes → Customize**, on the homepage):
 
 - **The problem, and the fix** (the black band with the Without/With switch) is off: tick **Show the black band under the finder** in the Find the look section to bring it back. The headline at the top already says it.
 - *How it works* shows three steps instead of five: **Show three steps instead of five** in the Find the look section. The About page still shows all five.
@@ -115,7 +115,7 @@ Every sign-in and sign-up link (the popup's two buttons and the header's **Sign 
 - **Example results** stays closed behind the line *See a real example*: untick **Keep it closed until a visitor opens it** in that section. Its listings are only searched once a visitor opens it.
 - **Reviews** stays short (one line and the button) until the first review is approved; then it shows the heading and the reviews by itself.
 - **Questions** shows four; the other four are hidden blocks (the eye icon next to each in the Questions section).
-- **For shops** is a short strip at the end of the page: fill in its text and the three ways again for the large panel.
+- **For sellers** is a short strip at the end of the page: fill in its text and the three ways again for the large panel.
 
 *How it works* is three steps that open one at a time, next to a small animated example: a freely licensed runway photo (the same one as in the customer journey, credited under it) drops in, a line scans it, boxes mark each piece and labels show what each turns out to be. It moves on by itself while on screen (not for visitors who turn off motion), and tapping a step jumps to it. Change the photo, the boxes and the labels under **How it works** in the homepage section.
 
@@ -135,9 +135,9 @@ After a photo search, shoppers can rate it from 1 (not useful) to 5 (spot on) an
 node -e "import('./src/token.js').then(m => console.log(m.ratingsKey(process.argv[1])))" "<your TOKEN_SECRET>"
 ```
 
-### For shops (pilot)
+### For sellers (pilot)
 
-One page for shops that sell designer pieces: vintage, archive and pre-owned shops, and boutiques that sell new. PPOEESQUE no longer invites designers to join. It lives at `https://<your shop>/?view=shops` (`theme/sections/ppq-shops.liquid`) and is linked in the menu, the footer and the homepage panel (`theme/sections/ppq-partners.liquid`) as **For shops**. It explains the marketplace from the seller's side ("Shoppers ask. You offer the piece."): answer shoppers' requests, show up in photo searches, and put the photo finder on their own website, where it searches only their own pieces. It's free for them during the pilot. The old For designers page (`/pages/for-designers`) sends its visitors there.
+One page for shops that sell designer pieces: vintage, archive and pre-owned shops, and boutiques that sell new. PPOEESQUE no longer invites designers to join. It lives at `https://<your shop>/?view=shops` (`theme/sections/ppq-shops.liquid`) and is linked in the menu, the footer and the homepage panel (`theme/sections/ppq-partners.liquid`) as **For sellers**. It explains the marketplace from the seller's side ("Shoppers ask. You offer the piece."): answer shoppers' requests, show up in photo searches, and put the photo finder on their own website, where it searches only their own pieces. It's free for them during the pilot. The old For designers page (`/pages/for-designers`) sends its visitors there.
 
 1. **A shop asks to join** at `https://<your shop>/?view=shops`. They fill in their shop's name, web address and email. You get a copy by email through the shop's contact form.
 2. **You approve it** on your private shops page: `https://<your worker address>/shops/admin?key=<key>`, with the same key as the ratings page. Approve, pause or remove a shop there, change how many searches it gets, and press **Email their link** to send the shop its dashboard link.
@@ -275,7 +275,7 @@ All settings are listed in `.env.example`.
 - `src/catalog.js`: reads and tags shop products
 - `src/match.js`: scores shop pieces against a detected piece
 - `src/trends.js`, `src/edit.js`: Trending now, the catalog page: the season's trends with their searches, and the rules for which listings may be shown
-- `src/shops.js`, `src/shopstore.js`, `public/embed.js`: PPOEESQUE for shops: sign-up, the owner's shops page, reading and tagging each shop's products, and the finder on a shop's own website
+- `src/shops.js`, `src/shopstore.js`, `public/embed.js`: PPOEESQUE for sellers: sign-up, the owner's shops page, reading and tagging each shop's products, and the finder on a shop's own website
 - `src/requests.js`, `src/reqstore.js`: Ask our shops: shoppers' requests for pieces, shops' offers and the owner's answers
 - `src/token.js`, `src/db.js` (SQLite file on Node), `src/config.js`, `src/mock.js`
 - `public/widget.js`, `public/widget.css`: the finder shown on the page

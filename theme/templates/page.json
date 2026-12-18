@@ -47,7 +47,7 @@
         "part_6": {
           "type": "part",
           "settings": {
-            "heading": "For shops",
+            "heading": "For sellers",
             "text": "<p>Vintage, archive and pre-owned shops, and boutiques that sell designer pieces, can be part of PPOEESQUE. Your pieces show when shoppers search with a photo, and you can answer their requests with pieces you sell. <a href=\"/?view=shops\">Here's how it works</a>.</p>",
             "fold": true
           }
@@ -138,8 +138,8 @@
         "d_intro": {
           "type": "intro",
           "settings": {
-            "title": "For shops",
-            "lead": "PPOEESQUE now works with shops. We're taking you to the page for shops."
+            "title": "For sellers",
+            "lead": "PPOEESQUE now works with shops. We're taking you to the page for sellers."
           }
         },
         "d_forward": {
@@ -153,7 +153,7 @@
           "settings": {
             "heading": "Shoppers ask. You offer the piece.",
             "text": "One page for vintage, archive and pre-owned shops, and for boutiques that sell designer pieces.",
-            "button": "For shops",
+            "button": "For sellers",
             "link": "https://ppoeesque.com/?view=shops"
           }
         }

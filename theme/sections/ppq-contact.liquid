@@ -63,7 +63,7 @@
   (function () {
     var box = document.getElementById('contact');
     if (!box) return;
-    // ?topic=source (or shops, press) picks the matching topic.
+    // ?topic=source (or sellers, press) picks the matching topic.
     var want = (new URLSearchParams(location.search).get('topic') || '').toLowerCase();
     var sel = box.querySelector('[data-topic]');
     if (want && sel) {
@@ -90,8 +90,8 @@
     { "type": "text", "id": "heading_2", "label": "Second line, in grey", "default": "We read every message." },
     { "type": "textarea", "id": "text", "label": "Text", "default": "A question about a find, a piece you want us to source, or a label you'd like us to know. Write to us and we'll reply by email." },
     { "type": "text", "id": "topic_label", "label": "Topic label", "default": "About" },
-    { "type": "textarea", "id": "topics", "label": "Topics, one per line", "default": "A question\nSource a piece for me\nFor shops\nPress\nSomething else" },
-    { "type": "text", "id": "designers_topic", "label": "Topic picked on the old For designers page", "default": "For shops" },
+    { "type": "textarea", "id": "topics", "label": "Topics, one per line", "default": "A question\nSource a piece for me\nFor sellers\nPress\nSomething else" },
+    { "type": "text", "id": "designers_topic", "label": "Topic picked on the old For designers page", "default": "For sellers" },
     { "type": "text", "id": "placeholder", "label": "Message hint", "default": "For a piece to source, add a link or describe it." },
     { "type": "text", "id": "button", "label": "Button", "default": "Send" },
     { "type": "text", "id": "success", "label": "After sending", "default": "Thank you. Your message is with us and we'll reply by email." },

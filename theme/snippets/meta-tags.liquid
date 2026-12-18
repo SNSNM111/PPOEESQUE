@@ -24,7 +24,7 @@
 
 {%- comment -%}
   PPOEESQUE: what search engines and link previews say. The homepage and its views (Trending now,
-  For shops) have no title or description of their own in Shopify, and About's description comes
+  For sellers) have no title or description of their own in Shopify, and About's description comes
   from old page text, so they are written here. A homepage title or description set in
   Online Store > Preferences wins over the ones here.
 {%- endcomment -%}
@@ -36,7 +36,7 @@
       assign ppq_title = 'Trending items: our 2027 trends'
       assign ppq_description = 'The trends PPOEESQUE picked for 2027, for women and men, with shoes, bags and accessories. Designer pieces you can shop now, new and pre-owned, each linking straight to the shop that sells it.'
     elsif template.suffix == 'shops'
-      assign ppq_title = 'For shops'
+      assign ppq_title = 'For sellers'
       assign ppq_description = 'For vintage, archive and pre-owned shops, and boutiques that sell designer pieces: shoppers ask for a piece or upload a look, and yours is shown to them, linked to your own shop. Free during our pilot.'
     elsif template.suffix == blank
       if page_title == shop.name

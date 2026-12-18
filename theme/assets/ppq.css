@@ -3724,7 +3724,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 .ppq-rv__form .ppq-cta[disabled] { opacity: 0.5; cursor: default; }
 .ppq-rv__msg { margin: 4px 0 0; min-height: 1.5em; font-size: 14px; color: var(--ppq-mut); }
 
-/* ---------- For shops (sections/ppq-shops.liquid) ---------- */
+/* ---------- For sellers (sections/ppq-shops.liquid) ---------- */
 .ppq-shops { color: var(--ppq-ink); }
 .ppq-shops [hidden] { display: none !important; }
 .ppq-shops__head { padding-block: clamp(72px, 10vw, 168px) clamp(56px, 7vw, 112px); }
@@ -5286,7 +5286,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   color: var(--ppq-mut);
 }
 
-/* ---------- For shops: requests from shoppers on the dashboard ---------- */
+/* ---------- For sellers: requests from shoppers on the dashboard ---------- */
 .ppq-shops__reqs { max-width: 980px; }
 .ppq-shops__req-list { margin-top: 28px; border-top: 1px solid var(--ppq-ink); }
 .ppq-shops__req { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 20px; padding: 24px 0; border-bottom: 1px solid var(--ppq-line); }

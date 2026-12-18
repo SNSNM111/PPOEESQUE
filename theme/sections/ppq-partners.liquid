@@ -1,5 +1,5 @@
 {%- comment -%}
-  For shops, on the homepage: one wide panel that links to the page where shops
+  For sellers, on the homepage: one wide panel that links to the page where shops
   join (/?view=shops). It says what the marketplace is for a seller: shoppers ask, they offer.
   Clear the heading to hide the section. Clear the three ways (and the text) for a short strip:
   the label, the heading and the link only.
@@ -33,7 +33,7 @@
 
 {% schema %}
 {
-  "name": "For shops",
+  "name": "For sellers",
   "tag": "section",
   "enabled_on": {
     "templates": [
@@ -52,7 +52,7 @@
       "type": "text",
       "id": "tag",
       "label": "Label in the panel",
-      "default": "For shops"
+      "default": "For sellers"
     },
     {
       "type": "text",
@@ -95,12 +95,12 @@
       "type": "text",
       "id": "button",
       "label": "Link text",
-      "default": "For shops"
+      "default": "For sellers"
     }
   ],
   "presets": [
     {
-      "name": "For shops"
+      "name": "For sellers"
     }
   ]
 }

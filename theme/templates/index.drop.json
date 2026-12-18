@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "main": {
+      "type": "ppq-drop",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

@@ -1,0 +1,325 @@
+{%- comment -%}
+  The drop page (/?view=drop, templates/index.drop.json).
+
+  A drop is a small set of pieces on sale for a fixed window. The pieces are the products of one
+  Shopify collection; the window is the two date settings. The page works out its state from the
+  real clock:
+    soon       no opening date yet: the sign-up only
+    scheduled  an opening date in the future: the date, a countdown, the sign-up
+    open       between opening and closing: a countdown to closing and the pieces
+    closed     after closing: a closed note and the sign-up for the next drop
+
+  Nothing here invents a date, a count or a stock level. The countdown runs on the two dates and
+  "Sold" comes from Shopify's stock. Buy buttons show only while the drop is open and "Buy buttons
+  on" is ticked (tick it once the store can take card payments).
+
+  People who join the list are added to Customers, agree to email marketing and get the
+  "drop-list" tag.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign drop = s.collection
+  assign now_ts = 'now' | date: '%s' | plus: 0
+  assign open_ts = 0
+  assign close_ts = 0
+  assign bad_date = false
+  comment
+    A date counts only when it is written exactly like 2027-03-05 18:00 (it is read in the shop's own
+    time zone). Shopify reads loosely written text as some date too ("maybe" becomes the first of May),
+    which would open or close the drop by accident, so anything else is ignored.
+  endcomment
+  assign opens_raw = s.opens_at | strip
+  assign closes_raw = s.closes_at | strip
+  if opens_raw != blank
+    assign c4 = opens_raw | slice: 4, 1
+    assign c7 = opens_raw | slice: 7, 1
+    assign c10 = opens_raw | slice: 10, 1
+    assign c13 = opens_raw | slice: 13, 1
+    assign year = opens_raw | slice: 0, 4 | plus: 0
+    if opens_raw.size == 16 and c4 == '-' and c7 == '-' and c10 == ' ' and c13 == ':' and year > 2000
+      assign open_ts = opens_raw | date: '%s' | plus: 0
+    endif
+    if open_ts < 1000000000
+      assign open_ts = 0
+      assign bad_date = true
+    endif
+  endif
+  if closes_raw != blank
+    assign c4 = closes_raw | slice: 4, 1
+    assign c7 = closes_raw | slice: 7, 1
+    assign c10 = closes_raw | slice: 10, 1
+    assign c13 = closes_raw | slice: 13, 1
+    assign year = closes_raw | slice: 0, 4 | plus: 0
+    if closes_raw.size == 16 and c4 == '-' and c7 == '-' and c10 == ' ' and c13 == ':' and year > 2000
+      assign close_ts = closes_raw | date: '%s' | plus: 0
+    endif
+    if close_ts < 1000000000 or close_ts <= open_ts
+      assign close_ts = 0
+      assign bad_date = true
+    endif
+  endif
+
+  assign state = 'soon'
+  if open_ts > 0
+    assign state = 'scheduled'
+    if now_ts >= open_ts
+      assign state = 'open'
+      if close_ts > 0 and now_ts >= close_ts
+        assign state = 'closed'
+      endif
+    endif
+  endif
+
+  assign show_pieces = false
+  if drop != blank
+    if state == 'open'
+      assign show_pieces = true
+    elsif state == 'scheduled' and s.show_before
+      assign show_pieces = true
+    elsif state == 'closed' and s.show_after
+      assign show_pieces = true
+    endif
+  endif
+
+  assign can_buy = false
+  if state == 'open' and s.buy_on
+    assign can_buy = true
+  endif
+
+  assign list_url = routes.root_url | append: '?view=drop'
+-%}
+<div class="ppq-dp" data-ppq-drop data-state="{{ state }}" data-open="{{ open_ts }}" data-close="{{ close_ts }}" data-opens-label="{{ s.clock_opens | escape }}" data-closes-label="{{ s.clock_closes | escape }}">
+  {%- if bad_date and request.design_mode -%}
+    <div class="ppq-container"><p class="ppq-dp__note ppq-dp__note--warn">Only you see this, in the editor: a date here can't be used, so it is ignored. Write dates like 2027-03-05 18:00, with the closing date after the opening date.</p></div>
+  {%- endif -%}
+  <div class="ppq-container ppq-dp__head">
+    <p class="ppq-label ppq-kicker">{{ s.kicker | escape }}</p>
+    <h1 class="ppq-title">
+      {{- s.name | escape -}}
+      <span>
+        {%- case state -%}
+          {%- when 'scheduled' -%}
+            {{ s.line_scheduled | escape }} <time datetime="{{ open_ts | date: '%Y-%m-%dT%H:%M:%S%z' }}" data-ts="{{ open_ts }}">{{ open_ts | date: '%A %-d %B, %H:%M' }}</time>.
+          {%- when 'open' -%}
+            {{ s.line_open | escape }}
+          {%- when 'closed' -%}
+            {{ s.line_closed | escape }}
+          {%- else -%}
+            {{ s.line_soon | escape }}
+        {%- endcase -%}
+      </span>
+    </h1>
+    {%- liquid
+      assign lede = s.text
+      if state == 'open' and s.text_open != blank
+        assign lede = s.text_open
+      elsif state == 'closed' and s.text_closed != blank
+        assign lede = s.text_closed
+      endif
+    -%}
+    {%- if lede != blank -%}<p class="ppq-dp__lede">{{ lede | escape }}</p>{%- endif -%}
+
+    {%- if state == 'scheduled' or state == 'open' -%}
+      {%- if state == 'scheduled' or close_ts > 0 -%}
+        <p class="ppq-dp__clock" data-clock hidden>
+          <span class="ppq-label" data-clock-label></span>
+          <span class="ppq-dp__time" data-clock-time></span>
+        </p>
+      {%- endif -%}
+    {%- endif -%}
+
+    {%- unless state == 'open' -%}
+      <a class="ppq-cta ppq-dp__jump" href="#drop-list">{{ s.jump | escape }}</a>
+    {%- endunless -%}
+  </div>
+
+  {%- if show_pieces -%}
+    {%- paginate drop.products by 100 -%}
+      {%- liquid
+        assign shown = 0
+        for product in drop.products
+          unless product.requires_selling_plan or product.gift_card?
+            assign shown = shown | plus: 1
+          endunless
+        endfor
+      -%}
+      {%- if shown > 0 -%}
+        <div class="ppq-container">
+          {%- if state == 'open' and s.buy_on == false and s.buy_off_note != blank -%}
+            <p class="ppq-dp__note">{{ s.buy_off_note | escape }}</p>
+          {%- endif -%}
+          <div class="ppq-dp__grid">
+            {%- for product in drop.products -%}
+              {%- if product.requires_selling_plan or product.gift_card? -%}{%- continue -%}{%- endif -%}
+              {%- liquid
+                assign first = product.selected_or_first_available_variant
+                assign sold = true
+                if product.available
+                  assign sold = false
+                endif
+              -%}
+              <article class="ppq-dp__card{% if sold %} is-sold{% endif %}">
+                <a class="ppq-dp__open" href="{{ product.url }}" data-piece="{{ product.id }}" aria-haspopup="dialog">
+                  <span class="ppq-dp__pic">
+                    {%- if product.featured_image -%}
+                      {{ product.featured_image | image_url: width: 1100 | image_tag: loading: 'lazy', widths: '360, 540, 720, 900, 1100', sizes: '(min-width: 1000px) 25vw, (min-width: 600px) 33vw, 50vw', alt: product.title }}
+                    {%- else -%}
+                      <span class="ppq-dp__nopic ppq-label">{{ s.no_photo | escape }}</span>
+                    {%- endif -%}
+                    {%- if sold -%}<span class="ppq-dp__flag ppq-label">{{ s.sold_label | escape }}</span>{%- endif -%}
+                  </span>
+                  {%- if product.vendor != blank and product.vendor != shop.name -%}<span class="ppq-label ppq-dp__by">{{ product.vendor | escape }}</span>{%- endif -%}
+                  <span class="ppq-dp__name">{{ product.title | escape }}</span>
+                  <span class="ppq-dp__price">{% if product.price_varies %}{{ s.from_label | escape }} {% endif %}{{ product.price | money }}{% if product.compare_at_price > product.price %} <s>{{ product.compare_at_price | money }}</s>{% endif %}</span>
+                </a>
+
+                <dialog class="ppq-dp__sheet" id="ppq-piece-{{ product.id }}" aria-label="{{ product.title | escape }}">
+                  <div class="ppq-dp__sheet-in">
+                    <button type="button" class="ppq-dp__close ppq-label" data-close>{{ s.close_label | escape }}</button>
+                    <div class="ppq-dp__gallery">
+                      {%- for image in product.images limit: 8 -%}
+                        {{ image | image_url: width: 1400 | image_tag: loading: 'lazy', widths: '540, 720, 900, 1100, 1400', sizes: '(min-width: 900px) 46vw, 100vw', alt: product.title }}
+                      {%- else -%}
+                        <span class="ppq-dp__nopic ppq-label">{{ s.no_photo | escape }}</span>
+                      {%- endfor -%}
+                    </div>
+                    <div class="ppq-dp__info">
+                      {%- if product.vendor != blank and product.vendor != shop.name -%}<p class="ppq-label ppq-dp__by">{{ product.vendor | escape }}</p>{%- endif -%}
+                      <h2 class="ppq-dp__sheet-name">{{ product.title | escape }}</h2>
+                      <p class="ppq-dp__sheet-price">{% if product.price_varies %}{{ s.from_label | escape }} {% endif %}{{ product.price | money }}{% if product.compare_at_price > product.price %} <s>{{ product.compare_at_price | money }}</s>{% endif %}</p>
+
+                      {%- if sold -%}
+                        <p class="ppq-dp__gone ppq-label">{{ s.sold_label | escape }}</p>
+                      {%- elsif can_buy -%}
+                        {%- form 'product', product, class: 'ppq-dp__buy' -%}
+                          {%- if product.has_only_default_variant -%}
+                            <input type="hidden" name="id" value="{{ first.id }}">
+                          {%- else -%}
+                            <fieldset class="ppq-dp__sizes">
+                              <legend class="ppq-label">{{ product.options | join: ' / ' | escape }}</legend>
+                              {%- for variant in product.variants -%}
+                                <label class="ppq-dp__size">
+                                  <input type="radio" name="id" value="{{ variant.id }}"{% if variant.available == false %} disabled{% elsif variant.id == first.id %} checked{% endif %}>
+                                  <span>{{ variant.title | escape }}</span>
+                                </label>
+                              {%- endfor -%}
+                            </fieldset>
+                          {%- endif -%}
+                          <input type="hidden" name="return_to" value="/checkout">
+                          <button type="submit" class="ppq-cta ppq-dp__buybtn">{{ s.buy_label | escape }}</button>
+                        {%- endform -%}
+                        {%- if s.buy_fine != blank -%}<p class="ppq-dp__fine">{{ s.buy_fine | escape }}</p>{%- endif -%}
+                      {%- endif -%}
+
+                      {%- if product.description != blank -%}<div class="ppq-dp__desc">{{ product.description }}</div>{%- endif -%}
+                    </div>
+                  </div>
+                </dialog>
+              </article>
+            {%- endfor -%}
+          </div>
+        </div>
+      {%- endif -%}
+    {%- endpaginate -%}
+  {%- endif -%}
+
+  <div class="ppq-dp__list" id="drop-list">
+    <div class="ppq-container ppq-dp__list-grid">
+      <div>
+        <p class="ppq-label ppq-kicker">{{ s.list_kicker | escape }}</p>
+        <h2 class="ppq-dp__h2">{{ s.list_heading | escape }}</h2>
+      </div>
+      <div>
+        {%- if s.list_text != blank -%}<p class="ppq-news__text">{{ s.list_text | escape }}</p>{%- endif -%}
+        {%- form 'customer', id: 'ppq-drop-form', class: 'ppq-news__form', return_to: list_url -%}
+          <input type="hidden" name="contact[tags]" value="drop-list">
+          {%- if form.posted_successfully? -%}
+            <p class="ppq-news__ok" role="status">{{ s.list_success | escape }}</p>
+          {%- else -%}
+            <div class="ppq-news__row" data-list-row>
+              <label class="ppq-news__field">
+                <span class="ppq-label">Email</span>
+                <input type="email" name="contact[email]" required autocomplete="email" spellcheck="false" autocapitalize="off">
+              </label>
+              <button type="submit" class="ppq-cta">{{ s.list_button | escape }}</button>
+            </div>
+            <p class="ppq-news__ok" role="status" data-list-ok hidden>{{ s.list_success | escape }}</p>
+            {%- if form.errors -%}<div class="ppq-news__err" role="alert">{{ form.errors | default_errors }}</div>{%- endif -%}
+          {%- endif -%}
+          {%- if s.list_fine != blank -%}<p class="ppq-news__fine">{{ s.list_fine | escape }}</p>{%- endif -%}
+        {%- endform -%}
+      </div>
+    </div>
+  </div>
+
+  {%- if s.steps_on -%}
+    <div class="ppq-container ppq-dp__steps">
+      <p class="ppq-label ppq-kicker">{{ s.steps_kicker | escape }}</p>
+      <ol class="ppq-dp__steps-list">
+        <li><span class="ppq-dp__n">01</span><h3>{{ s.step_1 | escape }}</h3><p>{{ s.step_1_text | escape }}</p></li>
+        <li><span class="ppq-dp__n">02</span><h3>{{ s.step_2 | escape }}</h3><p>{{ s.step_2_text | escape }}</p></li>
+        <li><span class="ppq-dp__n">03</span><h3>{{ s.step_3 | escape }}</h3><p>{{ s.step_3_text | escape }}</p></li>
+      </ol>
+    </div>
+  {%- endif -%}
+</div>
+<script src="{{ 'ppq-drop.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Drop",
+  "tag": "section",
+  "enabled_on": { "templates": ["index", "page"] },
+  "settings": [
+    { "type": "header", "content": "The drop" },
+    { "type": "text", "id": "kicker", "label": "Small label", "default": "Drops" },
+    { "type": "text", "id": "name", "label": "Name of the drop", "default": "Drop 01" },
+    { "type": "collection", "id": "collection", "label": "The pieces", "info": "The collection that holds this drop's pieces." },
+    { "type": "text", "id": "opens_at", "label": "Opens", "info": "Date and time, written like 2027-03-05 18:00. Leave empty until the date is fixed." },
+    { "type": "text", "id": "closes_at", "label": "Closes", "info": "Date and time, written like 2027-03-08 18:00." },
+    { "type": "checkbox", "id": "buy_on", "label": "Buy buttons on", "info": "Tick this once the store can take card payments. Until then the pieces show without a Buy button.", "default": false },
+    { "type": "checkbox", "id": "show_before", "label": "Show the pieces before the drop opens", "info": "As a preview, without Buy buttons.", "default": false },
+    { "type": "checkbox", "id": "show_after", "label": "Keep the pieces on the page after the drop closes", "info": "Without Buy buttons.", "default": false },
+
+    { "type": "header", "content": "Words at the top" },
+    { "type": "text", "id": "line_soon", "label": "Second line, before a date is set", "default": "In the making." },
+    { "type": "text", "id": "line_scheduled", "label": "Second line, once a date is set", "default": "Opens", "info": "The date is added after it." },
+    { "type": "text", "id": "line_open", "label": "Second line, while open", "default": "Open now." },
+    { "type": "text", "id": "line_closed", "label": "Second line, after closing", "default": "Closed." },
+    { "type": "textarea", "id": "text", "label": "Text, before the drop opens", "default": "A drop is a small edit of pieces from independent designers, on sale for 72 hours. The list hears the date first." },
+    { "type": "textarea", "id": "text_open", "label": "Text, while open", "default": "Chosen one by one. When the clock runs out, the drop closes." },
+    { "type": "textarea", "id": "text_closed", "label": "Text, after closing", "default": "This drop is closed. The list hears about the next one first." },
+    { "type": "text", "id": "jump", "label": "Button at the top", "default": "Join the list" },
+    { "type": "text", "id": "clock_opens", "label": "Countdown label, before opening", "default": "Opens in" },
+    { "type": "text", "id": "clock_closes", "label": "Countdown label, while open", "default": "Closes in" },
+
+    { "type": "header", "content": "The pieces" },
+    { "type": "text", "id": "buy_label", "label": "Buy button", "default": "Buy" },
+    { "type": "text", "id": "buy_fine", "label": "Small print under the Buy button", "info": "For example where a piece ships from and how returns work." },
+    { "type": "text", "id": "buy_off_note", "label": "Note while Buy buttons are off", "default": "Buying is not open yet." },
+    { "type": "text", "id": "sold_label", "label": "Sold label", "default": "Sold" },
+    { "type": "text", "id": "from_label", "label": "Before a price that depends on the size", "default": "From" },
+    { "type": "text", "id": "no_photo", "label": "When a piece has no photo yet", "default": "Photo to come" },
+    { "type": "text", "id": "close_label", "label": "Close button", "default": "Close" },
+
+    { "type": "header", "content": "The drop list" },
+    { "type": "text", "id": "list_kicker", "label": "Small label", "default": "The drop list" },
+    { "type": "text", "id": "list_heading", "label": "Heading", "default": "Get the drop first." },
+    { "type": "textarea", "id": "list_text", "label": "Text", "default": "We email you when a drop opens and again before it closes." },
+    { "type": "text", "id": "list_button", "label": "Button", "default": "Join the list" },
+    { "type": "text", "id": "list_success", "label": "After joining", "default": "You're on the list. We'll email you before the next drop opens." },
+    { "type": "text", "id": "list_fine", "label": "Small print", "default": "Unsubscribe anytime. We never share your email." },
+
+    { "type": "header", "content": "How a drop works" },
+    { "type": "checkbox", "id": "steps_on", "label": "Show the three steps", "default": true },
+    { "type": "text", "id": "steps_kicker", "label": "Small label", "default": "How a drop works" },
+    { "type": "text", "id": "step_1", "label": "Step 1", "default": "Join the list" },
+    { "type": "text", "id": "step_1_text", "label": "Step 1, text", "default": "The list hears the date before anyone else." },
+    { "type": "text", "id": "step_2", "label": "Step 2", "default": "The drop opens" },
+    { "type": "text", "id": "step_2_text", "label": "Step 2, text", "default": "A small edit of pieces, each one chosen by us." },
+    { "type": "text", "id": "step_3", "label": "Step 3", "default": "72 hours" },
+    { "type": "text", "id": "step_3_text", "label": "Step 3, text", "default": "When the clock runs out, the drop closes." }
+  ],
+  "presets": [{ "name": "Drop" }]
+}
+{% endschema %}

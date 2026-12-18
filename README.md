@@ -177,6 +177,24 @@ A copy of each new request is also sent through your shop's contact form (render
 
 For everything else there's a **Contact form** section (`theme/sections/ppq-contact.liquid`) at the bottom of the About page, at `/pages/about-us#contact`. It also uses the shop's contact form, so messages arrive at the store's contact email. The footer's Contact link, the homepage "Sourced for you" card and the app's Contact us all link there. Add `?topic=source`, `shops` or `press` to a link to choose the topic.
 
+### Drops
+A drop is a small set of pieces on sale for a fixed time, at `yourshop.com/?view=drop` (theme files `sections/ppq-drop.liquid`, `assets/ppq-drop.js`, `templates/index.drop.json`; the styles are under "Drop page" in `assets/ppq.css`; the menu link is **Drops link** in the header section and the footer link **Show the Drops link**).
+
+The page works out what to show from the real clock:
+- **No opening date yet:** "In the making." and the sign-up for the drop list.
+- **An opening date in the future:** the date, a countdown and the sign-up.
+- **Open:** a countdown to the closing time, and the pieces. A piece opens in a sheet with its photos, its text, its sizes and a Buy button that goes straight to checkout.
+- **Closed:** a closed note and the sign-up for the next drop.
+
+To run a drop:
+1. In **Products**, add each piece with the designer as **Vendor**, its photos, its price and its stock (1 for a single piece). Put the pieces in one collection, for example "Drop 01". Use only photos you have the designer's written permission to use.
+2. In **Online Store > Themes > Customize**, choose **Home page**, then **drop**, in the page list at the top, and click the **Drop** section. Pick the collection under **The pieces** and fill in **Opens** and **Closes**, written like `2027-03-05 18:00` (the shop's own time). A date written any other way is ignored, and the editor shows a note about it, so a typo can't open a drop.
+3. Tick **Buy buttons on** once the store can take card payments. Until then an open drop shows its pieces without a Buy button.
+
+Nothing on the page is made up: the countdown runs on the two dates, and "Sold" comes from Shopify's stock. When the clock reaches zero the page fetches itself again and changes by itself. Products that need a subscription plan (the membership) and gift cards are never shown as pieces.
+
+**The drop list.** The sign-up adds people to **Customers**, subscribed to email, with the tag `drop-list`, through the shop's own customer form and its spam check. Email the people with that tag when a drop opens and again before it closes, as the page promises. After someone joins, the store sends them back to the site; a few lines at the top of `layout/theme.liquid` make sure they land on the drop page, where it says "You're on the list".
+
 ### 5. Turn on memberships
 Members are customers with the tag `member` (change **Member customer tag** in the section to use another). Shopify's own free apps can sell the membership and keep the tag up to date:
 1. Create a product called **PPOEESQUE Membership** (handle `ppoeesque-membership`), not a physical product and without inventory tracking. Membership isn't advertised around the site: the finder only offers it when a shopper runs out of searches (a **Become a member** button with the price, as soon as it's for sale) and on the *+N more listings* card. A **Membership teaser** section is in the theme but hidden on the homepage; turn it on in the theme editor if you ever want it.

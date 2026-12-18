@@ -14,6 +14,22 @@
     {%- if template.name == 'product' and template.suffix == blank and product.handle == 'ppoeesque-membership' -%}
       <script>location.replace(location.pathname + '?view=membership' + location.hash);</script>
     {%- endif -%}
+    {%- comment -%}
+      The drop-list form (sections/ppq-drop.liquid) lives on /?view=drop. After someone joins, the
+      store sends them back with its own answer in the address, and may lose the "view=drop" part on
+      the way, which would show the homepage with no word about the sign-up. Coming from that form
+      (its name is in the address after the #) and not on the drop page: go to the drop page, and
+      keep the store's answer so the page can show "You're on the list" or the error.
+    {%- endcomment -%}
+    <script>
+      (function () {
+        if (location.hash !== '#ppq-drop-form') return;
+        var q = location.search.replace(/^\?/, '');
+        if (/(^|&)view=drop(&|$)/.test(q)) return;
+        q = q.replace(/(^|&)view=[^&]*?(\?|%3F|&|$)/i, '$1').replace(/^&|&$/g, '');
+        location.replace({{ routes.root_url | json }} + '?view=drop' + (q ? '&' + q : '') + '#ppq-drop-form');
+      })();
+    </script>
     {%- comment -%} The PPOEESQUE logo as the browser tab icon and the home-screen icon. {%- endcomment -%}
     <link rel="icon" type="image/png" sizes="192x192" href="{{ 'ppq-favicon-192.png' | asset_url }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ 'ppq-apple-touch-icon.png' | asset_url }}">

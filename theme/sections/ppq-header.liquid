@@ -3,7 +3,7 @@
   The PPOEESQUE header: the menu links, the wordmark, then account and cart.
   Account and cart reuse the theme's own header actions, so the cart drawer keeps working.
   @example
-  <!-- Header group: wordmark centred; Find the look, Trending items, About and For sellers on the left -->
+  <!-- Header group: wordmark centred; Find the look, Trending items, Drops, About and For sellers on the left -->
 {% endcomment %}
 {%- liquid
   assign about_url = section.settings.about_page.url | default: '/pages/about-us'
@@ -28,6 +28,11 @@
   endcomment
   assign trending_url = routes.root_url | append: '?view=trending'
   assign trending_label = section.settings.trending_label
+  comment
+    Drops: the drop page (templates/index.drop.json), where a drop's pieces go on sale and people join the drop list.
+  endcomment
+  assign drops_url = routes.root_url | append: '?view=drop'
+  assign drops_label = section.settings.drops_label
 -%}
 <div class="ppq-header">
   <div class="ppq-container ppq-header__row">
@@ -40,7 +45,7 @@
         if template.name == 'index' and finder_url == routes.root_url
           assign on_finder = true
         endif
-        if template.suffix == 'shops' or template.suffix == 'trending'
+        if template.suffix == 'shops' or template.suffix == 'trending' or template.suffix == 'drop'
           assign on_finder = false
         endif
       -%}
@@ -48,9 +53,20 @@
       {%- if trending_label != blank -%}
         <a href="{{ trending_url }}"{% if template.suffix == 'trending' %} aria-current="page"{% endif %}>{{ trending_label | escape }}</a>
       {%- endif -%}
-      <a href="{{ about_url }}"{% if request.path == about_url %} aria-current="page"{% endif %}>{{ about_label | escape }}</a>
-      {%- comment -%} For people who want to work with us: on phones these get a quieter row of their own. {%- endcomment -%}
-      {%- if shops_label != blank -%}<span class="ppq-header__break" aria-hidden="true"></span>{%- endif -%}
+      {%- if drops_label != blank -%}
+        <a href="{{ drops_url }}"{% if template.suffix == 'drop' %} aria-current="page"{% endif %}>{{ drops_label | escape }}</a>
+      {%- endif -%}
+      {%- comment -%}
+        On phones the menu has two rows: the pages to shop from, then, smaller and greyer, the pages about us.
+        Four links don't fit the first row, so with a Drops link About moves to the second.
+      {%- endcomment -%}
+      {%- if drops_label == blank -%}
+        <a href="{{ about_url }}"{% if request.path == about_url %} aria-current="page"{% endif %}>{{ about_label | escape }}</a>
+      {%- endif -%}
+      {%- if shops_label != blank or drops_label != blank -%}<span class="ppq-header__break" aria-hidden="true"></span>{%- endif -%}
+      {%- if drops_label != blank -%}
+        <a class="ppq-header__biz" href="{{ about_url }}"{% if request.path == about_url %} aria-current="page"{% endif %}>{{ about_label | escape }}</a>
+      {%- endif -%}
       {%- if shops_label != blank -%}
         <a class="ppq-header__biz" href="{{ shops_url }}"{% if template.suffix == 'shops' %} aria-current="page"{% endif %}>{{ shops_label | escape }}</a>
       {%- endif -%}
@@ -69,6 +85,7 @@
   "settings": [
     { "type": "text", "id": "home_label", "label": "Homepage link", "default": "Find the look" },
     { "type": "text", "id": "trending_label", "label": "Trending items link", "default": "Trending items", "info": "Leave empty to hide it." },
+    { "type": "text", "id": "drops_label", "label": "Drops link", "default": "Drops", "info": "Leave empty to hide it." },
     { "type": "page", "id": "about_page", "label": "About page" },
     { "type": "text", "id": "about_label", "label": "About link", "default": "About" },
     { "type": "text", "id": "shops_label", "label": "For sellers link", "default": "For sellers", "info": "Leave empty to hide it." },

@@ -1,6 +1,9 @@
 {%- comment -%}
   For sellers, one page: how the marketplace works for a seller (shoppers ask for a
   piece or upload a look, the seller's piece is shown to them), who it is for, and the sign-up.
+  The public part is made to be tapped: an example request to answer, the three ways one at a
+  time, "what do you sell" (also sets the form), and a live check of the shop's address
+  (POST /api/shops/check) that shows the seller a few of their own pieces.
   A seller comes back to the same page to see their dashboard (the link they get ends in #shop=...).
   The page lives at /?view=shops (templates/index.shops.json). Sign-ups go to the app
   (POST /api/shops/apply) and wait until the owner approves them on the private shops page
@@ -14,74 +17,158 @@
 <div class="ppq-shops" data-ppq-shops data-api="{{ app | escape }}" data-here="{{ here | escape }}">
 
   <div data-join>
-    <div class="ppq-container ppq-shops__head">
-      <p class="ppq-label ppq-kicker">{{ section.settings.kicker | escape }}</p>
-      <h1 class="ppq-title">{{ section.settings.heading | escape }}{% if section.settings.heading_2 != blank %}<span>{{ section.settings.heading_2 | escape }}</span>{% endif %}</h1>
-      {%- if section.settings.text != blank -%}<p class="ppq-shops__lede">{{ section.settings.text | escape }}</p>{%- endif -%}
-      <a class="ppq-cta" href="#join">{{ section.settings.button | escape }}</a>
+    <div class="ppq-container ppq-shops__head ppq-shops__top">
+      <div class="ppq-shops__pitch">
+        <p class="ppq-label ppq-kicker">{{ section.settings.kicker | escape }}</p>
+        <h1 class="ppq-title">{{ section.settings.heading | escape }}{% if section.settings.heading_2 != blank %}<span>{{ section.settings.heading_2 | escape }}</span>{% endif %}</h1>
+        {%- if section.settings.text != blank -%}<p class="ppq-shops__lede">{{ section.settings.text | escape }}</p>{%- endif -%}
+        <a class="ppq-cta" href="#join" data-top-cta>{{ section.settings.button | escape }}</a>
+      </div>
+
+      {%- comment -%} A made-up request the visitor answers themselves, in three taps (assets/ppq-shops.js). {%- endcomment -%}
+      {%- if section.settings.ex_title != blank -%}
+        {%- assign ex_domain = section.settings.ex_link | split: '/' | first -%}
+        <div class="ppq-sdemo" data-demo data-step="1">
+          {%- if section.settings.demo_kicker != blank -%}<p class="ppq-label ppq-sdemo__kicker">{{ section.settings.demo_kicker | escape }}</p>{%- endif -%}
+          <ol class="ppq-sdemo__steps">
+            <li><button type="button" data-demo-go="1" aria-current="step"><i>01</i><span>{{ section.settings.demo_step_1 | escape }}</span></button></li>
+            <li><button type="button" data-demo-go="2"><i>02</i><span>{{ section.settings.demo_step_2 | escape }}</span></button></li>
+            <li><button type="button" data-demo-go="3"><i>03</i><span>{{ section.settings.demo_step_3 | escape }}</span></button></li>
+          </ol>
+          <div class="ppq-sdemo__stage" aria-live="polite">
+            <div class="ppq-sdemo__card" data-demo-card="1">
+              <span class="ppq-label">{{ section.settings.ex_label | escape }}</span>
+              <b>{{ section.settings.ex_title | escape }}</b>
+              {%- if section.settings.ex_meta != blank -%}<small>{{ section.settings.ex_meta | escape }}</small>{%- endif -%}
+              <button type="button" class="ppq-cta" data-demo-go="2">{{ section.settings.ex_button | escape }}</button>
+            </div>
+            <div class="ppq-sdemo__card" data-demo-card="2" hidden>
+              <span class="ppq-label">Your offer</span>
+              <b>Paste the link to your piece</b>
+              <span class="ppq-sdemo__field"><span data-demo-type data-text="{{ section.settings.ex_link | escape }}">{{ section.settings.ex_link | escape }}</span></span>
+              <button type="button" class="ppq-cta" data-demo-go="3">Send offer</button>
+            </div>
+            <div class="ppq-sdemo__card" data-demo-card="3" hidden>
+              <span class="ppq-label">What the shopper sees</span>
+              <span class="ppq-sdemo__piece">
+                <i class="ppq-sdemo__thumb" aria-hidden="true"><svg viewBox="0 0 48 48" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 15.5a3.5 3.5 0 1 1 5.3 3c-1.2.7-1.8 1.6-1.8 3V23M24 23 6.5 35c-1.3.9-.7 3 .9 3h33.2c1.6 0 2.2-2.1.9-3L24 23Z"/></svg></i>
+                <span><b>{{ section.settings.ex_title | escape }}</b><small>{{ section.settings.ex_price | escape }} &middot; Your shop</small></span>
+              </span>
+              <span class="ppq-sdemo__buy ppq-label">Buy at {{ ex_domain | escape }} <i aria-hidden="true">&rarr;</i></span>
+              <button type="button" class="ppq-sdemo__again" data-demo-go="1">Play again</button>
+            </div>
+          </div>
+          <p class="ppq-sdemo__note" data-demo-note data-n1="{{ section.settings.demo_note_1 | escape }}" data-n2="{{ section.settings.demo_note_2 | escape }}" data-n3="{{ section.settings.demo_note_3 | escape }}">{{ section.settings.demo_note_1 | escape }}</p>
+        </div>
+      {%- endif -%}
     </div>
 
-    {%- comment -%} The marketplace from the seller's side: three ways a shopper gets to their piece. {%- endcomment -%}
-    <div class="ppq-container">
+    {%- comment -%} The marketplace from the seller's side: three ways a shopper gets to their piece. One is open at a time, next to a small made-up scene of it. {%- endcomment -%}
+    <div class="ppq-container ppq-sways" data-ways>
       {%- if section.settings.ways_kicker != blank -%}<p class="ppq-label ppq-kicker">{{ section.settings.ways_kicker | escape }}</p>{%- endif -%}
-      <ol class="ppq-shops__steps ppq-shops__ways">
+      <ol class="ppq-sways__list">
         {%- for i in (1..3) -%}
           {%- liquid
             assign t_id = 'way_' | append: i | append: '_title'
             assign x_id = 'way_' | append: i | append: '_text'
           -%}
           {%- if section.settings[t_id] != blank -%}
-            <li class="ppq-reveal">
-              <span class="ppq-label">0{{ i }}</span>
-              <h2>{{ section.settings[t_id] | escape }}</h2>
-              <p>{{ section.settings[x_id] | escape }}</p>
-              {%- if i == 1 and section.settings.ex_title != blank -%}
-                <div class="ppq-shops__ticket">
-                  <span class="ppq-label">{{ section.settings.ex_label | escape }}</span>
-                  <b>{{ section.settings.ex_title | escape }}</b>
-                  {%- if section.settings.ex_meta != blank -%}<small>{{ section.settings.ex_meta | escape }}</small>{%- endif -%}
-                  {%- if section.settings.ex_button != blank -%}<i class="ppq-label">{{ section.settings.ex_button | escape }}</i>{%- endif -%}
-                </div>
-              {%- endif -%}
+            <li class="ppq-sways__way{% if i == 1 %} is-on{% endif %}" data-way="{{ i }}">
+              <button type="button" class="ppq-sways__tab" aria-expanded="{% if i == 1 %}true{% else %}false{% endif %}" aria-controls="ppq-way-{{ i }}">
+                <span class="ppq-label">0{{ i }}</span>
+                <b>{{ section.settings[t_id] | escape }}</b>
+                <i class="ppq-sways__plus" aria-hidden="true"></i>
+              </button>
+              <div class="ppq-sways__more" id="ppq-way-{{ i }}"><div><p>{{ section.settings[x_id] | escape }}</p></div></div>
+              <i class="ppq-sways__bar" aria-hidden="true"></i>
+              <div class="ppq-sways__scene" aria-hidden="true">
+                {%- case i -%}
+                  {%- when 1 -%}
+                    <div class="ppq-sc ppq-sc--board">
+                      <span class="ppq-label ppq-sc__tag">Example &middot; requests from shoppers</span>
+                      <ul>
+                        <li><span><b>{{ section.settings.ex_title | default: 'Black tailored jacket, 1990s' | escape }}</b><small>{{ section.settings.ex_meta | default: 'Size 38 · Up to €400' | escape }}</small></span><i class="ppq-label">Offer a piece</i></li>
+                        <li><span><b>Tan suede shoulder bag</b><small>Up to &euro;250</small></span><i class="ppq-label">Offer a piece</i></li>
+                        <li><span><b>Silver ballet flats</b><small>Size 39 &middot; Up to &euro;180</small></span><i class="ppq-label">Offer a piece</i></li>
+                      </ul>
+                    </div>
+                  {%- when 2 -%}
+                    <div class="ppq-sc ppq-sc--search">
+                      <span class="ppq-label ppq-sc__tag">Example &middot; a shopper&rsquo;s results</span>
+                      <div class="ppq-sc__row">
+                        <div class="ppq-sc__look">
+                          <img src="{{ 'ppq-look-1-sm.jpg' | asset_url }}" width="560" height="700" loading="lazy" alt="">
+                          <i class="ppq-sc__box ppq-sc__box--a"></i>
+                          <i class="ppq-sc__box ppq-sc__box--b"></i>
+                        </div>
+                        <ul class="ppq-sc__hits">
+                          <li class="is-yours"><span class="ppq-label">From your shop</span><b>Pink frame bag</b><small>&euro;240 &middot; {{ ex_domain | default: 'yourshop.com' | escape }}</small></li>
+                          <li><span class="ppq-label">Another shop</span><b>Grey over-the-knee boots</b><small>&euro;190</small></li>
+                        </ul>
+                      </div>
+                    </div>
+                  {%- when 3 -%}
+                    <div class="ppq-sc ppq-sc--site">
+                      <span class="ppq-label ppq-sc__tag">Example &middot; your own website</span>
+                      <div class="ppq-sc__browser">
+                        <div class="ppq-sc__bar"><i></i><i></i><i></i><span>{{ ex_domain | default: 'yourshop.com' | escape }}</span></div>
+                        <div class="ppq-sc__page">
+                          <b>Find the look</b>
+                          <span class="ppq-sc__drop"><i></i><span class="ppq-label">Add a photo</span></span>
+                          <span class="ppq-label ppq-sc__found">3 pieces we sell that match</span>
+                          <span class="ppq-sc__tiles"><i></i><i></i><i></i></span>
+                        </div>
+                      </div>
+                    </div>
+                {%- endcase -%}
+              </div>
             </li>
           {%- endif -%}
         {%- endfor -%}
       </ol>
     </div>
 
-    {%- comment -%} Who it is for: two kinds of shop, side by side. {%- endcomment -%}
+    {%- comment -%} Who it is for: two kinds of shop. Choosing one also sets "What you sell" in the form. {%- endcomment -%}
     {%- if section.settings.who_1_title != blank or section.settings.who_2_title != blank -%}
-      <div class="ppq-container">
+      <div class="ppq-container ppq-swho" data-who>
+        {%- if section.settings.who_kicker != blank -%}<p class="ppq-label ppq-kicker">{{ section.settings.who_kicker | escape }}</p>{%- endif -%}
         <div class="ppq-shops__who">
           {%- for i in (1..2) -%}
             {%- liquid
               assign g_id = 'who_' | append: i | append: '_tag'
               assign t_id = 'who_' | append: i | append: '_title'
               assign x_id = 'who_' | append: i | append: '_text'
+              assign kind = 'preowned'
+              if i == 2
+                assign kind = 'new'
+              endif
             -%}
             {%- if section.settings[t_id] != blank -%}
-              <div class="ppq-shops__panelwho{% if i == 2 %} ppq-shops__panelwho--dark{% endif %} ppq-reveal">
+              <button type="button" class="ppq-shops__panelwho ppq-reveal" data-kind="{{ kind }}" aria-pressed="false">
                 <span class="ppq-label">{{ section.settings[g_id] | escape }}</span>
-                <h2>{{ section.settings[t_id] | escape }}</h2>
-                <p>{{ section.settings[x_id] | escape }}</p>
-              </div>
+                <span class="ppq-shops__whot">{{ section.settings[t_id] | escape }}</span>
+                <span class="ppq-shops__whox">{{ section.settings[x_id] | escape }}</span>
+                <span class="ppq-label ppq-shops__pick"><i aria-hidden="true"></i><span>{{ section.settings.who_pick | escape }}</span><span>{{ section.settings.who_picked | escape }}</span></span>
+              </button>
             {%- endif -%}
           {%- endfor -%}
         </div>
+        <p class="ppq-shops__picked" data-picked hidden><span data-picked-text></span> <a href="#join">{{ section.settings.button | escape }}</a></p>
       </div>
     {%- endif -%}
 
     <div class="ppq-container">
-      <dl class="ppq-shops__facts">
+      {%- if section.settings.facts_kicker != blank -%}<p class="ppq-label ppq-kicker ppq-shops__factsk">{{ section.settings.facts_kicker | escape }}</p>{%- endif -%}
+      <dl class="ppq-shops__facts" data-facts>
         {%- for i in (1..4) -%}
           {%- liquid
             assign t_id = 'fact_' | append: i | append: '_title'
             assign x_id = 'fact_' | append: i | append: '_text'
           -%}
           {%- if section.settings[t_id] != blank -%}
-            <div class="ppq-reveal">
-              <dt>{{ section.settings[t_id] | escape }}</dt>
-              <dd>{{ section.settings[x_id] | escape }}</dd>
+            <div class="ppq-reveal{% if i == 1 %} is-open{% endif %}">
+              <dt><button type="button" aria-expanded="{% if i == 1 %}true{% else %}false{% endif %}" aria-controls="ppq-fact-{{ i }}"><span>{{ section.settings[t_id] | escape }}</span><i aria-hidden="true"></i></button></dt>
+              <dd id="ppq-fact-{{ i }}"><div><span>{{ section.settings[x_id] | escape }}</span></div></dd>
             </div>
           {%- endif -%}
         {%- endfor -%}
@@ -101,7 +188,7 @@
                 assign x_id = 'step_' | append: i | append: '_text'
               -%}
               {%- if section.settings[t_id] != blank -%}
-                <li><span class="ppq-label">0{{ i }}</span><div><b>{{ section.settings[t_id] | escape }}</b><p>{{ section.settings[x_id] | escape }}</p></div></li>
+                <li data-mini="{{ i }}"><span class="ppq-label">0{{ i }}</span><div><b>{{ section.settings[t_id] | escape }}</b><p>{{ section.settings[x_id] | escape }}</p>{% if i == 2 %}<p class="ppq-shops__mininote" data-mini-note hidden></p>{% endif %}</div></li>
               {%- endif -%}
             {%- endfor -%}
           </ol>
@@ -111,24 +198,30 @@
         </div>
         <form class="ppq-shops__form" data-form novalidate>
           <label class="ppq-shops__field">
+            <span class="ppq-label">Shop web address</span>
+            <input type="text" name="url" required maxlength="200" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="yourshop.com" data-url>
+          </label>
+          {%- comment -%} Filled in while the seller types the address: is there a shop here, and a few of its own pieces. {%- endcomment -%}
+          <div class="ppq-shops__found" data-found hidden aria-live="polite">
+            <p data-found-text></p>
+            <div data-found-more hidden>
+              <span class="ppq-label">How your pieces look to a shopper</span>
+              <ul class="ppq-shops__pieces" data-found-pieces></ul>
+            </div>
+          </div>
+          <label class="ppq-shops__field">
             <span class="ppq-label">Shop name</span>
             <input type="text" name="name" required maxlength="60" autocomplete="organization">
-          </label>
-          <label class="ppq-shops__field">
-            <span class="ppq-label">Shop web address</span>
-            <input type="text" name="url" required maxlength="200" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="yourshop.com">
           </label>
           <label class="ppq-shops__field">
             <span class="ppq-label">Your email</span>
             <input type="email" name="email" required maxlength="120" autocomplete="email" autocapitalize="off" spellcheck="false">
           </label>
-          <label class="ppq-shops__field">
-            <span class="ppq-label">What you sell</span>
-            <select name="kind">
-              <option value="new">New pieces</option>
-              <option value="preowned">Pre-owned, vintage, archive</option>
-            </select>
-          </label>
+          <fieldset class="ppq-shops__seg">
+            <legend class="ppq-label">What you sell</legend>
+            <label><input type="radio" name="kind" value="new" checked><span>New pieces</span></label>
+            <label><input type="radio" name="kind" value="preowned"><span>Pre-owned, vintage, archive</span></label>
+          </fieldset>
           <label class="ppq-shops__check">
             <input type="checkbox" name="listed" checked>
             <span>Also show my pieces in PPOEESQUE's own search results, linked to my shop.</span>
@@ -142,6 +235,9 @@
         </form>
       </div>
     </div>
+
+    {%- comment -%} Phones: the button follows the visitor between the top of the page and the form. {%- endcomment -%}
+    <a class="ppq-shops__sticky ppq-cta" href="#join" data-sticky>{{ section.settings.button | escape }}</a>
   </div>
 
   <div class="ppq-container ppq-shops__dash" data-dash hidden>
@@ -286,6 +382,90 @@
     },
     {
       "type": "header",
+      "content": "Try it: an example request (top of the page)"
+    },
+    {
+      "type": "text",
+      "id": "demo_kicker",
+      "label": "Small label",
+      "default": "Try it: answer a request"
+    },
+    {
+      "type": "text",
+      "id": "demo_step_1",
+      "label": "Step 1",
+      "default": "A shopper asks"
+    },
+    {
+      "type": "text",
+      "id": "demo_step_2",
+      "label": "Step 2",
+      "default": "You offer"
+    },
+    {
+      "type": "text",
+      "id": "demo_step_3",
+      "label": "Step 3",
+      "default": "They buy from you"
+    },
+    {
+      "type": "text",
+      "id": "ex_label",
+      "label": "Request: label",
+      "default": "Example request"
+    },
+    {
+      "type": "text",
+      "id": "ex_title",
+      "label": "Request: the piece",
+      "default": "Black tailored jacket, 1990s",
+      "info": "A made-up request the visitor answers in three taps. Clear it to hide the example."
+    },
+    {
+      "type": "text",
+      "id": "ex_meta",
+      "label": "Request: details",
+      "default": "Size 38 · Up to €400"
+    },
+    {
+      "type": "text",
+      "id": "ex_button",
+      "label": "Request: button",
+      "default": "Offer a piece"
+    },
+    {
+      "type": "text",
+      "id": "ex_link",
+      "label": "Your offer: example link",
+      "default": "yourshop.com/products/black-jacket",
+      "info": "No https:// in front."
+    },
+    {
+      "type": "text",
+      "id": "ex_price",
+      "label": "Your offer: example price",
+      "default": "€320"
+    },
+    {
+      "type": "textarea",
+      "id": "demo_note_1",
+      "label": "Line under step 1",
+      "default": "A shopper couldn’t find this piece anywhere, so they asked for it. Tap “Offer a piece”."
+    },
+    {
+      "type": "textarea",
+      "id": "demo_note_2",
+      "label": "Line under step 2",
+      "default": "You paste the link to the piece in your own shop. We read its name, price and photo from there."
+    },
+    {
+      "type": "textarea",
+      "id": "demo_note_3",
+      "label": "Line under step 3",
+      "default": "The shopper sees your piece and buys it on your website, at your price."
+    },
+    {
+      "type": "header",
       "content": "Three ways shoppers find a seller"
     },
     {
@@ -305,31 +485,6 @@
       "id": "way_1_text",
       "label": "Way 1 text",
       "default": "Shoppers ask for pieces they couldn't find. You see every open request and offer yours by pasting its link. They see your piece with its name, price and photo."
-    },
-    {
-      "type": "text",
-      "id": "ex_label",
-      "label": "Example request: label",
-      "default": "Example request"
-    },
-    {
-      "type": "text",
-      "id": "ex_title",
-      "label": "Example request: the piece",
-      "default": "Black tailored jacket, 1990s",
-      "info": "A made-up example shown under way 1. Clear it to hide the example."
-    },
-    {
-      "type": "text",
-      "id": "ex_meta",
-      "label": "Example request: details",
-      "default": "Size 38 · Up to €400"
-    },
-    {
-      "type": "text",
-      "id": "ex_button",
-      "label": "Example request: button",
-      "default": "Offer a piece"
     },
     {
       "type": "text",
@@ -357,7 +512,13 @@
     },
     {
       "type": "header",
-      "content": "Who it is for"
+      "content": "What do you sell? (two cards to choose from)"
+    },
+    {
+      "type": "text",
+      "id": "who_kicker",
+      "label": "Small label",
+      "default": "What do you sell?"
     },
     {
       "type": "text",
@@ -394,6 +555,18 @@
       "id": "who_2_text",
       "label": "Panel 2: text",
       "default": "Boutiques and online shops that sell designer pieces new. You don't need to be big: when a shopper is looking for a piece you stock, we show them yours."
+    },
+    {
+      "type": "text",
+      "id": "who_pick",
+      "label": "Card button",
+      "default": "This is me"
+    },
+    {
+      "type": "text",
+      "id": "who_picked",
+      "label": "Card button, once chosen",
+      "default": "Chosen"
     },
     {
       "type": "header",
@@ -438,6 +611,12 @@
     {
       "type": "header",
       "content": "Good to know"
+    },
+    {
+      "type": "text",
+      "id": "facts_kicker",
+      "label": "Small label",
+      "default": "Good to know"
     },
     {
       "type": "text",

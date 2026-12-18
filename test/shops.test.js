@@ -62,6 +62,29 @@ test('a web address as typed becomes a bare host', () => {
   for (const bad of ['', 'localhost', 'http://127.0.0.1', 'shop', 'https://10.0.0.8/x', 'router.local', 'a b.com']) assert.equal(cleanDomain(bad), '', bad);
 });
 
+test('the form can check a shop address before anyone joins', async () => {
+  const from = { 'x-forwarded-for': '10.9.9.1' };
+  const bad = await post('/api/shops/check', { url: 'not a shop' }, from);
+  assert.deepEqual([bad.status, (await bad.json()).error], [400, 'url']);
+  assert.deepEqual(await (await post('/api/shops/check', { url: 'not-shopify.com' }, from)).json(), { found: false });
+  const r = await (await post('/api/shops/check', { url: 'https://www.Atelier-Nine.com/collections/all' }, from)).json();
+  assert.deepEqual([r.found, r.name, r.domain, r.products, r.currency], [true, 'Atelier Nine', 'atelier-nine.com', 5, 'GBP']);
+  // Three pieces in stock, with a picture, a price and a link to the shop's own product page.
+  assert.deepEqual(r.pieces.map(p => p.title), ['Black tailored blazer', 'Light blue flare jeans', 'Red leather shoulder bag']);
+  assert.deepEqual(r.pieces[0], { title: 'Black tailored blazer', price: 120, image: 'https://cdn.shopify.com/s/files/1.jpg', url: 'https://atelier-nine.com/products/p-1' });
+  // Checking keeps nothing: the shop can still join afterwards.
+  assert.equal((await post('/api/shops/me', { id: 'shp_000000000000', key: 'x' })).status, 404);
+  // A visitor who keeps trying is asked to wait.
+  let last;
+  for (let i = 0; i < 20; i++) last = await post('/api/shops/check', { url: 'atelier-nine.com' }, { 'x-forwarded-for': '10.9.9.2' });
+  assert.equal(last.status, 200);
+  assert.equal((await post('/api/shops/check', { url: 'atelier-nine.com' }, { 'x-forwarded-for': '10.9.9.2' })).status, 429);
+  // The check looked at a few products for its preview. Start counting again, so the tests below
+  // still show that joining itself reads no products before the owner approves.
+  assert.ok(fetched.includes('atelier-nine.com/products.json'));
+  fetched.length = 0;
+});
+
 test('joining: the form is checked, and only Shopify shops get in', async () => {
   const ok = { name: 'Atelier Nine', url: 'https://www.atelier-nine.com/', email: 'Hello@Atelier-Nine.com', kind: 'new', listed: true };
   for (const [change, error] of [[{ name: 'A' }, 'name'], [{ email: 'nope' }, 'email'], [{ url: 'not a shop' }, 'url']]) {

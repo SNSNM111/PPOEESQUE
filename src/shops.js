@@ -61,6 +61,7 @@ export function createShops({ config, db, vision, requests = null, now = () => n
     };
   }
   const allowApply = hourly(5);
+  const allowCheck = hourly(20);
 
   // Short memories, so a shop's page views and searches don't each ask the store.
   const rows = new Map();      // shop id -> { at, shop }
@@ -100,6 +101,28 @@ export function createShops({ config, db, vision, requests = null, now = () => n
       try { landed = r.url ? cleanDomain(new URL(r.url).hostname) : ''; } catch { /* keep the typed one */ }
       return { name: oneLine(m.name, 60), currency: /^[A-Z]{3}$/.test(m.currency) ? m.currency : 'EUR', domain: landed || domain, alt, products: Math.max(0, Number(m.published_products_count) || 0) };
     } catch { return null; }
+  }
+
+  /** Up to three of a shop's own pieces that are in stock, from its public product list: what the
+   *  sign-up form shows a seller before they join. Nothing is kept. */
+  async function samplePieces(meta) {
+    try {
+      const r = await fetchImpl(`https://${meta.domain}/products.json?limit=8`, { headers: { Accept: 'application/json', 'User-Agent': UA }, signal: AbortSignal.timeout(6000) });
+      if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return [];
+      const text = await r.text();
+      if (text.length > 800_000) return [];
+      const list = JSON.parse(text)?.products, out = [];
+      for (const p of Array.isArray(list) ? list : []) {
+        const v = (Array.isArray(p?.variants) ? p.variants : []).find(x => x?.available), price = Number(v?.price);
+        let image = '';
+        try { const u = new URL(String(p?.images?.[0]?.src || '')); if (u.protocol === 'https:' && (u.hostname === 'cdn.shopify.com' || cleanDomain(u.hostname) === meta.domain)) image = u.href.slice(0, 400); } catch { /* no picture */ }
+        const title = oneLine(p?.title, 80), handle = String(p?.handle || '');
+        if (!image || !title || !(price > 0) || !/^[a-z0-9][a-z0-9_-]{0,200}$/i.test(handle)) continue;
+        out.push({ title, price: Math.round(price * 100) / 100, image, url: `https://${meta.domain}/products/${handle}` });
+        if (out.length >= 3) break;
+      }
+      return out;
+    } catch { return []; }
   }
 
   // Loading and tagging a shop's products, a bounded piece of work at a time: the product list at
@@ -183,6 +206,16 @@ export function createShops({ config, db, vision, requests = null, now = () => n
       if (!(await db.addShop(shop))) return json(409, { error: 'exists' });
       console.log(`[shops] ${shop.domain} asked to join (${meta.products} products)`);
       return json(200, { id: shop.id, key: shop.secret, name, domain: shop.domain, products: meta.products });
+    },
+    // The sign-up form checks the address while the seller is still typing the rest: is there a
+    // Shopify shop here, and what would a shopper see from it? Nothing is kept.
+    async '/api/shops/check'(body, req) {
+      const typed = cleanDomain(body.url);
+      if (!typed) return json(400, { error: 'url' });
+      if (!allowCheck(visitor(req))) return json(429, { error: 'slow_down' });
+      const meta = await readShop(typed);
+      if (!meta) return json(200, { found: false });
+      return json(200, { found: true, name: meta.name, domain: meta.domain, products: meta.products, currency: meta.currency, pieces: await samplePieces(meta) });
     },
     async '/api/shops/me'(body, req) {
       const shop = await owned(body);

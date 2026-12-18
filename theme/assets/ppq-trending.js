@@ -1,6 +1,6 @@
-/* Trending items: the page (sections/ppq-trending.liquid) and the row on the homepage
-   (snippets/ppq-trending-row.liquid). The trends come from the app, and each trend's pieces load
-   when the visitor scrolls near it, so prices are fresh. Plain ASCII only. */
+/* Trending items: the page (sections/ppq-trending.liquid) and the three rows on the homepage
+   (snippets/ppq-trending-row.liquid). The trends and their categories come from the app, and each
+   trend's pieces load when the visitor scrolls near it, so prices are fresh. Plain ASCII only. */
 (function () {
   if (window.ppqTrendingReady) return;
   window.ppqTrendingReady = true;
@@ -29,6 +29,29 @@
     return fetch(API + path).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
   }
   var two = function (n) { return (n < 10 ? '0' : '') + n; };
+
+  /* Categories: All first, then the ones the app lists (Women, Men, Shoes, Bags...). */
+  function inCat(t, cat) { return cat === 'all' || (t.cats || []).indexOf(cat) >= 0; }
+  function catNames(t, cats) {
+    return (cats || []).filter(function (c) { return (t.cats || []).indexOf(c.key) >= 0; }).map(function (c) { return c.title; }).join(', ');
+  }
+  function tabs(box, cats, current, pick) {
+    if (!box) return;
+    box.textContent = '';
+    if (!cats || !cats.length) { box.hidden = true; return; }
+    [{ key: 'all', title: 'All' }].concat(cats).forEach(function (c) {
+      var b = el('button', 'ppq-cat', c.title);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', c.key === current ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        if (b.getAttribute('aria-pressed') === 'true') return;
+        Array.prototype.forEach.call(box.children, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        pick(c.key);
+      });
+      box.appendChild(b);
+    });
+    box.hidden = false;
+  }
 
   function card(p) {
     var a = el('a', 'ppq-tr__card');
@@ -116,14 +139,15 @@
       });
     }, { rootMargin: '700px 0px' }) : null;
     box.textContent = '';
-    var names = [];
+    var names = [], items = [];
     list.trends.forEach(function (t, i) {
       var sec = el('section', 'ppq-tr__trend');
       sec.id = 'trend-' + t.key;
       sec.dataset.key = t.key;
       var wrap = el('div', 'ppq-container');
       var head = el('div', 'ppq-tr__thead');
-      head.appendChild(el('span', 'ppq-label ppq-tr__num', two(i + 1) + ' / ' + two(list.trends.length)));
+      var num = el('span', 'ppq-label ppq-tr__num', two(i + 1) + ' / ' + two(list.trends.length));
+      head.appendChild(num);
       head.appendChild(el('h2', 'ppq-tr__title', t.title));
       var side = el('div', 'ppq-tr__side');
       side.appendChild(el('p', 'ppq-tr__text', t.text));
@@ -150,14 +174,45 @@
       var a = el('a', '', t.title);
       a.href = '#trend-' + t.key;
       a.addEventListener('click', function () { load(sec, t.key); });
-      li.appendChild(el('span', 'ppq-label', two(i + 1)));
+      var liNum = el('span', 'ppq-label', two(i + 1));
+      li.appendChild(liNum);
       li.appendChild(a);
       ol.appendChild(li);
+      items.push({ t: t, sec: sec, li: li, num: num, liNum: liNum });
       t.sources.forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); });
 
       if (watch) watch.observe(sec); else load(sec, t.key);
     });
     index.hidden = !list.trends.length;
+
+    /* One category at a time: its trends, numbered again from 01. The address keeps the choice
+       (&cat=men), so a category can be linked to. A hidden trend loads once it is shown. */
+    function apply(cat) {
+      var total = list.trends.filter(function (t) { return inCat(t, cat); }).length, n = 0;
+      items.forEach(function (it) {
+        var on = inCat(it.t, cat);
+        it.sec.hidden = !on;
+        it.li.hidden = !on;
+        if (!on) return;
+        n++;
+        var kinds = catNames(it.t, list.categories);
+        it.num.textContent = two(n) + ' / ' + two(total) + (kinds ? ' \u00b7 ' + kinds : '');
+        it.liNum.textContent = two(n);
+      });
+      try {
+        var u = new URL(location.href);
+        if (cat === 'all') u.searchParams.delete('cat'); else u.searchParams.set('cat', cat);
+        history.replaceState(null, '', u.pathname + u.search + u.hash);
+      } catch (e) { /* the address stays as it was */ }
+    }
+    var first = 'all';
+    try {
+      var asked = new URLSearchParams(location.search).get('cat');
+      if (asked && (list.categories || []).some(function (c) { return c.key === asked; })) first = asked;
+    } catch (e) { /* no category asked for */ }
+    tabs($('[data-cats]'), list.categories, first, apply);
+    apply(first);
+
     var season = $('[data-season]');
     if (season && list.season) season.textContent = ' \u00b7 ' + list.season;
     var src = $('[data-sources]');
@@ -190,15 +245,19 @@
   }
   if (root) start();
 
-  /* The row on the homepage: for a few trends (a different set every day), one new and one
-     pre-owned piece each, side by side to swipe through. Trends load two at a time and each
-     fills its own places, so the first pieces show quickly. Nothing to show: the row hides. */
+  /* The rows on the homepage: for a few trends (a different set every day), a few pieces each,
+     new and pre-owned in turn, in three rows that swipe sideways as one. Each trend fills its own
+     places, two trends at a time, so the first pieces show quickly. A category above the rows
+     shows that category's trends. Nothing to show at all: the section hides. */
   function row(strip) {
-    var track = $('[data-row]', strip), all = $('[data-all]', strip);
+    var track = $('[data-row]', strip), all = $('[data-all]', strip), catBox = $('[data-cats]', strip);
     var prev = $('[data-prev]', strip), next = $('[data-next]', strip);
+    var links = strip.querySelectorAll('[data-all-link]');
+    var allUrl = strip.dataset.allUrl || (all ? all.getAttribute('href') : '') || '';
     var many = Math.max(1, Number(strip.dataset.trends) || 6);
+    var CARDS = 24; // three rows of eight
     var still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    var begun = false, tick = 0;
+    var begun = false, tick = 0, list = null, turn = 0, kept = {};
 
     function arrows() {
       var max = track.scrollWidth - track.clientWidth - 2;
@@ -217,71 +276,135 @@
     track.addEventListener('scroll', later, { passive: true });
     window.addEventListener('resize', later);
 
-    /* One new piece and one pre-owned piece of a trend, new first. */
-    function pair(pieces) {
+    /* n pieces of a trend: new and pre-owned in turn, new first. */
+    function mix(pieces, n) {
       var fresh = pieces.filter(function (p) { return !p.preloved; });
       var used = pieces.filter(function (p) { return p.preloved; });
-      return (fresh.length && used.length ? [fresh[0], used[0]] : pieces.slice(0, 2));
+      var out = [];
+      while (out.length < n && (fresh.length || used.length)) {
+        if (fresh.length) out.push(fresh.shift());
+        if (out.length < n && used.length) out.push(used.shift());
+      }
+      return out;
     }
 
-    function begin() {
-      if (begun) return;
-      begun = true;
-      get('/api/trends').then(function (list) {
-        var trends = list.trends || [];
-        if (!trends.length) throw new Error('none');
-        var day = Math.floor(Date.now() / 86400000);
-        var chosen = [];
-        for (var i = 0; i < Math.min(many, trends.length); i++) chosen.push(trends[(day + i) % trends.length]);
-        var season = $('[data-season]', strip);
-        if (season && list.season) season.textContent = ' \u00b7 ' + list.season;
-        var count = $('[data-all-count]', strip);
-        if (count) count.textContent = trends.length + ' trends';
+    /* A trend's pieces, asked for once and kept while the page is open. */
+    function pieces(key) {
+      if (!kept[key]) {
+        kept[key] = get('/api/trends/' + key + (COUNTRY ? '?country=' + encodeURIComponent(COUNTRY) : '')).then(function (d) { return d.pieces || []; });
+        kept[key].catch(function () { delete kept[key]; });
+      }
+      return kept[key];
+    }
 
-        // Two grey places per trend, in order, until its pieces arrive.
-        Array.prototype.forEach.call(track.querySelectorAll('[data-wait]'), function (w) { w.remove(); });
-        var places = chosen.map(function () {
-          var two = [];
-          for (var k = 0; k < 2; k++) {
+    /* Which trends to show: a different set every day. For All, one from each category in turn,
+       so women's and men's pieces, shoes, bags and accessories all show up. */
+    function choose(cat) {
+      var day = Math.floor(Date.now() / 86400000);
+      var turned = function (pool) {
+        var out = [];
+        for (var i = 0; i < pool.length; i++) out.push(pool[(day + i) % pool.length]);
+        return out;
+      };
+      var cats = list.categories || [];
+      if (cat !== 'all' || !cats.length) return turned(list.trends.filter(function (t) { return inCat(t, cat); })).slice(0, many);
+      var pools = cats.map(function (c) { return turned(list.trends.filter(function (t) { return inCat(t, c.key); })); });
+      var out = [];
+      while (out.length < many && pools.some(function (p) { return p.length; })) {
+        pools.forEach(function (p) {
+          while (p.length && out.length < many) {
+            var t = p.shift();
+            if (out.indexOf(t) < 0) { out.push(t); break; }
+          }
+        });
+      }
+      return out;
+    }
+
+    function show(cat) {
+      var mine = ++turn;
+      var chosen = choose(cat);
+      Array.prototype.forEach.call(track.querySelectorAll('.ppq-tr__card'), function (c) { c.remove(); });
+      all.hidden = true;
+      track.scrollLeft = 0;
+      strip.classList.remove('is-ready');
+
+      // "See all" opens the Trending items page on the same category.
+      var href = allUrl + (cat === 'all' ? '' : (allUrl.indexOf('?') < 0 ? '?' : '&') + 'cat=' + encodeURIComponent(cat));
+      Array.prototype.forEach.call(links, function (a) { a.href = href; });
+      var count = $('[data-all-count]', strip);
+      if (count) {
+        var total = list.trends.filter(function (t) { return inCat(t, cat); }).length;
+        var name = '';
+        (list.categories || []).forEach(function (c) { if (c.key === cat) name = c.title + ' \u00b7 '; });
+        count.textContent = name + total + (total === 1 ? ' trend' : ' trends');
+      }
+
+      // Grey places until the pieces arrive. A column is one trend's three pieces, and the trends
+      // take turns, column by column, so the first screen shows several of them.
+      var columns = Math.min(3, Math.max(1, Math.round(CARDS / 3 / Math.max(1, chosen.length))));
+      var per = columns * 3;
+      var places = chosen.map(function () { return []; });
+      for (var col = 0; col < columns; col++) {
+        chosen.forEach(function (t, i) {
+          for (var k = 0; k < 3; k++) {
             var w = el('div', 'ppq-tr__card ppq-tr__card--wait');
             w.setAttribute('aria-hidden', 'true');
             w.appendChild(el('span', 'ppq-tr__pic'));
             w.appendChild(el('span', 'ppq-tr__line'));
             w.appendChild(el('span', 'ppq-tr__line ppq-tr__line--short'));
             track.insertBefore(w, all);
-            two.push(w);
+            places[i].push(w);
           }
-          return two;
         });
+      }
 
-        var at = 0, left = chosen.length, shown = 0;
-        function done() {
-          left--;
-          if (!left) {
-            if (!shown) { strip.hidden = true; return; }
-            all.hidden = false;
-            strip.classList.add('is-ready');
-          }
-          arrows();
-        }
-        function one() {
-          if (at >= chosen.length) return;
-          var i = at++;
-          get('/api/trends/' + chosen[i].key + (COUNTRY ? '?country=' + encodeURIComponent(COUNTRY) : '')).then(function (data) {
-            var pieces = pair(data.pieces || []);
-            places[i].forEach(function (w, k) {
-              if (!pieces[k]) { w.remove(); return; }
-              var c = card(pieces[k]);
-              c.querySelector('img').addEventListener('error', later);
-              track.replaceChild(c, w);
-              shown++;
-            });
-          }).catch(function () {
-            places[i].forEach(function (w) { w.remove(); });
-          }).then(function () { done(); one(); });
-        }
-        one();
-        one();
+      var at = 0, left = chosen.length, shown = 0;
+      function end() {
+        // Nothing at all on the first load: no section. Otherwise the last tile leads to the page.
+        if (!shown && cat === 'all') { strip.hidden = true; return; }
+        all.hidden = false;
+        strip.classList.add('is-ready');
+      }
+      function done() {
+        if (mine !== turn) return;
+        left--;
+        if (!left) end();
+        arrows();
+      }
+      function one() {
+        if (mine !== turn || at >= chosen.length) return;
+        var i = at++;
+        pieces(chosen[i].key).then(function (got) {
+          if (mine !== turn) return;
+          var picked = mix(got, per);
+          places[i].forEach(function (w, k) {
+            if (!picked[k]) { w.remove(); return; }
+            var c = card(picked[k]);
+            c.querySelector('img').addEventListener('error', later);
+            track.replaceChild(c, w);
+            shown++;
+          });
+        }).catch(function () {
+          if (mine !== turn) return;
+          places[i].forEach(function (w) { w.remove(); });
+        }).then(function () { done(); one(); });
+      }
+      if (!left) { end(); arrows(); return; }
+      one();
+      one();
+    }
+
+    function begin() {
+      if (begun) return;
+      begun = true;
+      get('/api/trends').then(function (got) {
+        if (!got.trends || !got.trends.length) throw new Error('none');
+        list = got;
+        var season = $('[data-season]', strip);
+        if (season && list.season) season.textContent = ' \u00b7 ' + list.season;
+        tabs(catBox, list.categories, 'all', show);
+        show('all');
       }).catch(function () { strip.hidden = true; });
     }
 

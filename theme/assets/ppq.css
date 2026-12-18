@@ -3878,7 +3878,72 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   cursor: pointer;
 }
 
-/* The list of trends: a row to swipe on phones, two rows of five on wide screens. */
+/* Categories (All, Women, Men, Shoes, Bags...): on the homepage rows and on the Trending items
+   page. A line of words to tap; the chosen one is black and underlined. Swipes on a phone. */
+.ppq-cats {
+  display: flex;
+  gap: 0 clamp(20px, 2.4vw, 36px);
+  margin: clamp(22px, 3vw, 40px) calc(var(--ppq-gutter) * -1) 0;
+  padding-inline: var(--ppq-gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: inset 0 -1px 0 var(--ppq-line);
+}
+
+.ppq-cats::-webkit-scrollbar {
+  display: none;
+}
+
+.ppq-cats[hidden] {
+  display: none;
+}
+
+.ppq-cats--page {
+  margin-top: 0;
+  box-shadow: none;
+}
+
+.ppq-cat {
+  flex: none;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--ppq-label);
+  font-weight: 500;
+  letter-spacing: var(--ppq-track);
+  text-transform: uppercase;
+  color: var(--ppq-mut);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ppq-cat[aria-pressed='true'] {
+  color: var(--ppq-ink);
+  box-shadow: inset 0 -2px 0 var(--ppq-ink);
+}
+
+.ppq-cat:focus-visible {
+  outline: 2px solid var(--ppq-ink);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .ppq-cat:hover {
+    color: var(--ppq-ink);
+  }
+}
+
+.ppq-tr__trend[hidden],
+.ppq-tr__index li[hidden] {
+  display: none;
+}
+
+/* The list of trends: a row to swipe on phones, rows of five on wide screens. */
 .ppq-tr__index {
   border-top: 1px solid var(--ppq-line);
 }
@@ -5082,13 +5147,18 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   }
 }
 
-/* The row runs to the edge of the screen, so the next piece peeks in and asks to be swiped. */
+/* Three rows that swipe sideways as one. They run to the edge of the screen, so the next column
+   peeks in and asks to be swiped. Each column holds one trend's pieces. */
 .ppq-trow__track {
-  --gap: 12px;
-  --w: calc((100% - var(--gap) * 2) / 2.3);
-  display: flex;
-  gap: var(--gap);
-  margin: clamp(28px, 3.5vw, 52px) calc(var(--ppq-gutter) * -1) 0;
+  --gap: 10px;
+  --w: calc((100% - var(--gap) * 2) / 2.6);
+  display: grid;
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: var(--w);
+  align-items: start;
+  gap: 20px var(--gap);
+  margin: 20px calc(var(--ppq-gutter) * -1) 0;
   padding-inline: var(--ppq-gutter);
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -5103,15 +5173,36 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 }
 
 .ppq-trow__track > * {
-  flex: 0 0 var(--w);
-  width: var(--w);
+  min-width: 0;
   scroll-snap-align: start;
+}
+
+/* Three rows are tall, so the cards are kept short: one line for the name. */
+.ppq-trow__track .ppq-tr__pic {
+  aspect-ratio: 4 / 5;
+}
+
+.ppq-trow__track .ppq-tr__by {
+  margin-top: 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ppq-trow__track .ppq-tr__name {
+  margin-top: 3px;
+  -webkit-line-clamp: 1;
+}
+
+.ppq-trow__track .ppq-tr__price {
+  margin-top: 4px;
 }
 
 @media screen and (min-width: 600px) {
   .ppq-trow__track {
-    --gap: 16px;
-    --w: calc((100% - var(--gap) * 3) / 3.4);
+    --gap: 14px;
+    --w: calc((100% - var(--gap) * 3) / 4.4);
+    gap: 26px var(--gap);
   }
 }
 
@@ -5129,19 +5220,27 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 
 @media screen and (min-width: 1000px) {
   .ppq-trow__track {
-    --gap: 20px;
-    --w: calc((100% - var(--gap) * 4) / 5);
+    --gap: 16px;
+    --w: calc((100% - var(--gap) * 6) / 7);
+    gap: 28px var(--gap);
   }
 }
 
-/* The last tile: on to the whole Trending items page. */
+@media screen and (min-width: 1280px) {
+  .ppq-trow__track {
+    --w: calc((100% - var(--gap) * 7) / 8);
+  }
+}
+
+/* The last column, as tall as the three rows: on to the whole Trending items page. */
 .ppq-trow__all {
+  grid-row: 1 / -1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 16px;
-  aspect-ratio: 3 / 4;
-  align-self: flex-start;
+  align-self: stretch;
+  min-height: 240px;
   padding: clamp(14px, 1.6vw, 24px);
   background: var(--ppq-ink);
   color: #fff;

@@ -3,9 +3,10 @@
   each one designer pieces that are for sale right now, new and pre-owned, each linking straight
   to the shop that sells it. The page lives at /?view=trending (templates/index.trending.json).
 
-  The trends, their words and the pieces all come from the app (GET /api/trends and
-  /api/trends/<key>; see src/trends.js and src/edit.js there). Prices are fetched fresh, and
-  each trend's pieces load when the visitor scrolls near it.
+  The trends, their words, their categories and the pieces all come from the app (GET /api/trends
+  and /api/trends/<key>; see src/trends.js and src/edit.js there). Prices are fetched fresh, and
+  each trend's pieces load when the visitor scrolls near it. The categories (All, Women, Men,
+  Shoes, Bags, Accessories) show one category's trends; /?view=trending&cat=men opens on Men.
 {%- endcomment -%}
 {%- liquid
   assign s = section.settings
@@ -17,6 +18,8 @@
     <h1 class="ppq-title">{{ s.heading | escape }}{% if s.heading_2 != blank %}<span>{{ s.heading_2 | escape }}</span>{% endif %}</h1>
     {%- if s.text != blank -%}<p class="ppq-tr__lede">{{ s.text | escape }}</p>{%- endif -%}
   </div>
+
+  <div class="ppq-container"><div class="ppq-cats ppq-cats--page" data-cats aria-label="Categories" hidden></div></div>
 
   <nav class="ppq-tr__index" aria-label="Trends" data-index hidden>
     <div class="ppq-container"><ol data-index-list></ol></div>
@@ -49,7 +52,7 @@
     { "type": "text", "id": "kicker", "label": "Small label", "default": "Trending items", "info": "The season is added after it." },
     { "type": "text", "id": "heading", "label": "Heading", "default": "Our 2027 trends." },
     { "type": "text", "id": "heading_2", "label": "Heading, second line (grey)", "default": "Designers first." },
-    { "type": "textarea", "id": "text", "label": "Text", "default": "These are the 10 trends we picked for 2027, from the season's shows and the fashion press. Each one comes with designer pieces you can shop now, new and pre-owned. Every piece links straight to the shop that sells it." },
+    { "type": "textarea", "id": "text", "label": "Text", "default": "These are the trends we picked for 2027, from the season's shows and the fashion press, for women and men. Each one comes with designer pieces you can shop now, new and pre-owned. Every piece links straight to the shop that sells it." },
     { "type": "text", "id": "loading", "label": "While loading", "default": "Finding this season's pieces..." },
     { "type": "header", "content": "At the end of the page" },
     { "type": "text", "id": "cta_heading", "label": "Heading", "default": "Seen a look somewhere else?" },

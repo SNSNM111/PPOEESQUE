@@ -1,7 +1,7 @@
 // Trending now: a catalog page of designer pieces, a few per trend (src/trends.js), each linking
 // straight to the shop that sells it. Free: it searches Shopify's catalogue by words, no Claude.
 //
-//  - GET /api/trends lists the trends (title, text, sources).
+//  - GET /api/trends lists the trends (title, text, sources, categories) and the categories.
 //  - GET /api/trends/<key> returns that trend's pieces, new first, then pre-owned.
 //
 // What may be shown is strict on purpose, so the page stays a designer edit without anyone
@@ -17,7 +17,7 @@
 // Prices are kept 10 minutes at most, as Shopify Catalog's rules ask: 9 here and 1 in the browser.
 // Nothing older is served.
 
-import { TRENDS, SEASON, SKIP_SITES } from './trends.js';
+import { TRENDS, SEASON, SKIP_SITES, CATEGORIES } from './trends.js';
 import { isLuxuryShopSite } from './curate.js';
 
 const KEEP_MS = 9 * 60_000;
@@ -33,6 +33,8 @@ const THROWAWAY = /\.(top|xyz|site|online|club|vip|icu|cyou|buzz|click|lol|fun|l
 const MAJOR = ['EUR', 'USD', 'GBP'];
 const squash = s => plain(s).replace(/[^a-z0-9]/g, '');
 const pathWords = url => { try { return decodeURIComponent(new URL(url).pathname).replace(/[-_/+]+/g, ' '); } catch { return ''; } };
+// A men's piece says so, in its title or in the listing's own address ("mens-..."). "Women's" doesn't count.
+const MENS = /(^|[^\p{L}])(men|mens|men['\u2019]s|homme|hommes|uomo|menswear|male|gents?)(?=$|[^\p{L}])/iu;
 
 /** A known luxury shop, or the designer's own boutique (its web address holds the designer's name). */
 export const trusted = (deal, search) => isLuxuryShopSite(deal.site) || [search.by, ...(search.also || [])].some(n => squash(n).length >= 4 && squash(deal.site).includes(squash(n)));
@@ -40,7 +42,8 @@ export const trusted = (deal, search) => isLuxuryShopSite(deal.site) || [search.
 /** Whether a listing may be shown for this trend, as a piece by the designer that was searched for. */
 export function fits(deal, trend, search, currency = 'EUR') {
   if (!deal || !deal.image || !deal.url || !deal.title) return false;
-  if (!deal.site || deal.site.endsWith('.myshopify.com') || THROWAWAY.test(deal.site) || SKIP_SITES.includes(deal.site)) return false;
+  // b2b.: a wholesale site, where shoppers can't buy.
+  if (!deal.site || deal.site.endsWith('.myshopify.com') || deal.site.startsWith('b2b.') || THROWAWAY.test(deal.site) || SKIP_SITES.includes(deal.site)) return false;
   if (!LATIN.test(deal.title) || JUNK.test(deal.title)) return false;
   if (deal.currency !== currency && !MAJOR.includes(deal.currency)) return false;
   const base = trend.floor?.[search.c] ?? 0;
@@ -49,6 +52,11 @@ export function fits(deal, trend, search, currency = 'EUR') {
   // The designer's name: in the title, the shop's name, or the listing's own address (multi-brand
   // shops often leave it out of the title but keep it in the address).
   if (!words([search.by, ...(search.also || [])]).test(plain(`${deal.title} | ${deal.source} | ${pathWords(deal.url)}`))) return false;
+  // A trend for men shows only pieces that say they are men's; one for women leaves those out.
+  if (trend.who) {
+    const mens = MENS.test(`${deal.title} ${pathWords(deal.url)}`);
+    if (trend.who === 'men' ? !mens : mens) return false;
+  }
   if (trend.must && !trend.must.test(deal.title)) return false;
   if (trend.kind && !trend.kind.test(deal.title)) return false;
   if (trend.not && trend.not.test(deal.title)) return false;
@@ -117,7 +125,9 @@ export function createEdit({ catalog, db, shopperOf, count = 10, enabled = true,
 
   const list = () => ({
     season: SEASON,
-    trends: on ? TRENDS.map(t => ({ key: t.key, title: t.title, text: t.text, sources: t.sources })) : []
+    // Only the categories that have a trend.
+    categories: on ? CATEGORIES.filter(c => TRENDS.some(t => (t.cats || []).includes(c.key))) : [],
+    trends: on ? TRENDS.map(t => ({ key: t.key, title: t.title, text: t.text, sources: t.sources, cats: t.cats || [] })) : []
   });
 
   async function load(trend, country, currency) {
@@ -144,13 +154,13 @@ export function createEdit({ catalog, db, shopperOf, count = 10, enabled = true,
     if (running.has(id)) return running.get(id);
     const work = (async () => {
       // Another visitor's search from the last 10 minutes, kept in the store.
-      const kept = await Promise.resolve(db?.kept?.(`trend:v1:${id}`)).catch(() => null);
+      const kept = await Promise.resolve(db?.kept?.(`trend:v2:${id}`)).catch(() => null);
       if (fresh(kept)) { memory.set(id, kept); return kept.data; }
       const data = await load(t, country, currency);
       if (!data.error) {
         memory.set(id, { at: now(), data });
         if (memory.size > 200) memory.delete(memory.keys().next().value);
-        await Promise.resolve(db?.keep?.(`trend:v1:${id}`, data)).catch(() => {});
+        await Promise.resolve(db?.keep?.(`trend:v2:${id}`, data)).catch(() => {});
       }
       return data;
     })().finally(() => running.delete(id));

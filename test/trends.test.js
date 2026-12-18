@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHandler } from '../src/app.js';
 import { openDb } from '../src/db.js';
 import { fits, choose, tidy, trusted, shopName } from '../src/edit.js';
-import { TRENDS } from '../src/trends.js';
+import { TRENDS, CATEGORIES } from '../src/trends.js';
 import { createShopCatalog } from '../src/shopcat.js';
 
 // Trending now: the catalog page's trends, and which listings may be shown for each.
@@ -17,7 +17,7 @@ const deal = (o = {}) => ({
 });
 
 test('every trend has what the page needs', () => {
-  assert.ok(TRENDS.length >= 5 && TRENDS.length <= 10);
+  assert.ok(TRENDS.length >= 5 && TRENDS.length <= 24);
   assert.equal(new Set(TRENDS.map(t => t.key)).size, TRENDS.length);
   for (const t of TRENDS) {
     assert.match(t.key, /^[a-z-]+$/);
@@ -25,7 +25,38 @@ test('every trend has what the page needs', () => {
     assert.ok(t.searches.length >= 6, `${t.key} has enough searches to fill a row`);
     for (const s of t.searches) assert.ok(s.by && s.q && (s.c === 'new' || s.c === 'secondhand'), `${t.key}: ${s.by}`);
     assert.ok(t.searches.some(s => s.c === 'new') && t.searches.some(s => s.c === 'secondhand'), `${t.key} mixes new and pre-owned`);
+    // Every trend is in a category the site shows, and men's trends say who they are for.
+    assert.ok(t.cats.length >= 1 && t.cats.every(c => CATEGORIES.some(x => x.key === c)), `${t.key} has a category`);
+    assert.ok(t.who === undefined || t.who === 'men' || t.who === 'women', `${t.key}: who`);
+    if (t.cats.includes('women')) assert.equal(t.who, 'women', `${t.key} leaves out men's pieces`);
   }
+  // Each category has enough trends to fill three rows on the homepage (10 pieces a trend).
+  for (const c of CATEGORIES) assert.ok(TRENDS.filter(t => t.cats.includes(c.key)).length >= 2, `${c.key} has trends`);
+});
+
+test('men\'s trends show only men\'s pieces, and women\'s trends leave them out', () => {
+  const polos = TRENDS.find(t => t.key === 'men-polos');
+  const by = polos.searches.find(s => s.by === 'Gucci');
+  const polo = (title, url = 'https://intoarchive.com/products/gucci-polo') => deal({ title, url, price: 300 });
+  assert.equal(polos.who, 'men');
+  assert.equal(fits(polo('Gucci Men\'s Navy Polo Shirt'), polos, by), true);
+  assert.equal(fits(polo('Gucci Navy Polo Homme'), polos, by), true);
+  // Said in the listing's own address instead of its title.
+  assert.equal(fits(polo('Gucci Navy Polo Shirt', 'https://intoarchive.com/products/mens-gucci-navy-polo-shirt'), polos, by), true);
+  assert.equal(fits(polo('Gucci Navy Polo Shirt'), polos, by), false, 'doesn\'t say it is a men\'s piece');
+  assert.equal(fits(polo('Gucci Women\'s Navy Polo Shirt'), polos, by), false, 'women\'s is not men\'s');
+  // The other way round: a women's trend.
+  assert.equal(skirts.who, 'women');
+  assert.equal(fits(deal(), skirts, prada), true);
+  assert.equal(fits(deal({ title: 'Prada Men\'s Pleated Skirt' }), skirts, prada), false);
+  assert.equal(fits(deal({ title: 'Prada Women\'s Pleated Skirt' }), skirts, prada), true);
+  // A trend for everyone (shoes, accessories) takes both.
+  const derbies = TRENDS.find(t => t.key === 'derbies');
+  const d = derbies.searches.find(s => s.by === 'Prada');
+  assert.equal(fits(deal({ title: 'Prada Men\'s Leather Derby Shoes', url: 'https://intoarchive.com/products/prada-derby' }), derbies, d), true);
+  assert.equal(fits(deal({ title: 'Prada Leather Derby Shoes', url: 'https://intoarchive.com/products/prada-derby' }), derbies, d), true);
+  // A wholesale site is not a shop.
+  assert.equal(fits(deal({ site: 'b2b.luxuness.com' }), skirts, prada), false);
 });
 
 test('a listing is shown only as the designer\'s own piece, from a shop with its own address', () => {
@@ -130,10 +161,13 @@ test('the page gets the list of trends, and one trend\'s pieces with fresh price
   const list = await get('/api/trends', { origin: 'https://ppoeesque.com' });
   assert.equal(list.status, 200);
   assert.equal(list.headers.get('access-control-allow-origin'), 'https://ppoeesque.com');
-  const { season, trends } = await list.json();
+  const { season, trends, categories } = await list.json();
   assert.match(season, /2027/);
   assert.deepEqual(trends.map(t => t.key), TRENDS.map(t => t.key));
-  assert.deepEqual(Object.keys(trends[0]).sort(), ['key', 'sources', 'text', 'title']);
+  assert.deepEqual(Object.keys(trends[0]).sort(), ['cats', 'key', 'sources', 'text', 'title']);
+  // The categories to pick from, and which trends are in each.
+  assert.deepEqual(categories, [{ key: 'women', title: 'Women' }, { key: 'men', title: 'Men' }, { key: 'shoes', title: 'Shoes' }, { key: 'bags', title: 'Bags' }, { key: 'accessories', title: 'Accessories' }]);
+  assert.deepEqual(trends.find(t => t.key === 'men-sandals').cats, ['men', 'shoes']);
 
   const r = await get('/api/trends/skirts');
   assert.equal(r.status, 200);

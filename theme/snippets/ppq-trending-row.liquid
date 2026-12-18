@@ -1,11 +1,13 @@
 {%- comment -%}
-  Homepage: a row of trending items to swipe through, right under the finder.
+  Homepage: trending items in three rows that swipe sideways as one, under the finder.
 
   The pieces are the same live ones as on the Trending items page (/?view=trending): for a few of
-  this season's trends, one new and one pre-owned designer piece each, with today's price, each
+  this season's trends, three designer pieces each, new and pre-owned, with today's price, each
   linking straight to the shop that sells it. Which trends are shown changes every day.
-  The row is filled in by assets/ppq-trending.js when the visitor scrolls near it. If nothing can
-  be loaded, the whole row hides itself.
+  Above the rows are the categories (All, Women, Men, Shoes, Bags, Accessories): they come from the
+  app, and picking one shows that category's pieces. The rows are filled in by
+  assets/ppq-trending.js when the visitor scrolls near them. If nothing can be loaded, the whole
+  section hides itself.
 
   Rendered from sections/ppq-find-the-look.liquid with its settings (s) and their prefix (p).
 {%- endcomment -%}
@@ -25,7 +27,7 @@
   assign note = s[k]
   assign all_url = routes.root_url | append: '?view=trending'
 -%}
-<section class="ppq-trow" data-ppq-trending-row data-api="{{ app | escape }}" data-country="{% if localization.available_countries.size > 1 %}{{ localization.country.iso_code }}{% endif %}" data-lang="{{ request.locale.iso_code | default: 'en' }}" data-trends="6" aria-labelledby="ppq-trow-title">
+<section class="ppq-trow" data-ppq-trending-row data-all-url="{{ all_url }}" data-api="{{ app | escape }}" data-country="{% if localization.available_countries.size > 1 %}{{ localization.country.iso_code }}{% endif %}" data-lang="{{ request.locale.iso_code | default: 'en' }}" data-trends="8" aria-labelledby="ppq-trow-title">
   <div class="ppq-container">
     <div class="ppq-trow__head">
       <div>
@@ -35,7 +37,7 @@
       <div class="ppq-trow__side">
         {%- if text != blank -%}<p class="ppq-trow__lede">{{ text | escape }}</p>{%- endif -%}
         <div class="ppq-trow__tools">
-          {%- if link != blank -%}<a class="ppq-arrow" href="{{ all_url }}">{{ link | escape }}</a>{%- endif -%}
+          {%- if link != blank -%}<a class="ppq-arrow" href="{{ all_url }}" data-all-link>{{ link | escape }}</a>{%- endif -%}
           <div class="ppq-trow__nav">
             <button class="ppq-trow__btn" type="button" data-prev aria-label="Earlier items" disabled><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
             <button class="ppq-trow__btn" type="button" data-next aria-label="More items" disabled><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
@@ -44,12 +46,15 @@
       </div>
     </div>
 
-    {%- comment -%} The pieces. Grey tiles hold the place until they load. {%- endcomment -%}
+    {%- comment -%} The categories, filled in by the script. {%- endcomment -%}
+    <div class="ppq-cats" data-cats aria-label="Categories" hidden></div>
+
+    {%- comment -%} The pieces, in three rows. Grey tiles hold the place until they load. {%- endcomment -%}
     <div class="ppq-trow__track" data-row>
-      {%- for n in (1..6) -%}
+      {%- for n in (1..9) -%}
         <div class="ppq-tr__card ppq-tr__card--wait" data-wait aria-hidden="true"><span class="ppq-tr__pic"></span><span class="ppq-tr__line"></span><span class="ppq-tr__line ppq-tr__line--short"></span></div>
       {%- endfor -%}
-      <a class="ppq-trow__all" href="{{ all_url }}" data-all hidden>
+      <a class="ppq-trow__all" href="{{ all_url }}" data-all data-all-link hidden>
         <span class="ppq-label" data-all-count></span>
         <b>{{ link | default: 'See all trending items' | escape }}</b>
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>

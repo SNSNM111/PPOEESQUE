@@ -5,11 +5,11 @@
   the blocks after "Page with its own text" (setting) belong to that page, and a "Page" block
   starts the blocks for another page (used for About, and for the old For designers page, which
   now sends its visitors to the For sellers page).
-  Besides text, a page can have wide, interactive parts: a runway photo strip, a manifesto that
+  Besides text, a page can have wide, interactive parts: a strip of looks (street, shoot, runway, holiday, feed), a manifesto that
   lights up while scrolling, the customer journey on a phone, a band of numbers, tap-to-open
   text and a closing button. Their script is assets/ppq-page.js.
   @example
-  <!-- page.json: About: intro, runway strip, manifesto, journey, numbers, tap-to-open parts, button -->
+  <!-- page.json: About: intro, strip of looks, manifesto, journey, numbers, tap-to-open parts, button -->
 {% endcomment %}
 {%- liquid
   assign current = section.settings.custom_page.handle
@@ -76,7 +76,8 @@
 
         {%- when 'runway' -%}
           {%- liquid
-            assign caps = 'Alexander McQueen, Fall/Winter 2018|Alexander McQueen, Fall/Winter 2018|Givenchy Couture by Alexander McQueen, Fall/Winter 1998|Alexander McQueen, Fall/Winter 2018|Alexander McQueen, Fall/Winter 2018' | split: '|'
+            assign caps = 'On the street|On a shoot|On the runway: Alexander McQueen, Fall/Winter 2018|On holiday|In your feed' | split: '|'
+            assign alts = 'A pale pink coat over a pink slip skirt, with grey over-the-knee boots and a pink handbag|A rust and white chevron jumper with pale grey shorts and tan over-the-knee boots, on rocks by a lake|A white quilted coat with a fluffy cream collar, white trousers and white boots on the Alexander McQueen Fall/Winter 2018 runway|A pink printed wrap dress, its skirt held out, in front of the sea|Ripped blue jeans and beige lace-up boots among autumn leaves' | split: '|'
           -%}
           <section class="ppq-runway" {{ block.shopify_attributes }}>
             <div class="ppq-container ppq-runway__head ppq-reveal">
@@ -90,8 +91,9 @@
                   assign c_key = 'caption_' | append: i
                   assign pic = block.settings[i_key]
                   assign cap = block.settings[c_key] | default: caps[forloop.index0]
-                  assign sm = 'ppq-runway-' | append: i | append: '-sm.jpg'
-                  assign lg = 'ppq-runway-' | append: i | append: '-lg.jpg'
+                  assign alt = alts[forloop.index0] | default: cap
+                  assign sm = 'ppq-look-' | append: i | append: '-sm.jpg'
+                  assign lg = 'ppq-look-' | append: i | append: '-lg.jpg'
                 -%}
                 <li class="ppq-runway__item" style="--i: {{ forloop.index0 }};">
                   <figure>
@@ -99,7 +101,7 @@
                       {%- if pic != blank -%}
                         {{ pic | image_url: width: 1000 | image_tag: widths: '560, 1000', sizes: '(min-width: 900px) 20vw, 70vw', loading: 'lazy', alt: cap }}
                       {%- else -%}
-                        <img src="{{ lg | asset_url }}" srcset="{{ sm | asset_url }} 560w, {{ lg | asset_url }} 1000w" sizes="(min-width: 900px) 20vw, 70vw" width="1000" height="1250" loading="lazy" alt="{{ cap | escape }}">
+                        <img src="{{ lg | asset_url }}" srcset="{{ sm | asset_url }} 560w, {{ lg | asset_url }} 1000w" sizes="(min-width: 900px) 20vw, 70vw" width="1000" height="1250" loading="lazy" alt="{{ alt | escape }}">
                       {%- endif -%}
                     </div>
                     <figcaption><span>{{ i | prepend: '0' }}</span> {{ cap | escape }}</figcaption>
@@ -234,9 +236,10 @@
     },
     {
       "type": "runway",
-      "name": "Runway photos",
+      "name": "Photos of looks",
       "settings": [
-        { "type": "text", "id": "kicker", "label": "Small heading", "default": "From the runway" },
+        { "type": "paragraph", "content": "Five looks from five places: the street, a shoot, the runway, a holiday, your feed. Leave the photos empty for the built-in ones." },
+        { "type": "text", "id": "kicker", "label": "Small heading", "default": "Wherever you see it" },
         { "type": "text", "id": "heading", "label": "Heading", "default": "It starts with a look." },
         { "type": "image_picker", "id": "image_1", "label": "Photo 1" },
         { "type": "text", "id": "caption_1", "label": "Caption 1" },

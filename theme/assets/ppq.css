@@ -554,7 +554,7 @@
 }
 
 .ppq-promises li {
-  --c: #cdd9e4;
+  --c: #e4e4e4;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -567,9 +567,9 @@
   transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s;
 }
 
-.ppq-promises li:nth-child(4n + 2) { --c: #ecccc3; }
-.ppq-promises li:nth-child(4n + 3) { --c: #ead39c; }
-.ppq-promises li:nth-child(4n + 4) { --c: #d2d3ab; }
+.ppq-promises li:nth-child(4n + 2) { --c: #d4d4d4; }
+.ppq-promises li:nth-child(4n + 3) { --c: #ededed; }
+.ppq-promises li:nth-child(4n + 4) { --c: #c8c8c8; }
 
 /* The same fine paper grain as the painted section. */
 .ppq-promises li::after {
@@ -682,7 +682,7 @@
 @media (hover: hover) {
   .ppq-promises li:hover {
     transform: translateY(-6px) rotate(-0.6deg);
-    box-shadow: 0 26px 50px -30px rgba(52, 32, 18, 0.55);
+    box-shadow: 0 26px 50px -30px rgba(0, 0, 0, 0.45);
   }
 
   .ppq-promises li:nth-child(even):hover {
@@ -1489,7 +1489,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-news) .ppq-foote
 }
 
 .ppq-visual__pic {
-  background: #78766b;
+  background: #757575;
   overflow: hidden;
 }
 
@@ -1546,7 +1546,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-news) .ppq-foote
   overflow: hidden;
   min-height: min(calc(100svh - 96px), 760px);
   min-height: min(calc(100dvh - 96px), 760px);
-  background: #5f5e56;
+  background: #5c5c5c;
   color: #fff;
 }
 
@@ -1703,12 +1703,12 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-news) .ppq-foote
 }
 
 .ppq-ex--art {
-  --ppq-paper: #f6f1e7;
-  --ppq-line: #ddd5c6;
+  --ppq-paper: #f3f3f1;
+  --ppq-line: #d9d9d9;
   position: relative;
   isolation: isolate;
   border-top: 0;
-  background: #c9b79c var(--ppq-ex-tall) center / cover no-repeat;
+  background: #bdbdbd var(--ppq-ex-tall) center / cover no-repeat;
 }
 
 @media screen and (min-width: 900px) {
@@ -1737,7 +1737,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-news) .ppq-foote
 .ppq-ex--art .ppq-ex__list,
 .ppq-ex--art .ppq-ex__photo {
   background: var(--ppq-paper);
-  box-shadow: 0 34px 70px -42px rgba(52, 32, 18, 0.6);
+  box-shadow: 0 34px 70px -42px rgba(0, 0, 0, 0.5);
 }
 
 .ppq-ex--art .ppq-ex__head,
@@ -3827,7 +3827,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 .ppq-partners__go::after { content: '→'; letter-spacing: 0; font-size: 14px; transition: transform 0.25s; }
 @media (hover: hover) {
   .ppq-partners a.ppq-partners__card:hover { background: #000; color: #fff; }
-  .ppq-partners a.ppq-partners__card--dark:hover { background: var(--ppq-sell-ink, #f3f3f1); color: var(--ppq-sell-bg, #000); }
+  .ppq-partners a.ppq-partners__card--dark:hover { background: var(--ppq-sell-ink, #fff); color: var(--ppq-sell-bg, #000); box-shadow: inset 0 0 0 1px currentColor; }
   .ppq-partners a.ppq-partners__card:hover .ppq-partners__go::after { transform: translateX(6px); }
 }
 .ppq-partners a.ppq-partners__card:focus-visible { outline: 2px solid var(--ppq-ink); outline-offset: 3px; }
@@ -4912,7 +4912,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   font-size: 10.5px;
   line-height: 1.5;
   letter-spacing: 0.02em;
-  color: #6f6b63;
+  color: #6f6f6f;
 }
 
 .ppq-hero__credit a {
@@ -5044,7 +5044,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 .ppq-moved__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
 @media (max-width: 480px) { .ppq-moved__actions .ppq-cta { flex: 1 1 100%; } }
 
-.ppq-visual__pic:empty { min-height: 320px; background: #e9e3d6; }
+.ppq-visual__pic:empty { min-height: 320px; background: #e6e6e6; }
 
 /* ---------- Homepage: a row of trending items to swipe through (snippets/ppq-trending-row.liquid) ---------- */
 .ppq-trow {
@@ -5585,15 +5585,15 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 .ppq-rv.is-empty .ppq-rv__box--out h3, .ppq-rv.is-empty .ppq-rv__box--out .ppq-rv__mine { display: none; }
 
 /* ---------- The example, closed: a bold block that invites a tap (sections/ppq-sample.liquid) ----------
-   Closed, the row is a block of colour with a big two-tone line, the example's photos and a filled round
+   Closed, the row is a black block with a big two-tone line, the example's photos and a filled round
    button. Open, it goes back to a slim row above the example, with a Close button. */
 .ppq-fold__title { font-size: var(--ppq-label); font-weight: 500; letter-spacing: var(--ppq-track); text-transform: uppercase; line-height: 1.4; }
 .ppq-fold__title span, .ppq-fold__peek, .ppq-fold__say { display: none; }
 .ppq-fold__go { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 14px; }
 .ppq-fold[open] .ppq-fold__say--close { display: inline; color: var(--ppq-mut); }
 
-.ppq-fold:not([open]) { border-top: 0; background: var(--ppq-fold-bg, #5c0f1e); color: var(--ppq-fold-ink, #f6e9dc); }
-.ppq-fold:not([open]) > summary:focus-visible { outline-color: var(--ppq-fold-ink, #f6e9dc); outline-offset: -4px; }
+.ppq-fold:not([open]) { border-top: 0; background: var(--ppq-fold-bg, #000); color: var(--ppq-fold-ink, #fff); }
+.ppq-fold:not([open]) > summary:focus-visible { outline-color: var(--ppq-fold-ink, #fff); outline-offset: -4px; }
 .ppq-fold:not([open]) .ppq-fold__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 28px 16px; padding-block: clamp(40px, 5.6vw, 96px); }
 .ppq-fold:not([open]) .ppq-fold__words { grid-column: 1 / -1; gap: clamp(14px, 1.5vw, 22px); }
 .ppq-fold:not([open]) .ppq-fold__title { font-family: var(--font-heading--family); font-weight: 400; font-size: clamp(40px, 7.4vw, 64px); line-height: 0.96; letter-spacing: -0.045em; text-transform: none; }
@@ -5603,7 +5603,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 .ppq-fold__peek img { display: block; width: clamp(58px, 17vw, 88px); height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
 .ppq-fold:not([open]) .ppq-fold__go { grid-column: 2; justify-self: end; }
 .ppq-fold:not([open]) .ppq-fold__say--open { display: inline; }
-.ppq-fold:not([open]) .ppq-fold__plus { width: 60px; height: 60px; border-color: var(--ppq-fold-ink, #f6e9dc); background: var(--ppq-fold-ink, #f6e9dc); color: var(--ppq-fold-bg, #5c0f1e); transition: transform 0.25s; }
+.ppq-fold:not([open]) .ppq-fold__plus { width: 60px; height: 60px; border-color: var(--ppq-fold-ink, #fff); background: var(--ppq-fold-ink, #fff); color: var(--ppq-fold-bg, #000); transition: transform 0.25s; }
 .ppq-fold:not([open]) .ppq-fold__plus::before, .ppq-fold:not([open]) .ppq-fold__plus::after { width: 20px; height: 1.5px; }
 @media screen and (min-width: 1100px) {
   .ppq-fold:not([open]) .ppq-fold__row { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 24px clamp(28px, 4vw, 72px); }
@@ -5615,16 +5615,16 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
   .ppq-fold:not([open]) .ppq-fold__plus { width: 76px; height: 76px; }
 }
 @media (hover: hover) {
-  .ppq-fold:not([open]) > summary:hover .ppq-fold__plus { background: var(--ppq-fold-ink, #f6e9dc); color: var(--ppq-fold-bg, #5c0f1e); transform: scale(1.1); }
+  .ppq-fold:not([open]) > summary:hover .ppq-fold__plus { background: var(--ppq-fold-ink, #fff); color: var(--ppq-fold-bg, #000); transform: scale(1.1); }
 }
 @media (prefers-reduced-motion: reduce) { .ppq-fold:not([open]) .ppq-fold__plus { transition: none; } }
 
-/* The For sellers panel in its own two colours: the small label needs a little more weight on a light panel. */
+/* The For sellers panel: the small label a little stronger than on the grey cards. */
 .ppq-partners__card--dark .ppq-partners__tag { opacity: 0.8; }
 
 
 /* ---------- For sellers: things to tap (the example request, the three ways, what you sell, the live shop check) ---------- */
-.ppq-shops { --ppq-s-deep: #5c0f1e; --ppq-s-soft: #f0dc9c; }
+.ppq-shops { --ppq-s-deep: #000; --ppq-s-soft: #f3f3f1; }
 
 /* Top: the pitch, and a made-up request to answer in three taps */
 .ppq-shops__top { display: grid; gap: clamp(40px, 6vw, 72px); align-items: center; }
@@ -5634,7 +5634,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 .ppq-sdemo__steps { list-style: none; margin: 0 0 20px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ppq-sdemo__steps button {
   all: unset; box-sizing: border-box; display: grid; gap: 6px; width: 100%; min-height: 62px; padding-top: 10px; align-content: start;
-  border-top: 2px solid rgba(92, 15, 30, 0.2); color: inherit; font-size: 13px; line-height: 1.3; cursor: pointer; opacity: 0.55;
+  border-top: 2px solid rgba(0, 0, 0, 0.2); color: inherit; font-size: 13px; line-height: 1.3; cursor: pointer; opacity: 0.55;
   transition: opacity 0.25s, border-color 0.25s;
 }
 .ppq-sdemo__steps button i { font-style: normal; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; }
@@ -5654,7 +5654,7 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 .ppq-sdemo__card .ppq-cta { margin-top: auto; border-color: var(--ppq-s-deep); background: var(--ppq-s-deep); color: #fff; }
 .ppq-sdemo__card .ppq-cta:hover { background: #fff; color: var(--ppq-s-deep); }
 .ppq-sdemo [data-step="1"] .ppq-cta, .ppq-sdemo[data-step="1"] .ppq-cta { animation: ppq-sdemo-nudge 2.4s ease-in-out 1.2s 3; }
-@keyframes ppq-sdemo-nudge { 0%, 100% { box-shadow: 0 0 0 0 rgba(92, 15, 30, 0); } 50% { box-shadow: 0 0 0 9px rgba(92, 15, 30, 0.16); } }
+@keyframes ppq-sdemo-nudge { 0%, 100% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); } 50% { box-shadow: 0 0 0 9px rgba(0, 0, 0, 0.16); } }
 .ppq-sdemo__field {
   display: flex; align-items: center; box-sizing: border-box; width: 100%; min-height: 48px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--ppq-ink);
   font: 14px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere;

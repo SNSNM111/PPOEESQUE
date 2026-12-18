@@ -37,6 +37,7 @@ export type Deal = {
   approx?: number;
   /** A fast-fashion brand: shown after everything else in its section. */
   highStreet?: boolean;
+  partner?: boolean;
   /** A paid placement from Shopify's catalog. */
   sponsored?: boolean;
 };

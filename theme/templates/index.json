@@ -46,18 +46,6 @@
         "ask_step_3": ""
       }
     },
-    "designer": {
-      "type": "ppq-designer",
-      "settings": {
-        "label": "Independent designer of the month",
-        "month": "",
-        "name": "",
-        "location": "",
-        "text": "",
-        "link_label": "See their work",
-        "apply_label": "Are you an independent designer? Get featured"
-      }
-    },
     "join": {
       "type": "ppq-join",
       "blocks": {
@@ -151,8 +139,8 @@
         "q7": {
           "type": "qa",
           "settings": {
-            "question": "I'm a designer, or I run a shop.",
-            "answer": "<p>Join us. Your pieces show when shoppers search with a photo, and you can answer their requests with pieces you sell. Every month we also feature one independent designer on our homepage and on Instagram, for free. <a href=\"/?view=shops\">Here's how it works</a>.</p>"
+            "question": "I run a shop.",
+            "answer": "<p>Join us. Your pieces show when shoppers search with a photo, and you can answer their requests with pieces you sell. <a href=\"/?view=shops\">Here's how it works</a>.</p>"
           },
           "disabled": true
         },
@@ -211,7 +199,6 @@
   "order": [
     "finder",
     "sample",
-    "designer",
     "join",
     "reviews",
     "faq",

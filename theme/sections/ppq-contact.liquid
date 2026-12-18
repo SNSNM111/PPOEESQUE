@@ -1,7 +1,7 @@
 {%- comment -%}
   Contact form. Uses Shopify's contact form, so messages go to the store's contact email
   (Settings > Store details). Other pages link here with /pages/about-us#contact; add
-  ?topic=source, designers or press to the link to pick the topic.
+  ?topic=source or press to the link to pick the topic.
 {%- endcomment -%}
 {%- liquid
   assign topics = section.settings.topics | newline_to_br | split: '<br />'
@@ -63,7 +63,7 @@
   (function () {
     var box = document.getElementById('contact');
     if (!box) return;
-    // ?topic=source (or designers, press) picks the matching topic.
+    // ?topic=source (or shops, press) picks the matching topic.
     var want = (new URLSearchParams(location.search).get('topic') || '').toLowerCase();
     var sel = box.querySelector('[data-topic]');
     if (want && sel) {
@@ -90,8 +90,8 @@
     { "type": "text", "id": "heading_2", "label": "Second line, in grey", "default": "We read every message." },
     { "type": "textarea", "id": "text", "label": "Text", "default": "A question about a find, a piece you want us to source, or a label you'd like us to know. Write to us and we'll reply by email." },
     { "type": "text", "id": "topic_label", "label": "Topic label", "default": "About" },
-    { "type": "textarea", "id": "topics", "label": "Topics, one per line", "default": "A question\nSource a piece for me\nFor designers and labels\nPress\nSomething else" },
-    { "type": "text", "id": "designers_topic", "label": "Topic picked on the For designers page", "default": "For designers and labels" },
+    { "type": "textarea", "id": "topics", "label": "Topics, one per line", "default": "A question\nSource a piece for me\nFor shops\nPress\nSomething else" },
+    { "type": "text", "id": "designers_topic", "label": "Topic picked on the old For designers page", "default": "For shops" },
     { "type": "text", "id": "placeholder", "label": "Message hint", "default": "For a piece to source, add a link or describe it." },
     { "type": "text", "id": "button", "label": "Button", "default": "Send" },
     { "type": "text", "id": "success", "label": "After sending", "default": "Thank you. Your message is with us and we'll reply by email." },

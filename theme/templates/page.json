@@ -47,8 +47,8 @@
         "part_6": {
           "type": "part",
           "settings": {
-            "heading": "For designers and shops",
-            "text": "<p>Independent designers and vintage, archive and pre-owned shops can be part of PPOEESQUE. Your pieces show when shoppers search with a photo, and you can answer their requests with pieces you sell. Every month we also feature one independent designer on our homepage and on Instagram. <a href=\"/?view=shops\">Here's how it works</a>.</p>",
+            "heading": "For shops",
+            "text": "<p>Vintage, archive and pre-owned shops, and boutiques that sell designer pieces, can be part of PPOEESQUE. Your pieces show when shoppers search with a photo, and you can answer their requests with pieces you sell. <a href=\"/?view=shops\">Here's how it works</a>.</p>",
             "fold": true
           }
         },
@@ -138,8 +138,8 @@
         "d_intro": {
           "type": "intro",
           "settings": {
-            "title": "For designers & shops",
-            "lead": "Designers and shops now join PPOEESQUE in one place. We're taking you there."
+            "title": "For shops",
+            "lead": "PPOEESQUE now works with shops. We're taking you to the page for shops."
           }
         },
         "d_forward": {
@@ -152,8 +152,8 @@
           "type": "cta",
           "settings": {
             "heading": "Shoppers ask. You offer the piece.",
-            "text": "One page for independent designers and for vintage, archive and pre-owned shops.",
-            "button": "For designers & shops",
+            "text": "One page for vintage, archive and pre-owned shops, and for boutiques that sell designer pieces.",
+            "button": "For shops",
             "link": "https://ppoeesque.com/?view=shops"
           }
         }

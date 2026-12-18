@@ -175,8 +175,8 @@
         {%- endform -%}
         </div>
       {%- endif -%}
-      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=23">
-      <script src="{{ api | escape }}/widget.js?v=23" defer></script>
+      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=24">
+      <script src="{{ api | escape }}/widget.js?v=24" defer></script>
       {%- comment -%}
         A floating "Upload a photo" button, shown once the photo at the top and the finder are both
         out of sight, so the finder is always one tap away. It works like the button on the photo.
@@ -231,21 +231,21 @@
   {%- if section.settings.hunt_on or section.settings.journey_on or section.settings.trend_on -%}
   </div>
   {%- comment -%}
-    In this order: the problem (when it is on), How it works, then a row of trending items to
-    swipe through. How it works comes straight after the finder, so a new visitor reads what
-    PPOEESQUE is, tries it, and sees how it works before anything else.
+    In this order: the problem (when it is on), a row of trending items to swipe through, then
+    How it works. The trending items come straight after the finder, so a new visitor sees real
+    pieces first and reads how it works after.
   {%- endcomment -%}
   {%- if section.settings.hunt_on -%}
     <div class="ppq-home__band">
       {%- render 'ppq-hunt', s: section.settings, p: 'hunt_', attrs: '', href: '#ppq-finder', upload: true, about: pages['about-us'].url -%}
     </div>
   {%- endif -%}
+  {%- if section.settings.trend_on -%}
+    {%- render 'ppq-trending-row', s: section.settings, p: 'trend_' -%}
+  {%- endif -%}
   {%- if section.settings.journey_on -%}
     {%- render 'ppq-journey', s: section.settings, p: 'journey_', attrs: '', short: section.settings.journey_short -%}
     <script src="{{ 'ppq-page.js' | asset_url }}" defer></script>
-  {%- endif -%}
-  {%- if section.settings.trend_on -%}
-    {%- render 'ppq-trending-row', s: section.settings, p: 'trend_' -%}
   {%- endif -%}
   <div class="ppq-container">
   {%- endif -%}

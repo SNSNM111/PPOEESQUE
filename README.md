@@ -99,7 +99,7 @@ The `theme/` folder also holds a minimal, finder-first storefront: the homepage 
 3. In `layout/theme.liquid`, add `{{ 'ppq.css' | asset_url | stylesheet_tag }}` after `{%- render 'fonts' -%}`.
 4. Preview the copy, then publish it. Your old theme stays in the theme library.
 
-### What makes PPOEESQUE different, and Designer of the month
+### The homepage and the About page
 
 The homepage headline is white and sits on top of two runway photos, with an **Upload a photo** button that opens the photo picker. Phones show one photo at a time and fade between them; wider screens show them side by side. The photos (`theme/assets/ppq-hero-mcqueen-*.jpg`, `theme/assets/ppq-hero-cavalli-*.jpg`) are Alexander McQueen Fall/Winter 2018 and Roberto Cavalli Fall/Winter 2022 by Christopher Macsurak, free to use under CC BY 2.0 with the credit shown under the photos, and cut at the neck so no face shows. To use your own photo instead, choose one in the theme editor (**Your own photo behind the heading**); only use a photo you took or have written permission for. Untick **Show the large top: heading on top of the photos** for a plain white top. Old shop pages (collections and the blog) show a short “This page has moved” note and no pictures.
 
@@ -107,7 +107,7 @@ Visitors who aren't signed in and try to upload (the button on the photo, the up
 
 Every sign-in and sign-up link (the popup's two buttons and the header's **Sign in**) uses one address, built in `theme/snippets/ppq-login-url.liquid`: `/customer_authentication/login?return_to=/?ppq=welcome`. With Shopify's customer accounts, signing in and signing up are the same email-code step. Afterwards Shopify returns the shopper to the homepage, where the finder scrolls into view and a popup offers **Upload a photo** (phones only open the photo picker after a tap). To give the header a plain **Sign in** link instead of Shopify's account pop-up, the theme's `snippets/header-actions.liquid` is changed for signed-out visitors; signed-in customers still get Shopify's account menu. A copy is in `theme/snippets/`.
 
-**The homepage says each thing once.** In this order: the headline, the finder, a short **Can't find a piece? Ask for it.** box, *How it works* in three steps, the row of trending items, the four promises, one line that opens a real example, reviews, four questions, a short **For designers & shops** strip and the newsletter. To keep it short, a few parts are switched off or shortened, not deleted, and each has a switch in the theme editor (**Online Store → Themes → Customize**, on the homepage):
+**The homepage says each thing once.** In this order: the headline, the finder, a short **Can't find a piece? Ask for it.** box, the row of trending items, *How it works* in three steps, the four promises, one line that opens a real example, reviews, four questions, a short **For shops** strip and the newsletter. To keep it short, a few parts are switched off or shortened, not deleted, and each has a switch in the theme editor (**Online Store → Themes → Customize**, on the homepage):
 
 - **The problem, and the fix** (the black band with the Without/With switch) is off: tick **Show the black band under the finder** in the Find the look section to bring it back. The headline at the top already says it.
 - *How it works* shows three steps instead of five: **Show three steps instead of five** in the Find the look section. The About page still shows all five.
@@ -115,7 +115,7 @@ Every sign-in and sign-up link (the popup's two buttons and the header's **Sign 
 - **Example results** stays closed behind the line *See a real example*: untick **Keep it closed until a visitor opens it** in that section. Its listings are only searched once a visitor opens it.
 - **Reviews** stays short (one line and the button) until the first review is approved; then it shows the heading and the reviews by itself.
 - **Questions** shows four; the other four are hidden blocks (the eye icon next to each in the Questions section).
-- **For designers & shops** is a short strip at the end of the page: fill in its text and the three ways again for the large panel.
+- **For shops** is a short strip at the end of the page: fill in its text and the three ways again for the large panel.
 
 *How it works* is three steps that open one at a time, next to a small animated example: a freely licensed runway photo (the same one as in the customer journey, credited under it) drops in, a line scans it, boxes mark each piece and labels show what each turns out to be. It moves on by itself while on screen (not for visitors who turn off motion), and tapping a step jumps to it. Change the photo, the boxes and the labels under **How it works** in the homepage section.
 
@@ -125,7 +125,7 @@ Under the finder, a black band shows the problem and the fix as something to tap
 
 The **About** page (`theme/sections/ppq-page.liquid`, blocks in `theme/templates/page.json`) is more than text. Under the title it has a **runway strip** of five photos that scrolls sideways on phones, a **manifesto** whose lines turn from grey to black while scrolling, the **customer journey** (five steps next to a phone that plays each one: a screenshot of a look, the upload, the pieces being marked, pre-owned and new results, and saving it or asking us to source it), a black band of **numbers** that count up, the rest of the text as **tap-to-open** lines under *Good to know.*, and a **closing button** over a runway photo that leads to the finder. The journey moves on by itself while on screen (not for visitors who turn off motion), and tapping a step jumps to it; its script is `theme/assets/ppq-page.js`. The runway photos are Alexander McQueen Fall/Winter 2018 by Christopher Macsurak (CC BY 2.0) and a Givenchy Couture by Alexander McQueen 1998 suit by Titit (CC BY-SA 4.0), from Wikimedia Commons, cropped below the chin so no model can be recognised. The small *Credits +* line under the strip opens the full credits naming them: keep it, and update it if you change a photo. Every part's text and photos can be changed in the theme editor on the About page; a text block with **Tap to open** off shows as plain text again. The For designers page keeps its plain text layout.
 
-**Designer of the month** is a homepage section under the finder. It stays hidden until you fill in a designer's name: open **Online Store → Themes → Customize**, click **Designer of the month** on the homepage, and add the name, a photo of their work (with their permission), two or three sentences and a link to their shop. Change it each month.
+**Designer of the month** is no longer on the homepage: PPOEESQUE invites shops to join, not designers. The section file (`theme/sections/ppq-designer.liquid`) is still in the theme, so it can be added back in the theme editor (**Add section → Designer of the month**).
 
 ### Ratings
 
@@ -135,16 +135,16 @@ After a photo search, shoppers can rate it from 1 (not useful) to 5 (spot on) an
 node -e "import('./src/token.js').then(m => console.log(m.ratingsKey(process.argv[1])))" "<your TOKEN_SECRET>"
 ```
 
-### For designers & shops (pilot)
+### For shops (pilot)
 
-One page for everyone who sells: independent designers and vintage, archive and pre-owned shops. It lives at `https://<your shop>/?view=shops` (`theme/sections/ppq-shops.liquid`) and is linked in the menu, the footer and the homepage panel (`theme/sections/ppq-partners.liquid`) as **For designers & shops**. It explains the marketplace from the seller's side ("Shoppers ask. You offer the piece."): answer shoppers' requests, show up in photo searches, and put the photo finder on their own website, where it searches only their own pieces. It's free for them during the pilot. The old For designers page (`/pages/for-designers`) sends its visitors there.
+One page for shops that sell designer pieces: vintage, archive and pre-owned shops, and boutiques that sell new. PPOEESQUE no longer invites designers to join. It lives at `https://<your shop>/?view=shops` (`theme/sections/ppq-shops.liquid`) and is linked in the menu, the footer and the homepage panel (`theme/sections/ppq-partners.liquid`) as **For shops**. It explains the marketplace from the seller's side ("Shoppers ask. You offer the piece."): answer shoppers' requests, show up in photo searches, and put the photo finder on their own website, where it searches only their own pieces. It's free for them during the pilot. The old For designers page (`/pages/for-designers`) sends its visitors there.
 
-1. **A designer or shop asks to join** at `https://<your shop>/?view=shops`. They fill in their shop's name, web address and email. You get a copy by email through the shop's contact form.
+1. **A shop asks to join** at `https://<your shop>/?view=shops`. They fill in their shop's name, web address and email. You get a copy by email through the shop's contact form.
 2. **You approve it** on your private shops page: `https://<your worker address>/shops/admin?key=<key>`, with the same key as the ratings page. Approve, pause or remove a shop there, change how many searches it gets, and press **Email their link** to send the shop its dashboard link.
 3. **Their products are read and tagged.** The server reads the shop's public product list (`/products.json`, up to 500 products) and Claude tags each piece, about a third of a cent per product. This runs while your shops page or the shop's dashboard is open, and the list is read again every day.
 4. **The shop pastes two lines** from its dashboard into a Custom Liquid section of its theme: `<div data-ppq-shop="shp_..."></div>` and a script tag for `/embed.js`. The finder takes on the shop's own font and colours and only works on that shop's web address.
 
-A shop that leaves the box ticked also has its pieces shown in PPOEESQUE's own results, linked to its shop: new shops under *Independent designers*, pre-owned shops under *Pre-owned*.
+A shop that leaves the box ticked also has its pieces shown in PPOEESQUE's own results, linked to its shop: shops that sell new pieces at the start of *New*, pre-owned shops under *Pre-owned*.
 
 What it can cost is capped: 100 photo searches a month per shop (`SHOP_SEARCHES_PER_MONTH`, or a number per shop on the shops page), 5 a day per visitor (`SHOP_VISITOR_SEARCHES_PER_DAY`), and all of it counts towards the monthly Claude cap. A photo search in a shop costs about 2 to 4 cents. Set `SHOPS=off` to switch the whole pilot off.
 
@@ -170,7 +170,7 @@ The first step of a marketplace that starts from the shopper's photo: the shoppe
 
 A copy of each new request is also sent through your shop's contact form (rendered hidden on the homepage), so it arrives by email like any contact message, with Shopify's spam check; the page reloads once and the shopper's results are kept. If that copy can't leave the page (a blocked spam check, for instance), the shopper still sees the request as sent after a few seconds: the request itself is always kept by the app, and your private shops page is the place to rely on. Nothing emails the shopper or the shops by itself yet: the shopper sees offers on the site, and your shops page has a button that drafts an email to your live shops. Choose who can ask under **Ask for a piece** in the homepage section: everyone signed in, members only, or nobody.
 
-For everything else there's a **Contact form** section (`theme/sections/ppq-contact.liquid`) at the bottom of the About page, at `/pages/about-us#contact`. It also uses the shop's contact form, so messages arrive at the store's contact email. The footer's Contact link, the homepage "Sourced for you" card and the app's Contact us all link there. Add `?topic=source`, `designers` or `press` to a link to choose the topic.
+For everything else there's a **Contact form** section (`theme/sections/ppq-contact.liquid`) at the bottom of the About page, at `/pages/about-us#contact`. It also uses the shop's contact form, so messages arrive at the store's contact email. The footer's Contact link, the homepage "Sourced for you" card and the app's Contact us all link there. Add `?topic=source`, `shops` or `press` to a link to choose the topic.
 
 ### 5. Turn on memberships
 Members are customers with the tag `member` (change **Member customer tag** in the section to use another). Shopify's own free apps can sell the membership and keep the tag up to date:

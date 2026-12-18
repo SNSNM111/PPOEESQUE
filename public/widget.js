@@ -380,7 +380,7 @@
     const on = st.saved.has(d.id), img = safeUrl(d.image), url = esc(safeUrl(d.url));
     return `<article class="ppq-card"><a class="ppq-pic" href="${url}" target="_blank" rel="noopener sponsored">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}${d.off > 0 ? `<span class="ppq-off">-${esc(d.off)}%</span>` : ''}</a>
       <button type="button" class="ppq-save" data-act="save" data-id="${esc(d.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove from saved' : 'Save'}">${heart}</button>
-      <p class="ppq-meta">${esc([d.sponsored ? 'Sponsored' : '', d.highStreet ? 'High street' : '', d.group === 'independent' ? 'Independent designer' : d.condition, d.source].filter(Boolean).join(' · '))}</p>
+      <p class="ppq-meta">${esc([d.sponsored ? 'Sponsored' : '', d.highStreet ? 'High street' : '', d.group === 'independent' && !d.partner ? 'Independent designer' : d.condition, d.source].filter(Boolean).join(' · '))}</p>
       <h4><a href="${url}" target="_blank" rel="noopener sponsored">${esc(d.title)}</a></h4>
       <p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}${d.currency && d.currency !== SHOW && d.approx ? ` <small>≈ ${esc(money0(d.approx, SHOW))}</small>` : ''}</p></article>`;
   }

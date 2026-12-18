@@ -1,5 +1,5 @@
 {%- comment -%}
-  For designers and shops, one page: how the marketplace works for a seller (shoppers ask for a
+  For shops, one page: how the marketplace works for a seller (shoppers ask for a
   piece or upload a look, the seller's piece is shown to them), who it is for, and the sign-up.
   A seller comes back to the same page to see their dashboard (the link they get ends in #shop=...).
   The page lives at /?view=shops (templates/index.shops.json). Sign-ups go to the app
@@ -49,7 +49,7 @@
       </ol>
     </div>
 
-    {%- comment -%} Who it is for: designers and shops, side by side. {%- endcomment -%}
+    {%- comment -%} Who it is for: two kinds of shop, side by side. {%- endcomment -%}
     {%- if section.settings.who_1_title != blank or section.settings.who_2_title != blank -%}
       <div class="ppq-container">
         <div class="ppq-shops__who">
@@ -106,12 +106,12 @@
             {%- endfor -%}
           </ol>
           {%- if section.settings.other_text != blank -%}
-            <p class="ppq-shops__other">{{ section.settings.other_text | escape }} <a href="mailto:{{ section.settings.email | escape }}">{{ section.settings.email | escape }}</a>{% if pages['about-us'].url != blank %} or use the <a href="{{ pages['about-us'].url }}?topic=designers#contact">contact form</a>{% endif %}.</p>
+            <p class="ppq-shops__other">{{ section.settings.other_text | escape }} <a href="mailto:{{ section.settings.email | escape }}">{{ section.settings.email | escape }}</a>{% if pages['about-us'].url != blank %} or use the <a href="{{ pages['about-us'].url }}#contact">contact form</a>{% endif %}.</p>
           {%- endif -%}
         </div>
         <form class="ppq-shops__form" data-form novalidate>
           <label class="ppq-shops__field">
-            <span class="ppq-label">Shop or label name</span>
+            <span class="ppq-label">Shop name</span>
             <input type="text" name="name" required maxlength="60" autocomplete="organization">
           </label>
           <label class="ppq-shops__field">
@@ -219,7 +219,7 @@
   </div>
 
   {%- form 'contact', id: 'ppq-shops-mail', class: 'ppq-shops__trap' -%}
-    <input type="hidden" name="contact[Topic]" value="A designer or shop asked to join PPOEESQUE">
+    <input type="hidden" name="contact[Topic]" value="A shop asked to join PPOEESQUE">
     <input type="hidden" name="contact[name]" value="">
     <input type="hidden" name="contact[email]" value="">
     <input type="hidden" name="contact[body]" value="">
@@ -229,7 +229,7 @@
 
 {% schema %}
 {
-  "name": "Designers & shops page",
+  "name": "Shops page",
   "tag": "section",
   "enabled_on": {
     "templates": [
@@ -258,7 +258,7 @@
       "type": "text",
       "id": "kicker",
       "label": "Small label",
-      "default": "For designers & shops"
+      "default": "For shops"
     },
     {
       "type": "text",
@@ -276,7 +276,7 @@
       "type": "textarea",
       "id": "text",
       "label": "Text",
-      "default": "On PPOEESQUE, shopping starts with what the shopper wants: a photo of a look, or one piece they can't find. If you make it or sell it, your piece is shown to them, linked to your own shop. Free during our pilot."
+      "default": "On PPOEESQUE, shopping starts with what the shopper wants: a photo of a look, or one piece they can't find. If you sell it, your piece is shown to them, linked to your own shop. Free during our pilot."
     },
     {
       "type": "text",
@@ -341,7 +341,7 @@
       "type": "textarea",
       "id": "way_2_text",
       "label": "Way 2 text",
-      "default": "When someone uploads a look, the pieces you sell that match show in their results, linked to your shop. New pieces from independent designers are shown first."
+      "default": "When someone uploads a look, the pieces you sell that match show in their results, linked to your shop."
     },
     {
       "type": "text",
@@ -363,37 +363,37 @@
       "type": "text",
       "id": "who_1_tag",
       "label": "Panel 1: label",
-      "default": "For designers"
+      "default": "Pre-owned shops"
     },
     {
       "type": "text",
       "id": "who_1_title",
       "label": "Panel 1: heading",
-      "default": "You make it."
+      "default": "You find it."
     },
     {
       "type": "textarea",
       "id": "who_1_text",
       "label": "Panel 1: text",
-      "default": "Independent designers and labels with their own shop. You don't need a big collection or a known name. Every month we also feature one independent designer on our homepage and on Instagram, for free."
+      "default": "Vintage, archive and pre-owned shops that sell designer pieces. You know what you have and you stand behind it, and the shopper buys from you."
     },
     {
       "type": "text",
       "id": "who_2_tag",
       "label": "Panel 2: label",
-      "default": "For shops"
+      "default": "Boutiques"
     },
     {
       "type": "text",
       "id": "who_2_title",
       "label": "Panel 2: heading",
-      "default": "You find it."
+      "default": "You stock it."
     },
     {
       "type": "textarea",
       "id": "who_2_text",
       "label": "Panel 2: text",
-      "default": "Vintage, archive and pre-owned shops that sell designer pieces. You know what you have and you stand behind it, and the shopper buys from you."
+      "default": "Boutiques and online shops that sell designer pieces new. You don't need to be big: when a shopper is looking for a piece you stock, we show them yours."
     },
     {
       "type": "header",
@@ -409,7 +409,7 @@
       "type": "textarea",
       "id": "step_1_text",
       "label": "Step 1 text",
-      "default": "We look at every designer and shop ourselves before it goes live."
+      "default": "We look at every shop ourselves before it goes live."
     },
     {
       "type": "text",
@@ -507,7 +507,7 @@
       "type": "textarea",
       "id": "form_text",
       "label": "Text",
-      "default": "We are starting with a small group of independent designers and vintage, archive and pre-owned shops. Tell us about yours and we will email you once it is ready."
+      "default": "We are starting with a small group of vintage, archive and pre-owned shops, and boutiques that sell designer pieces. Tell us about yours and we will email you once it is ready."
     },
     {
       "type": "text",
@@ -525,12 +525,12 @@
       "type": "text",
       "id": "other_text",
       "label": "Line for sellers not on Shopify",
-      "default": "Not on Shopify, or want to be our designer of the month? Write to"
+      "default": "Not on Shopify? Write to"
     }
   ],
   "presets": [
     {
-      "name": "Designers & shops page"
+      "name": "Shops page"
     }
   ]
 }

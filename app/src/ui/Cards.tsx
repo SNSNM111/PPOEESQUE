@@ -11,7 +11,7 @@ function Heart({ on }: { on: boolean }) {
 }
 
 export function DealCard({ d, width, saved, onSave, show }: { d: Deal; width: number; saved: boolean; onSave: () => void; show: string }) {
-  const meta = [d.sponsored ? 'Sponsored' : '', d.highStreet ? 'High street' : '', d.group === 'independent' ? 'Independent designer' : d.condition, d.source].filter(Boolean).join(' · ');
+  const meta = [d.sponsored ? 'Sponsored' : '', d.highStreet ? 'High street' : '', d.group === 'independent' && !d.partner ? 'Independent designer' : d.condition, d.source].filter(Boolean).join(' · ');
   return (
     <View style={{ width, marginBottom: 24 }}>
       <Pressable onPress={() => openPage(d.url)} accessibilityRole="link" accessibilityLabel={d.title}>

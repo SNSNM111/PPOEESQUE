@@ -38,7 +38,7 @@ export default function Account() {
           {[
             ['Contact us', LINKS.contact],
             ['Privacy policy', LINKS.privacy],
-            ['For designers & shops', LINKS.designers]
+            ['For shops', LINKS.shops]
           ].map(([t, u]) => (
             <Pressable key={t} onPress={() => (u.startsWith('mailto:') ? Linking.openURL(u) : openPage(u))} style={s.link} accessibilityRole="link">
               <Text style={s.linkT}>{t}</Text>

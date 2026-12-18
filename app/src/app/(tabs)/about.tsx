@@ -110,7 +110,7 @@ export default function About() {
         <View style={{ marginTop: 16, borderTopWidth: 1, borderTopColor: C.ink }}>
           {[
             ['The full About page', LINKS.about],
-            ['For designers & shops', LINKS.designers],
+            ['For shops', LINKS.shops],
             ['Privacy policy', LINKS.privacy]
           ].map(([t, u]) => (
             <Pressable key={t} onPress={() => openPage(u)} style={s.link} accessibilityRole="link">

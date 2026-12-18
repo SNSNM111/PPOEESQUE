@@ -13,8 +13,8 @@ export const SHOP_CURRENCY = 'EUR';
 
 export const LINKS = {
   about: `${SHOP}/pages/about-us`,
-  // One page for designers and shops: how to sell through PPOEESQUE, and the sign-up.
-  designers: `${SHOP}/?view=shops`,
+  // The page for shops: how to sell through PPOEESQUE, and the sign-up.
+  shops: `${SHOP}/?view=shops`,
   privacy: `${SHOP}/policies/privacy-policy`,
   account: `${SHOP}/account`,
   // The contact form at the bottom of the About page.

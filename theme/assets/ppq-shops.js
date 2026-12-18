@@ -50,7 +50,7 @@
     try {
       m.querySelector('[name="contact[name]"]').value = body.name;
       m.querySelector('[name="contact[email]"]').value = body.email;
-      m.querySelector('[name="contact[body]"]').value = body.name + ' (' + shop.domain + ') asked to join PPOEESQUE (For designers & shops).\n\n'
+      m.querySelector('[name="contact[body]"]').value = body.name + ' (' + shop.domain + ') asked to join PPOEESQUE (For shops).\n\n'
         + 'Products: ' + shop.products + '\nSells: ' + (body.kind === 'preowned' ? 'pre-owned, vintage and archive' : 'new pieces (own designs or new stock)')
         + '\nShow on ppoeesque.com: ' + (body.listed ? 'yes' : 'no') + '\n\nApprove or decline it on your private shops page.';
       fetch(m.getAttribute('action') || '/contact', { method: 'POST', body: new FormData(m), credentials: 'same-origin' }).catch(function () {});

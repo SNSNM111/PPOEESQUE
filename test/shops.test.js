@@ -166,6 +166,7 @@ test('a listed shop\'s pieces join PPOEESQUE\'s own results, and can be taken ou
   assert.ok(d, 'the shop\'s jeans are in the results');
   assert.match(d.id, new RegExp(`^partner:${shop.id}:2$`));
   assert.deepEqual([d.source, d.title, d.group, d.condition, d.currency], ['Atelier Nine', 'Light blue flare jeans', 'independent', 'New', 'GBP']);
+  assert.equal(d.partner, true, 'marked as a pilot shop, so the finder labels it New and not Independent designer');
   assert.equal(d.url, 'https://atelier-nine.com/products/p-2?utm_source=ppoeesque&utm_medium=referral&utm_campaign=find-the-look');
   // Shown once on PPOEESQUE: the shop sees it on its dashboard.
   await new Promise(r => setTimeout(r, 50));

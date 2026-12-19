@@ -1,97 +1,137 @@
-import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
-import { Page, TopBar } from '../../ui/Chrome';
-import { Body, Label, Small, Title } from '../../ui/Text';
+import { Page } from '../../ui/Chrome';
 import { Button } from '../../ui/Button';
+import { Press } from '../../ui/Motion';
 import { ProfileIcon } from '../../ui/Icons';
-import { C, F, GUTTER, MAX, em } from '../../ui/theme';
+import { C, F, GUTTER, em } from '../../ui/theme';
 import { useSession } from '../../lib/session';
 import { useMarket } from '../../lib/market';
 import { openPage } from '../../lib/open';
 import { LINKS } from '../../lib/config';
 
-/** Profile: the shopper's plan, their taste, selling, and the links that used to be the website's footer. */
+/** Profile: the shopper's plan, favourites, taste and selling, and the links that used to be the website's footer. */
 export default function Profile() {
   const { session, saved, signIn, signOut, ready } = useSession();
   const { mine, loadMine, wanted } = useMarket();
-  const wantedN = wanted.length;
   useEffect(() => { loadMine(); }, [loadMine]);
   const taste = session.taste;
-  const tasteV = !session.loggedIn ? '' : !taste?.on ? 'Off' : taste.ready ? 'On' : `Learning · ${taste.points || 0} of ${taste.need || 5}`;
+  const tasteV = !taste?.on ? 'Off' : taste.ready ? 'On' : `Learning · ${taste.points || 0} of ${taste.need || 5}`;
+  const left = Math.max(0, session.left);
   return (
-    <Page bar={<TopBar title="Profile" />}>
+    <Page large="Profile">
       <View style={s.wrap}>
-        <View style={s.head}>
-          <View style={s.avatar}><ProfileIcon size={30} on color={C.white} /></View>
-          <View style={{ flex: 1 }}>
-            <Title size={26}>{session.loggedIn ? 'Your profile' : 'Welcome'}</Title>
-            <Small muted style={{ marginTop: 4 }}>{session.loggedIn ? (session.member ? 'Member' : 'Free account') : 'Sign in with your PPOEESQUE account.'}</Small>
+        <View style={s.card}>
+          <View style={s.cardTop}>
+            <View style={s.avatar}><ProfileIcon size={24} on color={C.white} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.who}>{session.loggedIn ? (session.member ? 'Member' : 'Free account') : 'Welcome'}</Text>
+              <Text style={s.whoX}>{session.loggedIn ? 'Signed in to PPOEESQUE' : 'Sign in to search, save and sell.'}</Text>
+            </View>
           </View>
+          {session.loggedIn && !session.member ? (
+            <View style={{ marginTop: 20 }}>
+              <View style={s.meterRow}>
+                <Text style={s.meterK}>Photo searches</Text>
+                <Text style={s.meterV}>{left} of {session.limit} left</Text>
+              </View>
+              <Meter part={session.limit ? left / session.limit : 0} />
+              <Text style={s.meterX}>They come back on the 1st of every month, shared with the website.</Text>
+            </View>
+          ) : null}
+          {!session.loggedIn ? (
+            <>
+              <Button title="Sign in or sign up" onPress={signIn} disabled={!ready} style={{ marginTop: 20 }} />
+              <Text style={s.meterX}>A free account gives you {session.limit} photo searches a month, favourites and selling. We email you a code, no password.</Text>
+            </>
+          ) : null}
         </View>
 
         {session.loggedIn ? (
-          <View style={s.group}>
-            <Row k="Photo searches left" v={session.member ? 'Member' : `${Math.max(0, session.left)} of ${session.limit}`} />
-            <Row k="Favourites" v={String(saved.size + wantedN)} onPress={() => router.navigate('/favourites')} />
+          <Group title="Yours">
+            <Row k="Favourites" v={String(saved.size + wanted.length)} onPress={() => router.push('/favourites')} />
+            <Row k="Your items" v={mine?.length ? String(mine.length) : ''} onPress={() => router.push('/my-items')} />
             <Row k="Your taste" v={tasteV} onPress={() => router.push('/taste')} />
-          </View>
+          </Group>
         ) : (
-          <View style={{ marginTop: 22 }}>
-            <Body>A free account gives you {session.limit} photo searches a month, favourites and picks for you. Signing up and signing in are the same: we email you a code.</Body>
-            <Button title="Sign in or sign up" onPress={signIn} disabled={!ready} style={{ marginTop: 18 }} />
-          </View>
+          <Group title="Yours">
+            <Row k="Favourites" onPress={() => router.push('/favourites')} />
+          </Group>
         )}
-        {session.loggedIn ? <Small muted style={{ marginTop: 10 }}>Searches come back on the 1st of every month, shared with the website.</Small> : null}
 
-        <Label muted style={s.groupLabel}>Sell</Label>
-        <View style={[s.group, { marginTop: 0 }]}>
+        <Group title="Sell">
           <Row k="Sell a piece" onPress={() => router.push('/sell-item')} />
-          {session.loggedIn ? <Row k="Your items" v={mine?.length ? String(mine.length) : ''} onPress={() => router.push('/my-items')} /> : null}
           <Row k="Join as a shop" onPress={() => router.push('/sell-shop')} />
-        </View>
+        </Group>
 
-        <Label muted style={s.groupLabel}>PPOEESQUE</Label>
-        <View style={[s.group, { marginTop: 0 }]}>
+        <Group title="PPOEESQUE">
           <Row k="About" onPress={() => router.push('/about')} />
           <Row k="Contact us" link onPress={() => openPage(LINKS.contact)} />
           <Row k="Privacy policy" link onPress={() => openPage(LINKS.privacy)} />
           {session.loggedIn ? <Row k="Manage account" link onPress={() => openPage(LINKS.account)} /> : null}
-        </View>
+        </Group>
 
-        {session.loggedIn ? <Button title="Sign out" kind="ghost" onPress={signOut} style={{ marginTop: 28 }} /> : null}
-        <Small muted style={{ marginTop: 24, textAlign: 'center' }}>PPOEESQUE {Constants.expoConfig?.version || ''}</Small>
+        {session.loggedIn ? <Button title="Sign out" kind="ghost" onPress={signOut} style={{ marginTop: 32 }} /> : null}
+        <Text style={s.version}>PPOEESQUE {Constants.expoConfig?.version || ''}</Text>
       </View>
     </Page>
   );
 }
 
+/** A thin bar that fills to how many searches are left. */
+function Meter({ part }: { part: number }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(v, { toValue: Math.max(0, Math.min(1, part)), duration: 700, delay: 200, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [part, v]);
+  return (
+    <View style={s.meter}>
+      <Animated.View style={[s.fill, { width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+    </View>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={{ marginTop: 34 }}>
+      <Text style={s.groupT}>{title}</Text>
+      <View style={s.group}>{children}</View>
+    </View>
+  );
+}
+
 function Row({ k, v, onPress, link }: { k: string; v?: string; onPress?: () => void; link?: boolean }) {
-  const inner = (
-    <>
+  return (
+    <Press onPress={onPress} scale={0.985} style={s.row} accessibilityRole={link ? 'link' : 'button'}>
       <Text style={s.rowK}>{k}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         {v ? <Text style={s.rowV}>{v}</Text> : null}
-        {onPress ? <Text style={s.arrow}>{link ? '↗' : '›'}</Text> : null}
+        <Text style={s.arrow}>{link ? '↗' : '›'}</Text>
       </View>
-    </>
-  );
-  return onPress ? (
-    <Pressable onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: C.soft }]} accessibilityRole={link ? 'link' : 'button'}>{inner}</Pressable>
-  ) : (
-    <View style={s.row}>{inner}</View>
+    </Press>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { width: '100%', maxWidth: MAX, alignSelf: 'center', paddingHorizontal: GUTTER, paddingTop: 22 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  groupLabel: { marginTop: 32, marginBottom: 8 },
-  group: { marginTop: 22, borderTopWidth: 1, borderTopColor: C.ink },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 56, borderBottomWidth: 1, borderBottomColor: C.line, gap: 12 },
-  rowK: { flex: 1, fontFamily: F.regular, fontSize: 17, letterSpacing: em(17, -0.01), color: C.ink },
-  rowV: { fontFamily: F.regular, fontSize: 15, color: C.mut },
-  arrow: { fontFamily: F.regular, fontSize: 20, color: C.mut, width: 14, textAlign: 'right' }
+  wrap: { paddingHorizontal: GUTTER, paddingTop: 18 },
+  card: { backgroundColor: C.soft, padding: 20 },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  who: { fontFamily: F.regular, fontSize: 22, lineHeight: 26, letterSpacing: em(22, -0.03), color: C.ink },
+  whoX: { marginTop: 3, fontFamily: F.regular, fontSize: 13, color: C.mut },
+  meterRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  meterK: { fontFamily: F.medium, fontSize: 10, letterSpacing: em(10, 0.16), textTransform: 'uppercase', color: C.ink },
+  meterV: { fontFamily: F.regular, fontSize: 13, color: C.ink },
+  meter: { marginTop: 10, height: 3, backgroundColor: '#dcdcd8', overflow: 'hidden' },
+  fill: { height: 3, backgroundColor: C.ink },
+  meterX: { marginTop: 12, fontFamily: F.regular, fontSize: 12, lineHeight: 17, color: C.mut },
+  groupT: { fontFamily: F.medium, fontSize: 10, letterSpacing: em(10, 0.16), textTransform: 'uppercase', color: C.mut, marginBottom: 6 },
+  group: { borderTopWidth: 1, borderTopColor: C.ink },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 54, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#d6d6d6', gap: 12, backgroundColor: C.white },
+  rowK: { flex: 1, fontFamily: F.regular, fontSize: 16, letterSpacing: em(16, -0.01), color: C.ink },
+  rowV: { fontFamily: F.regular, fontSize: 14, color: C.mut },
+  arrow: { fontFamily: F.regular, fontSize: 19, color: '#a3a3a3', width: 14, textAlign: 'right' },
+  version: { marginTop: 28, fontFamily: F.regular, fontSize: 11, color: '#a3a3a3', textAlign: 'center' }
 });

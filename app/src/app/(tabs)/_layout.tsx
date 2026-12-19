@@ -1,69 +1,83 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, F } from '../../ui/theme';
-import { useSession } from '../../lib/session';
-import { ForYouIcon, HeartIcon, ItemsIcon, PlusIcon, ProfileIcon, SnapIcon } from '../../ui/Icons';
+import { C, F, em } from '../../ui/theme';
+import { NATIVE, Press } from '../../ui/Motion';
+import { HangerIcon, ItemsIcon, PlusIcon, ProfileIcon, SnapIcon } from '../../ui/Icons';
 
 const TABS: Record<string, { title: string; icon: (color: string, on: boolean) => React.ReactNode }> = {
   index: { title: 'Snapshot', icon: c => <SnapIcon color={c} /> },
   items: { title: 'Items', icon: c => <ItemsIcon color={c} /> },
-  foryou: { title: 'For you', icon: (c, on) => <ForYouIcon color={c} on={on} /> },
-  favourites: { title: 'Favourites', icon: (c, on) => <HeartIcon color={c} on={on} /> },
+  preloved: { title: 'Pre-loved', icon: c => <HangerIcon color={c} /> },
   profile: { title: 'Profile', icon: (c, on) => <ProfileIcon color={c} on={on} /> }
 };
 
-/** The tab bar, with the Sell button after Items: PPOEESQUE is a marketplace. */
+// Where each tab sits in the bar: the Sell button takes the middle place.
+const SLOT: Record<string, number> = { index: 0, items: 1, preloved: 3, profile: 4 };
+const SLOTS = 5;
+const MARK = 18;
+
+/** The tab bar: four tabs around a black Sell button, and a short line that slides to the open tab. */
 function Bar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const { saved } = useSession();
+  const [w, setW] = useState(0);
+  const x = useRef(new Animated.Value(0)).current;
+  const active = state.routes[state.index]?.name;
+  const slot = SLOT[active] ?? 0;
+  const first = useRef(true);
+  useEffect(() => {
+    if (!w) return;
+    const to = (w / SLOTS) * slot + (w / SLOTS - MARK) / 2;
+    if (first.current) { x.setValue(to); first.current = false; return; }
+    Animated.spring(x, { toValue: to, useNativeDriver: NATIVE, speed: 18, bounciness: 6 }).start();
+  }, [w, slot, x]);
+
   const tabs = state.routes.map((r, i) => {
     const on = state.index === i;
     const t = TABS[r.name] || { title: r.name, icon: () => null };
-    const color = on ? C.ink : C.mut;
+    const color = on ? C.ink : '#a3a3a3';
     return (
-      <Pressable key={r.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.title}
+      <Press key={r.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.title} scale={0.88}
         onPress={() => { if (!on) navigateToTab(r.key); }} style={s.item}>
-        <View style={s.icon}>
-          {t.icon(color, on)}
-          {r.name === 'favourites' && saved.size ? <Text style={s.badge}>{saved.size > 99 ? '99' : saved.size}</Text> : null}
-        </View>
+        <View style={s.icon}>{t.icon(color, on)}</View>
         <Text style={[s.text, { color }]} numberOfLines={1}>{t.title}</Text>
-      </Pressable>
+      </Press>
     );
   });
   const sell = (
-    <Pressable key="sell" accessibilityRole="button" accessibilityLabel="Sell a piece" onPress={() => router.push('/sell-item')} style={s.item}>
-      <View style={s.plus}><PlusIcon /></View>
+    <Press key="sell" accessibilityRole="button" accessibilityLabel="Sell a piece" scale={0.88} onPress={() => router.push('/sell-item')} style={s.item}>
+      <View style={s.plus}><PlusIcon size={14} /></View>
       <Text style={[s.text, { color: C.ink }]}>Sell</Text>
-    </Pressable>
+    </Press>
   );
   return (
-    <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 6) }]}>
-      {[...tabs.slice(0, 2), sell, ...tabs.slice(2)]}
+    <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 8) }]} onLayout={e => setW(e.nativeEvent.layout.width)}>
+      {w ? <Animated.View pointerEvents="none" style={[s.mark, { transform: [{ translateX: x }] }]} /> : null}
+      <View style={s.row}>{[...tabs.slice(0, 2), sell, ...tabs.slice(2)]}</View>
     </View>
   );
 }
 
 export default function TabsLayout() {
   return (
-    <Tabs tabBar={p => <Bar {...p} />} screenOptions={{ headerShown: false }}>
+    <Tabs tabBar={p => <Bar {...p} />} screenOptions={{ headerShown: false, animation: 'fade' }}>
       <Tabs.Screen name="index" options={{ title: 'Snapshot' }} />
       <Tabs.Screen name="items" options={{ title: 'Items' }} />
-      <Tabs.Screen name="foryou" options={{ title: 'For you' }} />
-      <Tabs.Screen name="favourites" options={{ title: 'Favourites' }} />
+      <Tabs.Screen name="preloved" options={{ title: 'Pre-loved' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
     </Tabs>
   );
 }
 
 const s = StyleSheet.create({
-  bar: { flexDirection: 'row', backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8 },
-  item: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'flex-start', gap: 5 },
-  icon: { width: 30, height: 26, alignItems: 'center', justifyContent: 'center' },
-  text: { fontFamily: F.medium, fontSize: 10, letterSpacing: 0.1, color: C.mut },
-  plus: { width: 30, height: 26, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: -2, right: -4, minWidth: 15, height: 15, paddingHorizontal: 3, borderRadius: 8, overflow: 'hidden', backgroundColor: C.ink, color: C.white, fontFamily: F.medium, fontSize: 9, lineHeight: 15, textAlign: 'center' }
+  bar: { backgroundColor: C.white, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#d6d6d6' },
+  row: { flexDirection: 'row', paddingTop: 9 },
+  mark: { position: 'absolute', top: -StyleSheet.hairlineWidth, left: 0, width: MARK, height: 2, backgroundColor: C.ink },
+  item: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'flex-start', gap: 5 },
+  icon: { width: 30, height: 24, alignItems: 'center', justifyContent: 'center' },
+  text: { fontFamily: F.medium, fontSize: 9.5, letterSpacing: em(9.5, 0.06), color: C.mut },
+  plus: { width: 40, height: 24, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }
 });

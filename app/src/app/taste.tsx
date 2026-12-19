@@ -21,7 +21,7 @@ export default function TasteScreen() {
   const [find, setFind] = useState('');
 
   useEffect(() => { load(); }, [load]);
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/foryou'));
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
 
   const mine: TasteMine = card?.mine || { designers: [], styles: [], colors: [], cond: '', who: '', budget: 0 };
   const toggle = (k: 'designers' | 'styles' | 'colors', x: string) =>
@@ -58,7 +58,7 @@ export default function TasteScreen() {
     body = (
       <View style={{ paddingTop: 28 }}>
         <Title size={30}>Taste learning is off.</Title>
-        <Body style={{ marginTop: 12 }}>Switch it on and we learn from the pieces you search, save and open, then pick pieces for you. We keep words, never your photos.</Body>
+        <Body style={{ marginTop: 12 }}>Switch it on and we learn from the pieces you search, save and open, then show the pieces you'll like first. We keep words, never your photos.</Body>
         <Button title="Switch on taste learning" busy={busy} onPress={() => send('on', 'Taste learning is on')} style={{ marginTop: 20 }} />
       </View>
     );
@@ -79,7 +79,7 @@ export default function TasteScreen() {
           ) : (
             <Small muted style={{ marginTop: 8 }}>Nothing yet. Search, save or open a few pieces, or set what you like below.</Small>
           )}
-          {!card.ready ? <Small muted style={{ marginTop: 10 }}>Learning: {card.points || 0} of {card.need || 5}. Your picks appear in For you.</Small> : null}
+          {!card.ready ? <Small muted style={{ marginTop: 10 }}>Learning: {card.points || 0} of {card.need || 5}. Once we know you, your searches show what you like first.</Small> : null}
         </View>
 
         <Section title="Shop for">

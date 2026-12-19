@@ -4,7 +4,7 @@ import { message } from './api';
 import type { Deal, Taste, TasteMine } from './types';
 
 // Taste learning, the same as "Your taste" on the website. With the shopper's yes, we learn what they
-// like from the pieces they search, save and open, and pick pieces for them ("For you"). Words only:
+// like from the pieces they search, save and open, and show those first in their searches. Words only:
 // no photo is kept. Switching it off deletes what was learnt.
 
 export type TasteOptions = { designers: string[]; styles: string[]; colors: string[] };
@@ -70,12 +70,10 @@ export function TasteProvider({ children }: { children: ReactNode }) {
     try {
       const d = await api<Reply>('/api/taste', { action: 'get', country });
       take(d);
-      if (d.taste?.on && d.taste.ready) await picks();
-      else { setPieces([]); setStatus('idle'); }
     } catch (e) {
       showToast(message(e));
     }
-  }, [session.loggedIn, api, country, take, picks, showToast]);
+  }, [session.loggedIn, api, country, take, showToast]);
 
   const send = useCallback(async (action: 'on' | 'off' | 'reset', done?: string) => {
     setBusy(true);
@@ -90,7 +88,7 @@ export function TasteProvider({ children }: { children: ReactNode }) {
     setBusy(false);
   }, [api, country, take, showToast]);
 
-  // What the shopper sets by hand shows at once and is saved a moment later, then the picks reload.
+  // What the shopper sets by hand shows at once and is saved a moment later.
   const setMine = useCallback((change: (m: TasteMine) => Partial<TasteMine>) => {
     const mine = { ...mineRef.current, ...change(mineRef.current) };
     mineRef.current = mine;
@@ -100,12 +98,11 @@ export function TasteProvider({ children }: { children: ReactNode }) {
       try {
         const d = await api<Reply>('/api/taste', { action: 'set', mine, country });
         if (mineRef.current === mine) take(d);
-        if (d.taste?.ready) await picks(true);
       } catch (e) {
         showToast(message(e));
       }
     }, 700);
-  }, [api, country, take, picks, showToast]);
+  }, [api, country, take, showToast]);
 
   // Signed out: forget it all.
   useEffect(() => {

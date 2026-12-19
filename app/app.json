@@ -8,7 +8,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#ffffff",
-    "description": "Find the look. Not the copy. Upload a photo of a look you love and find the original, pre-owned or new. Never fast fashion.",
+    "description": "Snap a look and find every piece in it, new and pre-owned, designers first. Sell pieces from your own wardrobe too.",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.ppoeesque.app",
@@ -36,7 +36,10 @@
       "description": "Find the look. Not the copy."
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        { "asyncRoutes": { "web": false } }
+      ],
       [
         "expo-splash-screen",
         {

@@ -224,15 +224,16 @@ Shoppers must have a customer account to search, so make sure customer accounts 
 The `app/` folder is the PPOEESQUE app for iPhone and Android, built with Expo. It has the website's look (black on white, Geist), laid out like a phone app, with a tab bar:
 
 - **Snapshot**: a black camera screen. The big round button takes a photo, *Photos* chooses one from the phone, *How* explains the three steps. Then the same results as the website.
-- **Items**: two shelves under one switch. *Trending* is the season's trending items (the same as *Trending items* on the website), with All, Women, Men, Shoes, Bags and Accessories tabs. *Pre-loved* is the pieces members sell.
+- **Items**: the season's trending items (the same as *Trending items* on the website), numbered, with All, Women, Men, Shoes, Bags and Accessories tabs. Each trend is a row of pieces you swipe through.
 - **＋ Sell**: sell a piece from your own wardrobe (see *Pre-loved* below). Shops can still join from the same screen or from Profile.
-- **For you**: taste learning. Off until the shopper switches it on; then picks for them. *Edit* opens **Your taste** (styles, colours, designers, new or pre-owned, women or men, budget, start again, switch off and delete).
-- **Favourites**: every piece the shopper hearted, on the website or in the app, and the pre-loved pieces they tapped *I want this* on.
-- **Profile**: searches left, favourites, Your taste, Sell a piece, Your items, Join as a shop, About, contact, privacy, sign out.
+- **Pre-loved**: the pieces members sell, by category, with a *Sell a piece* banner.
+- **Profile**: searches left, then **Favourites** (every piece hearted on the website or in the app, and the pre-loved pieces tapped *I want this*), Your items, **Your taste** (taste learning: off until switched on; it puts pieces the shopper likes first in their searches), Sell a piece, Join as a shop, About, contact, privacy, sign out.
+
+The screens move: pages slide in, big titles shrink into the top bar as you scroll, category tabs have a sliding underline, cards sink a little under the finger, and grey placeholders pulse while pieces load. The motion parts are in `app/src/ui/Motion.tsx`.
 
 It uses the same server, the same account and the same monthly searches as the website.
 
-**Try it now:** open `https://<your-worker>.workers.dev/app` on your phone. On iPhone, tap Share → *Add to Home Screen* to get it as an icon.
+**Try it now:** open `https://<your-worker>.workers.dev/app` on your phone. On iPhone, tap Share → *Add to Home Screen* to get it as an icon: it then opens full screen, like an app (the build step `app/scripts/web-postbuild.mjs` adds the icon and the home-screen settings to every page).
 
 **Signing in:** the app opens `ppoeesque.com/?view=app-login`. That page (theme section `ppq-app-login`, template `index.app-login`) needs the same secret as the finder section: paste it in **Online Store → Themes → Customize**, template *index.app-login*. After the shop sign-in the page sends the customer back to the app, which swaps the shop's short sign-in for a 60-day app sign-in (`APP_TOKEN_DAYS`).
 

@@ -34,7 +34,7 @@ export function ForYouIcon({ color = C.ink, size = 22, on }: P & { on?: boolean 
 }
 
 export function HeartIcon({ color = C.ink, size = 22, on }: P & { on?: boolean }) {
-  return <Text style={[s.glyph, { color, fontSize: size, lineHeight: size + 2 }]}>{on ? '♥' : '♡'}</Text>;
+  return <Text style={[s.glyph, { color, fontSize: size, lineHeight: size + 2 }]}>{on ? '\u2665\uFE0E' : '\u2661\uFE0E'}</Text>;
 }
 
 /** A head and shoulders. */
@@ -44,6 +44,27 @@ export function ProfileIcon({ color = C.ink, size = 22, on }: P & { on?: boolean
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'space-between' }}>
       <View style={{ width: head, height: head, borderRadius: head / 2, borderWidth: 1.5, borderColor: color, backgroundColor: on ? color : 'transparent' }} />
       <View style={{ width: size * 0.82, height: size * 0.4, borderTopLeftRadius: size * 0.41, borderTopRightRadius: size * 0.41, borderWidth: 1.5, borderBottomWidth: 0, borderColor: color, backgroundColor: on ? color : 'transparent' }} />
+    </View>
+  );
+}
+
+/** A coat hanger: pre-loved pieces from members' wardrobes. */
+export function HangerIcon({ color = C.ink, size = 22 }: P) {
+  const sw = 1.5;
+  const hook = size * 0.3;
+  const hookTop = size * 0.02;
+  const apexY = size * 0.42, baseY = size * 0.86;
+  const half = size / 2 - sw / 2;
+  const L = Math.hypot(half, baseY - apexY);
+  const ang = (Math.atan2(baseY - apexY, half) * 180) / Math.PI;
+  const line = { position: 'absolute' as const, height: sw, width: L, backgroundColor: color, top: (apexY + baseY) / 2 - sw / 2 };
+  return (
+    <View style={{ width: size, height: size }}>
+      <View style={{ position: 'absolute', top: hookTop, left: size / 2 - hook / 2, width: hook, height: hook, borderRadius: hook, borderWidth: sw, borderColor: color, borderLeftColor: 'transparent', transform: [{ rotate: '-45deg' }] }} />
+      <View style={{ position: 'absolute', top: hookTop + hook - sw, left: size / 2 - sw / 2, width: sw, height: apexY - (hookTop + hook - sw) + sw / 2, backgroundColor: color }} />
+      <View style={[line, { left: size / 4 + sw / 4 - L / 2, transform: [{ rotate: `-${ang}deg` }] }]} />
+      <View style={[line, { left: (size * 3) / 4 - sw / 4 - L / 2, transform: [{ rotate: `${ang}deg` }] }]} />
+      <View style={{ position: 'absolute', top: baseY - sw / 2, left: 0, width: size, height: sw, backgroundColor: color }} />
     </View>
   );
 }

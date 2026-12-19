@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, type PressableProps, type StyleProp, type ViewStyle, ActivityIndicator } from 'react-native';
+import { StyleSheet, Text, type PressableProps, type StyleProp, type ViewStyle, ActivityIndicator } from 'react-native';
 import { C, F, em } from './theme';
+import { Press } from './Motion';
 
 type Props = Omit<PressableProps, 'style'> & {
   title: string;
@@ -12,16 +13,17 @@ type Props = Omit<PressableProps, 'style'> & {
 export function Button({ title, kind = 'solid', busy, style, disabled, ...p }: Props) {
   const solid = kind === 'solid', light = kind === 'light', link = kind === 'link';
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       disabled={disabled || busy}
+      scale={link ? 0.96 : 0.98}
       {...p}
-      style={({ pressed }) => [
+      style={[
         link ? s.link : s.btn,
         solid && s.solid,
         light && s.light,
         kind === 'ghost' && s.ghost,
-        (pressed || disabled) && { opacity: 0.6 },
+        disabled && { opacity: 0.4 },
         style
       ]}
     >
@@ -30,7 +32,7 @@ export function Button({ title, kind = 'solid', busy, style, disabled, ...p }: P
       ) : (
         <Text style={[link ? s.linkText : s.text, solid && { color: C.white }]}>{title}</Text>
       )}
-    </Pressable>
+    </Press>
   );
 }
 

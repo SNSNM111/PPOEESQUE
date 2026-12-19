@@ -8,6 +8,7 @@ import { C, F, GUTTER, MAX, em, useWidth } from '../../ui/theme';
 import { Body, Label, Small, Title } from '../../ui/Text';
 import { Button } from '../../ui/Button';
 import { BarButton, Logo, TopBar, Toast } from '../../ui/Chrome';
+import { NATIVE, Press } from '../../ui/Motion';
 import { PhotosIcon } from '../../ui/Icons';
 import { PieceResults, type Result } from '../../ui/Results';
 import { useSession } from '../../lib/session';
@@ -47,6 +48,17 @@ export default function Find() {
 
   const insets = useSafeAreaInsets();
   const [how, setHow] = useState(false);
+  // The viewfinder's corners breathe slowly, like a camera looking for focus.
+  const breathe = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (view !== 'start') return;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(breathe, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
+      Animated.timing(breathe, { toValue: 0, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE })
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [view, breathe]);
   // The snapshot screen is black: light status bar there, dark everywhere else.
   useFocusEffect(useCallback(() => {
     setStatusBarStyle(view === 'start' ? 'light' : 'dark');
@@ -122,15 +134,17 @@ export default function Find() {
         {left ? <View style={s.pill}><Text style={s.pillT}>{left}</Text></View> : <View style={{ height: 30 }} />}
 
         <View style={s.finder}>
-          <View style={[s.corner, { top: 0, left: 0, borderTopWidth: 1.5, borderLeftWidth: 1.5 }]} />
-          <View style={[s.corner, { top: 0, right: 0, borderTopWidth: 1.5, borderRightWidth: 1.5 }]} />
-          <View style={[s.corner, { bottom: 0, left: 0, borderBottomWidth: 1.5, borderLeftWidth: 1.5 }]} />
-          <View style={[s.corner, { bottom: 0, right: 0, borderBottomWidth: 1.5, borderRightWidth: 1.5 }]} />
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 0.965] }) }] }]}>
+            <View style={[s.corner, { top: 0, left: 0, borderTopWidth: 1.5, borderLeftWidth: 1.5 }]} />
+            <View style={[s.corner, { top: 0, right: 0, borderTopWidth: 1.5, borderRightWidth: 1.5 }]} />
+            <View style={[s.corner, { bottom: 0, left: 0, borderBottomWidth: 1.5, borderLeftWidth: 1.5 }]} />
+            <View style={[s.corner, { bottom: 0, right: 0, borderBottomWidth: 1.5, borderRightWidth: 1.5 }]} />
+          </Animated.View>
           {out ? (
             <>
               <Title light size={34} style={s.center}>No searches left this month.</Title>
               <Body light style={[s.center, s.soft, { marginTop: 12 }]}>You can search again on {resetDay()}.{saved.size ? ' Your favourites are still here.' : ''}</Body>
-              {saved.size ? <Button title="See your favourites" kind="light" onPress={() => router.navigate('/favourites')} style={{ marginTop: 22 }} /> : null}
+              {saved.size ? <Button title="See your favourites" kind="light" onPress={() => router.push('/favourites')} style={{ marginTop: 22 }} /> : null}
               {session.member ? null : <Small style={[s.center, { marginTop: 14, color: 'rgba(255,255,255,0.55)' }]}>Membership opens soon, with {session.memberLimit || 100} searches a month.</Small>}
             </>
           ) : (
@@ -146,40 +160,22 @@ export default function Find() {
         ) : null}
 
         <View style={s.controls}>
-          <Pressable onPress={() => start(false)} disabled={!ready || out} style={[s.side, (!ready || out) && s.dim]} accessibilityRole="button" accessibilityLabel="Choose a photo">
+          <Press onPress={() => start(false)} disabled={!ready || out} scale={0.9} style={[s.side, (!ready || out) && s.dim]} accessibilityRole="button" accessibilityLabel="Choose a photo">
             <PhotosIcon />
             <Text style={s.sideT}>Photos</Text>
-          </Pressable>
-          <Pressable onPress={() => start(true)} disabled={!ready || out} style={({ pressed }) => [s.shutter, (!ready || out) && s.dim, pressed && { transform: [{ scale: 0.94 }] }]}
+          </Press>
+          <Press onPress={() => start(true)} disabled={!ready || out} scale={0.9} style={[s.shutter, (!ready || out) && s.dim]}
             accessibilityRole="button" accessibilityLabel={session.loggedIn ? 'Take a photo' : 'Sign in to take a photo'}>
             <View style={s.shutterIn} />
-          </Pressable>
-          <Pressable onPress={() => setHow(true)} style={s.side} accessibilityRole="button" accessibilityLabel="How it works">
+          </Press>
+          <Press onPress={() => setHow(true)} scale={0.9} style={s.side} accessibilityRole="button" accessibilityLabel="How it works">
             <View style={s.q}><Text style={s.qT}>?</Text></View>
             <Text style={s.sideT}>How</Text>
-          </Pressable>
+          </Press>
         </View>
         <Small style={[s.center, { color: 'rgba(255,255,255,0.45)', marginTop: 14, marginBottom: 12, paddingHorizontal: GUTTER }]}>We use your photo only for this search and don't keep it.</Small>
 
-        {how ? (
-          <Pressable style={s.sheetBack} onPress={() => setHow(false)} accessibilityLabel="Close">
-            <Pressable style={s.sheet} onPress={() => {}}>
-              <View style={s.sheetHead}>
-                <Label>How it works</Label>
-                <BarButton title="Close" onPress={() => setHow(false)} />
-              </View>
-              {STEPS.map(([t, x], i) => (
-                <View key={t} style={s.step}>
-                  <Text style={s.stepN}>{String(i + 1).padStart(2, '0')}</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.stepT}>{t}</Text>
-                    <Small muted style={{ marginTop: 4 }}>{x}</Small>
-                  </View>
-                </View>
-              ))}
-            </Pressable>
-          </Pressable>
-        ) : null}
+        {how ? <HowSheet onClose={() => setHow(false)} /> : null}
         <Toast />
       </View>
     );
@@ -231,6 +227,40 @@ export default function Find() {
   );
 }
 
+/** How it works: a white sheet that slides up over the camera, and slides away when closed. */
+function HowSheet({ onClose }: { onClose: () => void }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(v, { toValue: 1, useNativeDriver: NATIVE, speed: 14, bounciness: 3 }).start();
+  }, [v]);
+  const close = () => Animated.timing(v, { toValue: 0, duration: 220, easing: Easing.in(Easing.cubic), useNativeDriver: NATIVE }).start(onClose);
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)', opacity: v }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close" />
+      </Animated.View>
+      <View style={s.sheetBack} pointerEvents="box-none">
+        <Animated.View style={[s.sheet, { transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [420, 0] }) }] }]}>
+          <View style={s.grab} />
+          <View style={s.sheetHead}>
+            <Label>How it works</Label>
+            <BarButton title="Close" onPress={close} />
+          </View>
+          {STEPS.map(([t, x], i) => (
+            <View key={t} style={s.step}>
+              <Text style={s.stepN}>{String(i + 1).padStart(2, '0')}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={s.stepT}>{t}</Text>
+                <Small muted style={{ marginTop: 4 }}>{x}</Small>
+              </View>
+            </View>
+          ))}
+        </Animated.View>
+      </View>
+    </View>
+  );
+}
+
 function PhotoWithBoxes({ photo, width, items, active, onPick, scanning }: { photo: Photo; width: number; items: Piece[]; active: number; onPick: (i: number) => void; scanning: boolean }) {
   const h = Math.min(width * (photo.height / photo.width), 520);
   const w = h * (photo.width / photo.height);
@@ -276,8 +306,9 @@ const s = StyleSheet.create({
   shutterIn: { width: 62, height: 62, borderRadius: 31, backgroundColor: C.white },
   q: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: C.white, alignItems: 'center', justifyContent: 'center' },
   qT: { fontFamily: F.medium, fontSize: 13, color: C.white, marginTop: -1 },
-  sheetBack: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: C.white, paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 26, width: '100%', maxWidth: MAX, alignSelf: 'center' },
+  sheetBack: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'flex-end' },
+  sheet: { backgroundColor: C.white, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 30, width: '100%', maxWidth: MAX, alignSelf: 'center' },
+  grab: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: '#d6d6d6', marginBottom: 6 },
   sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.ink },
   step: { flexDirection: 'row', gap: 16, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: C.line },
   stepN: { width: 28, fontFamily: F.medium, fontSize: 11, letterSpacing: em(11, 0.16), color: C.ink, paddingTop: 4 },

@@ -170,6 +170,7 @@ test('switched on: searches, saves and opens are learnt, and "For you" follows',
   assert.ok(fy.pieces.length > 0 && fy.pieces.length <= 12);
   assert.ok(fy.pieces.every(p => p.why && p.url && p.image && p.designer));
   assert.ok(fy.pieces.some(p => p.designer === 'Maison Margiela'));
+  assert.equal(fy.pieces[0].preloved, false, 'a new piece comes first');
   assert.ok(textSearches > before);
   // The same picks again within a few minutes are not searched for again.
   const again = textSearches;

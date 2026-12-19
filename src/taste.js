@@ -358,7 +358,11 @@ export function createTaste({ db, catalog, edit, shopperOf, toEur = p => p, now 
     // Their colours first, otherwise the order stays.
     const colours = v.colors.map(c => whole(c));
     const liked = d => (colours.some(re => re.test(plain(d.title))) ? 0 : 1);
-    const data = { pieces: picked.map((d, i) => ({ d, i })).sort((a, b) => liked(a.d) - liked(b.d) || a.i - b.i).map(x => x.d) };
+    const sorted = picked.map((d, i) => ({ d, i })).sort((a, b) => liked(a.d) - liked(b.d) || a.i - b.i).map(x => x.d);
+    // New first, as everywhere on the site, unless they asked for pre-owned.
+    const firstNew = sorted.findIndex(d => !d.preloved);
+    if (firstNew > 0 && v.mine.cond !== 'preloved') sorted.unshift(...sorted.splice(firstNew, 1));
+    const data = { pieces: sorted };
     memory.set(id, { at: now(), data });
     if (memory.size > 300) memory.delete(memory.keys().next().value);
     await Promise.resolve(db.keep?.(id, data)).catch(() => {});

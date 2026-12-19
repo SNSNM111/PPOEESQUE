@@ -221,7 +221,16 @@ Shoppers must have a customer account to search, so make sure customer accounts 
 
 ## The phone app
 
-The `app/` folder is the PPOEESQUE app for iPhone and Android, built with Expo. It has the website's look (black on white, Geist, the shoe photo) and four tabs: **Find** (upload or take a photo, then the same results as the website), **Saved**, **About** and **Account**. It uses the same server, the same account and the same monthly searches as the website.
+The `app/` folder is the PPOEESQUE app for iPhone and Android, built with Expo. It has the website's look (black on white, Geist), laid out like a phone app, with a tab bar:
+
+- **Snapshot**: a black camera screen. The big round button takes a photo, *Photos* chooses one from the phone, *How* explains the three steps. Then the same results as the website.
+- **Items**: the season's trending items (the same as *Trending items* on the website), with All, Women, Men, Shoes, Bags and Accessories tabs.
+- **＋ Sell**: the seller sign-up (the same as *For sellers* on the website): check a Shopify shop's address, see how its pieces would show, ask to join. The pilot is for shops with their own Shopify online shop; the seller page link is kept on the phone.
+- **For you**: taste learning. Off until the shopper switches it on; then picks for them. *Edit* opens **Your taste** (styles, colours, designers, new or pre-owned, women or men, budget, start again, switch off and delete).
+- **Favourites**: every piece the shopper hearted, on the website or in the app.
+- **Profile**: searches left, favourites, Your taste, Sell, About, contact, privacy, sign out.
+
+It uses the same server, the same account and the same monthly searches as the website.
 
 **Try it now:** open `https://<your-worker>.workers.dev/app` on your phone. On iPhone, tap Share → *Add to Home Screen* to get it as an icon.
 

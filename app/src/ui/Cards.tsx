@@ -12,7 +12,8 @@ function Heart({ on }: { on: boolean }) {
 
 export function DealCard({ d, width, saved, onSave, show, onOpen }: { d: Deal; width: number; saved: boolean; onSave: () => void; show: string; onOpen?: () => void }) {
   const open = () => { onOpen?.(); openPage(d.url); };
-  const title = d.why && d.designer ? `${d.designer} ${d.title}` : d.title;
+  // Trending pieces and picks carry the designer apart from the title.
+  const title = d.designer && !d.title.toLowerCase().includes(d.designer.toLowerCase()) ? `${d.designer} ${d.title}` : d.title;
   const meta = [d.sponsored ? 'Sponsored' : '', d.highStreet ? 'High street' : '', d.group === 'independent' && !d.partner ? 'Independent designer' : d.condition, d.source].filter(Boolean).join(' · ');
   return (
     <View style={{ width, marginBottom: 24 }}>

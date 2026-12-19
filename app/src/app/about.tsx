@@ -1,20 +1,21 @@
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Page } from '../../ui/Chrome';
-import { Body, Label, Small, Title } from '../../ui/Text';
-import { C, F, GUTTER, em, useWidth } from '../../ui/theme';
-import { openPage } from '../../lib/open';
-import { LINKS } from '../../lib/config';
+import { router } from 'expo-router';
+import { BarButton, Page, TopBar } from '../ui/Chrome';
+import { Body, Label, Small, Title } from '../ui/Text';
+import { C, F, GUTTER, em, useWidth } from '../ui/theme';
+import { openPage } from '../lib/open';
+import { LINKS } from '../lib/config';
 
 // The website's About page, made for a phone: runway photos, the manifesto, the journey,
 // the numbers, and links to the rest.
 
 const RUNWAY = [
-  { src: require('../../../assets/images/runway-1.jpg'), cap: 'Alexander McQueen, Fall/Winter 2018' },
-  { src: require('../../../assets/images/runway-2.jpg'), cap: 'Alexander McQueen, Fall/Winter 2018' },
-  { src: require('../../../assets/images/runway-3.jpg'), cap: 'Givenchy Couture by Alexander McQueen, Fall/Winter 1998' },
-  { src: require('../../../assets/images/runway-4.jpg'), cap: 'Alexander McQueen, Fall/Winter 2018' },
-  { src: require('../../../assets/images/runway-5.jpg'), cap: 'Alexander McQueen, Fall/Winter 2018' }
+  { src: require('../../assets/images/runway-1.jpg'), cap: 'Alexander McQueen, Fall/Winter 2018' },
+  { src: require('../../assets/images/runway-2.jpg'), cap: 'Alexander McQueen, Fall/Winter 2018' },
+  { src: require('../../assets/images/runway-3.jpg'), cap: 'Givenchy Couture by Alexander McQueen, Fall/Winter 1998' },
+  { src: require('../../assets/images/runway-4.jpg'), cap: 'Alexander McQueen, Fall/Winter 2018' },
+  { src: require('../../assets/images/runway-5.jpg'), cap: 'Alexander McQueen, Fall/Winter 2018' }
 ];
 
 const STEPS = [
@@ -33,7 +34,7 @@ export default function About() {
   const [step, setStep] = useState(0);
   const card = Math.min(260, width * 0.62);
   return (
-    <Page>
+    <Page bar={<TopBar left={<BarButton title="‹ Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />} title="About" />}>
       <View style={s.wrap}>
         <Label muted style={{ marginTop: 28 }}>About</Label>
         <Title size={44} style={{ marginTop: 12 }}>About PPOEESQUE</Title>

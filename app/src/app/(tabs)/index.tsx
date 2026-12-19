@@ -1,28 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F, GUTTER, MAX, em, useWidth } from '../../ui/theme';
 import { Body, Label, Small, Title } from '../../ui/Text';
 import { Button } from '../../ui/Button';
-import { TopBar, Toast } from '../../ui/Chrome';
+import { BarButton, Logo, TopBar, Toast } from '../../ui/Chrome';
+import { PhotosIcon } from '../../ui/Icons';
 import { PieceResults, type Result } from '../../ui/Results';
 import { useSession } from '../../lib/session';
 import { ApiError, message } from '../../lib/api';
 import { cropPiece, pickPhoto, preparePhoto, type Photo } from '../../lib/photo';
-import { openPage } from '../../lib/open';
 import type { Item, Plan, Results } from '../../lib/types';
-
-// The two photos at the top of the start screen. Free to use with this credit (CC BY 2.0), cut at the neck so no face shows.
-const MCQUEEN = require('../../../assets/images/hero-mcqueen.jpg');
-const CAVALLI = require('../../../assets/images/hero-cavalli.jpg');
-const MCQUEEN_ALT = 'A pale blue printed dress with full sleeves, a crystal collar and a pale leather box bag in the hand';
-const CAVALLI_ALT = 'A sheer leopard-print gown with a cape, a black leather harness and a wide belt, on a dark runway';
-const MCQUEEN_PAGE = 'https://commons.wikimedia.org/wiki/File:Alexander_McQueen_Fall_Winter_2018_(50999797873).jpg';
-const CAVALLI_PAGE = 'https://commons.wikimedia.org/wiki/File:Roberto_Cavalli_FW22-3724_(51902004965).jpg';
 
 type Piece = Item & { thumb?: string };
 type View_ = 'start' | 'reading' | 'results';
+
+const STEPS: [string, string][] = [
+  ['Snap or choose a photo', 'A runway image, a screenshot or your own outfit.'],
+  ['We pick out every piece', 'With the likely designer and era when we recognise it.'],
+  ['Shop every piece', 'New and pre-owned, from shops around the world, side by side. Designers first.']
+];
 
 export default function Find() {
   const { session, api, setPlan, signIn, ready, showToast, saved } = useSession();
@@ -45,22 +45,13 @@ export default function Find() {
   const [secs, setSecs] = useState(0);
   const scroll = useRef<ScrollViewInstance>(null);
 
-  // The top of the start screen: on a phone the two photos take turns, fading into each other.
-  const wide = width >= 600;
-  const heroH = wide ? 520 : Math.max(440, Math.min(Math.round(width * 1.36), 600));
-  const fade = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (wide || view !== 'start') return;
-    let on = true;
-    let loop: Animated.CompositeAnimation | null = null;
-    AccessibilityInfo.isReduceMotionEnabled().then(reduce => {
-      if (!on || reduce) return;
-      const step = (toValue: number) => Animated.timing(fade, { toValue, duration: 1200, easing: Easing.inOut(Easing.quad), useNativeDriver: false });
-      loop = Animated.loop(Animated.sequence([Animated.delay(5000), step(1), Animated.delay(5500), step(0)]));
-      loop.start();
-    }).catch(() => {});
-    return () => { on = false; loop?.stop(); fade.setValue(0); };
-  }, [wide, view, fade]);
+  const insets = useSafeAreaInsets();
+  const [how, setHow] = useState(false);
+  // The snapshot screen is black: light status bar there, dark everywhere else.
+  useFocusEffect(useCallback(() => {
+    setStatusBarStyle(view === 'start' ? 'light' : 'dark');
+    return () => setStatusBarStyle('dark');
+  }, [view]));
 
   async function start(camera: boolean) {
     if (!session.loggedIn) { await signIn(); return; }
@@ -122,105 +113,86 @@ export default function Find() {
   const reset = () => { setView('start'); setPhoto(null); setItems([]); put(0, null); setErr(''); };
   const plan = !ready ? '' : !session.loggedIn ? `Free · ${session.limit} photo searches a month` : out ? `${session.member ? 'Member' : 'Free plan'} · no searches left this month` : session.member ? 'Member' : `Free plan · ${session.left} of ${session.limit} photo searches left this month`;
 
-  return (
-    <View style={s.page}>
-      <TopBar />
-      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 56 }}>
-        {view === 'start' ? (
-          <>
-            {/* White words on top of two runway photos that are free to use: the same as the top of the website. */}
-            <View style={[s.hero, { height: heroH }]}>
-              {wide ? (
-                <View style={s.heroRow}>
-                  <Image source={CAVALLI} style={s.heroHalf} contentFit="cover" contentPosition={{ left: '28%', top: '0%' }} accessibilityLabel={CAVALLI_ALT} />
-                  <Image source={MCQUEEN} style={s.heroHalf} contentFit="cover" contentPosition={{ left: '60%', top: '0%' }} accessibilityLabel={MCQUEEN_ALT} />
-                </View>
-              ) : (
-                <>
-                  <Image source={MCQUEEN} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ left: '78%', top: '0%' }} accessibilityLabel={MCQUEEN_ALT} />
-                  <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
-                    <Image source={CAVALLI} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ left: '30%', top: '0%' }} accessibilityLabel={CAVALLI_ALT} />
-                  </Animated.View>
-                </>
-              )}
-              <Image source={require('../../../assets/images/hero-shade.png')} style={s.heroShade} contentFit="fill" accessible={false} />
-              <View style={s.heroWords}>
-                <View style={s.wrap}>
-                  <Title light size={Math.min(60, width * 0.115)} style={s.heroText}>Find the look.</Title>
-                  <Title light size={Math.min(60, width * 0.115)} style={[s.heroText, { color: 'rgba(255,255,255,0.8)' }]}>In one search.</Title>
-                  <Body light style={[s.heroText, { marginTop: 14, maxWidth: 420 }]}>You see a look you love, then hunt for it piece by piece, website by website. Not here. Upload the photo and we find every piece, new and pre-owned, in one place.</Body>
-                </View>
-              </View>
-            </View>
-            <View style={s.wrap}>
-              <Small style={s.credit}>
-                Photos: Christopher Macsurak, <Text style={s.creditLink} onPress={() => openPage('https://creativecommons.org/licenses/by/2.0')} accessibilityRole="link">CC BY 2.0</Text>, cropped.{' '}
-                <Text style={s.creditLink} onPress={() => openPage(MCQUEEN_PAGE)} accessibilityRole="link">Alexander McQueen, Fall/Winter 2018</Text> and{' '}
-                <Text style={s.creditLink} onPress={() => openPage(CAVALLI_PAGE)} accessibilityRole="link">Roberto Cavalli, Fall/Winter 2022</Text>.
-              </Small>
-            </View>
+  const left = !ready ? '' : !session.loggedIn ? `Free · ${session.limit} photo searches a month` : session.member ? 'Member' : `${Math.max(0, session.left)} of ${session.limit} photo searches left`;
 
-            <View style={s.wrap}>
-              <View style={s.planRow}>
-                <Label muted={!out}>{plan}</Label>
-              </View>
-              {out ? (
-                <View style={s.out} accessibilityRole="summary">
-                  <View style={s.outCount}><Label light>0 of {session.limit} searches left</Label></View>
-                  <Title light size={30} style={{ marginTop: 22, textAlign: 'center', lineHeight: 33 }}>You've used all your {session.member ? '' : 'free '}searches this month.</Title>
-                  <Body light style={{ marginTop: 12, textAlign: 'center', opacity: 0.75 }}>You can search again on {resetDay()}.{saved.size ? ' Your saved finds are still here.' : ''}</Body>
-                  {saved.size ? <Button title="See your saved finds" kind="light" onPress={() => router.navigate('/saved')} style={{ marginTop: 22, alignSelf: 'stretch' }} /> : null}
-                  {session.member ? null : <Small style={{ marginTop: 16, textAlign: 'center', color: 'rgba(255,255,255,0.6)' }}>Membership opens soon, with {session.memberLimit || 100} searches a month.</Small>}
-                </View>
-              ) : (<>
-              <View style={s.drop}>
-                <View style={[s.corner, { top: 10, left: 10, borderTopWidth: 1, borderLeftWidth: 1 }]} />
-                <View style={[s.corner, { top: 10, right: 10, borderTopWidth: 1, borderRightWidth: 1 }]} />
-                <View style={[s.corner, { bottom: 10, left: 10, borderBottomWidth: 1, borderLeftWidth: 1 }]} />
-                <View style={[s.corner, { bottom: 10, right: 10, borderBottomWidth: 1, borderRightWidth: 1 }]} />
-                <Label style={{ textAlign: 'center' }}>Add a photo of a look</Label>
-                <Small muted style={{ textAlign: 'center', marginTop: 8 }}>A runway image, a screenshot or your own outfit.</Small>
-              </View>
-              {session.loggedIn || !ready ? (
-                <View style={{ gap: 10, marginTop: 12 }}>
-                  <Button title="Choose a photo" onPress={() => start(false)} disabled={!ready} />
-                  <Button title="Take a photo" kind="ghost" onPress={() => start(true)} disabled={!ready} />
-                </View>
-              ) : (
-                <View style={{ marginTop: 12 }}>
-                  <Button title="Create a free account or sign in" onPress={signIn} />
-                  <Small muted style={{ marginTop: 10 }}>A free account gives you {session.limit} photo searches a month. Signing up and signing in are the same: we email you a code.</Small>
-                </View>
-              )}
-              <Small muted style={{ marginTop: 14 }}>We use your photo only for this search and don't keep it.</Small>
-              </>)}
+  if (view === 'start') {
+    return (
+      <View style={[s.snap, { paddingTop: insets.top + 10 }]}>
+        <Logo size={13} color={C.white} style={{ textAlign: 'center' }} />
+        {left ? <View style={s.pill}><Text style={s.pillT}>{left}</Text></View> : <View style={{ height: 30 }} />}
 
-              <View style={s.how}>
-                <Label>How it works</Label>
-                {[
-                  ['01', 'Upload a photo', 'Any look: a runway image, a screenshot or your own outfit.'],
-                  ['02', 'We pick out every piece', 'With the likely designer and era when we recognise it.'],
-                  ['03', 'New and pre-owned, side by side', 'Listings for every piece from shops around the world, in one place. Designers come first, high-street brands last.']
-                ].map(([n, t, x]) => (
-                  <View key={n} style={s.step}>
-                    <Text style={s.stepN}>{n}</Text>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.stepT}>{t}</Text>
-                      <Small muted style={{ marginTop: 4 }}>{x}</Small>
-                    </View>
-                  </View>
-                ))}
-              </View>
-            </View>
-          </>
+        <View style={s.finder}>
+          <View style={[s.corner, { top: 0, left: 0, borderTopWidth: 1.5, borderLeftWidth: 1.5 }]} />
+          <View style={[s.corner, { top: 0, right: 0, borderTopWidth: 1.5, borderRightWidth: 1.5 }]} />
+          <View style={[s.corner, { bottom: 0, left: 0, borderBottomWidth: 1.5, borderLeftWidth: 1.5 }]} />
+          <View style={[s.corner, { bottom: 0, right: 0, borderBottomWidth: 1.5, borderRightWidth: 1.5 }]} />
+          {out ? (
+            <>
+              <Title light size={34} style={s.center}>No searches left this month.</Title>
+              <Body light style={[s.center, s.soft, { marginTop: 12 }]}>You can search again on {resetDay()}.{saved.size ? ' Your favourites are still here.' : ''}</Body>
+              {saved.size ? <Button title="See your favourites" kind="light" onPress={() => router.navigate('/favourites')} style={{ marginTop: 22 }} /> : null}
+              {session.member ? null : <Small style={[s.center, { marginTop: 14, color: 'rgba(255,255,255,0.55)' }]}>Membership opens soon, with {session.memberLimit || 100} searches a month.</Small>}
+            </>
+          ) : (
+            <>
+              <Title light size={Math.min(46, width * 0.11)} style={s.center}>Snap a look.</Title>
+              <Body light style={[s.center, s.soft, { marginTop: 12, maxWidth: 300 }]}>We find every piece in it, new and pre-owned, in one place.</Body>
+            </>
+          )}
+        </View>
+
+        {ready && !session.loggedIn ? (
+          <Small style={[s.center, s.soft, { marginBottom: 14, paddingHorizontal: GUTTER }]}>Sign in to search. A free account gives you {session.limit} photo searches a month.</Small>
         ) : null}
 
+        <View style={s.controls}>
+          <Pressable onPress={() => start(false)} disabled={!ready || out} style={[s.side, (!ready || out) && s.dim]} accessibilityRole="button" accessibilityLabel="Choose a photo">
+            <PhotosIcon />
+            <Text style={s.sideT}>Photos</Text>
+          </Pressable>
+          <Pressable onPress={() => start(true)} disabled={!ready || out} style={({ pressed }) => [s.shutter, (!ready || out) && s.dim, pressed && { transform: [{ scale: 0.94 }] }]}
+            accessibilityRole="button" accessibilityLabel={session.loggedIn ? 'Take a photo' : 'Sign in to take a photo'}>
+            <View style={s.shutterIn} />
+          </Pressable>
+          <Pressable onPress={() => setHow(true)} style={s.side} accessibilityRole="button" accessibilityLabel="How it works">
+            <View style={s.q}><Text style={s.qT}>?</Text></View>
+            <Text style={s.sideT}>How</Text>
+          </Pressable>
+        </View>
+        <Small style={[s.center, { color: 'rgba(255,255,255,0.45)', marginTop: 14, marginBottom: 12, paddingHorizontal: GUTTER }]}>We use your photo only for this search and don't keep it.</Small>
 
+        {how ? (
+          <Pressable style={s.sheetBack} onPress={() => setHow(false)} accessibilityLabel="Close">
+            <Pressable style={s.sheet} onPress={() => {}}>
+              <View style={s.sheetHead}>
+                <Label>How it works</Label>
+                <BarButton title="Close" onPress={() => setHow(false)} />
+              </View>
+              {STEPS.map(([t, x], i) => (
+                <View key={t} style={s.step}>
+                  <Text style={s.stepN}>{String(i + 1).padStart(2, '0')}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.stepT}>{t}</Text>
+                    <Small muted style={{ marginTop: 4 }}>{x}</Small>
+                  </View>
+                </View>
+              ))}
+            </Pressable>
+          </Pressable>
+        ) : null}
+        <Toast />
+      </View>
+    );
+  }
+
+  return (
+    <View style={s.page}>
+      <TopBar left={<BarButton title="‹ New" onPress={reset} />} />
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 56 }}>
         {(view === 'reading' || view === 'results') && photo ? (
           <View style={s.wrap}>
             <View style={s.resHead}>
               <Label muted>{view === 'reading' ? `Reading your photo · ${secs}s` : plan}</Label>
-              {view === 'results' && !out ? <Pressable onPress={reset} hitSlop={10}><Label style={{ textDecorationLine: 'underline' }}>New photo</Label></Pressable> : null}
             </View>
             {view === 'results' && out ? (
               <View style={s.outNote}><Body light style={{ fontSize: 14, lineHeight: 20 }}>No searches left this month. You can search again on {resetDay()}.</Body></View>
@@ -288,24 +260,30 @@ function PhotoWithBoxes({ photo, width, items, active, onPick, scanning }: { pho
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.white },
   wrap: { width: '100%', maxWidth: MAX, alignSelf: 'center', paddingHorizontal: GUTTER },
-  hero: { width: '100%', overflow: 'hidden', backgroundColor: '#101010' },
-  heroRow: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, flexDirection: 'row', gap: 3 },
-  heroHalf: { flex: 1, height: '100%', backgroundColor: '#1b1b1b' },
-  heroShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 380 },
-  heroWords: { position: 'absolute', left: 0, right: 0, bottom: 26 },
-  heroText: { textShadowColor: 'rgba(0,0,0,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 14 },
-  credit: { marginTop: 10, color: '#6f6b63', fontSize: 10.5, lineHeight: 15 },
-  creditLink: { textDecorationLine: 'underline' },
-  out: { backgroundColor: C.ink, alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24 },
-  outCount: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', paddingVertical: 7, paddingHorizontal: 12 },
-  outNote: { backgroundColor: C.ink, paddingVertical: 12, paddingHorizontal: 14, marginTop: 12 },
-  planRow: { paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: C.line, marginBottom: 16 },
-  drop: { minHeight: 180, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  corner: { position: 'absolute', width: 16, height: 16, borderColor: C.ink },
-  how: { marginTop: 40, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.ink },
+  // The black snapshot screen
+  snap: { flex: 1, backgroundColor: C.ink, alignItems: 'center' },
+  pill: { marginTop: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', paddingVertical: 6, paddingHorizontal: 12 },
+  pillT: { fontFamily: F.medium, fontSize: 10, letterSpacing: em(10, 0.14), color: 'rgba(255,255,255,0.8)', textTransform: 'uppercase' },
+  finder: { flex: 1, width: '86%', maxWidth: 460, marginVertical: 22, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
+  corner: { position: 'absolute', width: 34, height: 34, borderColor: C.white },
+  center: { textAlign: 'center' },
+  soft: { color: 'rgba(255,255,255,0.7)' },
+  controls: { width: '100%', maxWidth: 460, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 34 },
+  side: { width: 64, alignItems: 'center', gap: 7, paddingVertical: 6 },
+  sideT: { fontFamily: F.medium, fontSize: 10, letterSpacing: em(10, 0.12), color: C.white, textTransform: 'uppercase' },
+  dim: { opacity: 0.35 },
+  shutter: { width: 78, height: 78, borderRadius: 39, borderWidth: 3, borderColor: C.white, alignItems: 'center', justifyContent: 'center' },
+  shutterIn: { width: 62, height: 62, borderRadius: 31, backgroundColor: C.white },
+  q: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: C.white, alignItems: 'center', justifyContent: 'center' },
+  qT: { fontFamily: F.medium, fontSize: 13, color: C.white, marginTop: -1 },
+  sheetBack: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: C.white, paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 26, width: '100%', maxWidth: MAX, alignSelf: 'center' },
+  sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.ink },
   step: { flexDirection: 'row', gap: 16, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: C.line },
   stepN: { width: 28, fontFamily: F.medium, fontSize: 11, letterSpacing: em(11, 0.16), color: C.ink, paddingTop: 4 },
   stepT: { fontFamily: F.regular, fontSize: 19, letterSpacing: em(19, -0.02), color: C.ink },
+  // Reading and results
+  outNote: { backgroundColor: C.ink, paddingVertical: 12, paddingHorizontal: 14, marginTop: 12 },
   resHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 16 },
   scan: { position: 'absolute', left: 0, right: 0, backgroundColor: 'rgba(255,255,255,0.35)', borderBottomWidth: 1, borderBottomColor: C.white },
   box: { position: 'absolute', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.9)' },

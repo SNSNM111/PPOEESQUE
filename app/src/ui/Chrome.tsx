@@ -11,25 +11,34 @@ export function Logo({ size = 15, color = C.ink, style }: { size?: number; color
   );
 }
 
-/** The top bar: the spaced PPOEESQUE wordmark, like the website's header. */
-export function TopBar({ right }: { right?: React.ReactNode }) {
+/** The top bar: the spaced PPOEESQUE wordmark, like the website's header, or a screen's title. */
+export function TopBar({ left, right, title, modal }: { left?: React.ReactNode; right?: React.ReactNode; title?: string; modal?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[s.bar, { paddingTop: insets.top }]}>
+    <View style={[s.bar, { paddingTop: modal ? 0 : insets.top }]}>
       <View style={s.barIn}>
-        <View style={s.side} />
-        <Logo style={s.logo} />
+        <View style={s.side}>{left}</View>
+        {title ? <Text style={s.title} numberOfLines={1} accessibilityRole="header">{title}</Text> : <Logo style={s.logo} />}
         <View style={[s.side, { alignItems: 'flex-end' }]}>{right}</View>
       </View>
     </View>
   );
 }
 
+/** A small word in the top bar: Back, Close, Done. */
+export function BarButton({ title, onPress }: { title: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={12} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+      <Text style={s.barBtn}>{title}</Text>
+    </Pressable>
+  );
+}
+
 /** A page: top bar, then scrolling content kept to a readable width. */
-export function Page({ children, contentStyle, ...p }: ScrollViewProps & { children: React.ReactNode; contentStyle?: object }) {
+export function Page({ children, contentStyle, bar, ...p }: ScrollViewProps & { children: React.ReactNode; contentStyle?: object; bar?: React.ReactNode }) {
   return (
     <View style={s.page}>
-      <TopBar />
+      {bar ?? <TopBar />}
       <ScrollView {...p} contentContainerStyle={[s.content, contentStyle]} keyboardShouldPersistTaps="handled">
         <View style={s.inner}>{children}</View>
       </ScrollView>
@@ -67,6 +76,8 @@ const s = StyleSheet.create({
   side: { width: 64 },
   logoText: { fontFamily: F.regular, textTransform: 'uppercase' },
   logo: { flex: 1, textAlign: 'center' },
+  title: { flex: 1, textAlign: 'center', fontFamily: F.medium, fontSize: 11, letterSpacing: em(11, 0.2), textTransform: 'uppercase', color: C.ink },
+  barBtn: { fontFamily: F.medium, fontSize: 11, letterSpacing: em(11, 0.14), textTransform: 'uppercase', color: C.ink },
   content: { paddingBottom: 48 },
   inner: { width: '100%', maxWidth: MAX, alignSelf: 'center' },
   toastWrap: { position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center' },

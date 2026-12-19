@@ -8,6 +8,7 @@ import { Geist_500Medium } from '@expo-google-fonts/geist/500Medium';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from '../lib/session';
 import { TasteProvider } from '../lib/taste';
+import { MarketProvider } from '../lib/market';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -21,14 +22,19 @@ export default function Root() {
     <SafeAreaProvider>
       <SessionProvider>
         <TasteProvider>
+          <MarketProvider>
           <StatusBar style="dark" />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#fff' } }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="login" options={{ animation: 'fade' }} />
-            <Stack.Screen name="sell" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="sell-item" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="sell-shop" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="item" />
+            <Stack.Screen name="my-items" />
             <Stack.Screen name="taste" options={{ presentation: 'modal' }} />
             <Stack.Screen name="about" />
           </Stack>
+          </MarketProvider>
         </TasteProvider>
       </SessionProvider>
     </SafeAreaProvider>

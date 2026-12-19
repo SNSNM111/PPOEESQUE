@@ -1,0 +1,14 @@
+{
+  "sections": {
+    "main": {
+      "type": "ppq-preloved",
+      "settings": {
+        "app_url": "https://ppoeesque.nullarchive111.workers.dev",
+        "secret": ""
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

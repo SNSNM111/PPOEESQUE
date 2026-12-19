@@ -1,12 +1,14 @@
 {%- comment -%}
   Outputs the address used by every "Sign in" and "Create a free account" link on the site.
   After signing in or signing up, Shopify sends the shopper back to the homepage with ?ppq=welcome,
-  where the finder scrolls into view and offers the photo upload straight away.
+  where the finder scrolls into view and offers the photo upload straight away. A page can send
+  them somewhere else on the site with back, like render 'ppq-login-url', back: '?view=preloved'.
   With Shopify's customer accounts, signing in and signing up are the same email-code step, so one
   link does both. The return address has to be relative: Shopify ignores full web addresses there.
 {%- endcomment -%}
 {%- liquid
-  assign ppq_return = routes.root_url | append: '?ppq=welcome' | url_encode
+  assign ppq_back = back | default: '?ppq=welcome'
+  assign ppq_return = routes.root_url | append: ppq_back | url_encode
   if routes.account_login_url contains 'customer_authentication'
     assign ppq_login = '/customer_authentication/login?return_to=' | append: ppq_return | append: '&locale=' | append: request.locale.iso_code | append: '&region_country=' | append: localization.country.iso_code
   else

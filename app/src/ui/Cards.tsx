@@ -1,9 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { C, F, em } from './theme';
 import { money, money0 } from '../lib/money';
 import { openPage } from '../lib/open';
-import type { Deal, Own } from '../lib/types';
+import type { Deal, Listing, Own } from '../lib/types';
 
 function Heart({ on }: { on: boolean }) {
   // A simple heart drawn from two rotated squares and a circle-free shape keeps it dependency-free.
@@ -11,7 +12,7 @@ function Heart({ on }: { on: boolean }) {
 }
 
 export function DealCard({ d, width, saved, onSave, show, onOpen }: { d: Deal; width: number; saved: boolean; onSave: () => void; show: string; onOpen?: () => void }) {
-  const open = () => { onOpen?.(); openPage(d.url); };
+  const open = () => { onOpen?.(); if (d.listing) router.push(`/item?id=${d.listing}`); else openPage(d.url); };
   // Trending pieces and picks carry the designer apart from the title.
   const title = d.designer && !d.title.toLowerCase().includes(d.designer.toLowerCase()) ? `${d.designer} ${d.title}` : d.title;
   const meta = [d.sponsored ? 'Sponsored' : '', d.highStreet ? 'High street' : '', d.group === 'independent' && !d.partner ? 'Independent designer' : d.condition, d.source].filter(Boolean).join(' · ');
@@ -37,6 +38,22 @@ export function DealCard({ d, width, saved, onSave, show, onOpen }: { d: Deal; w
       </Text>
       {d.why ? <Text style={s.why} numberOfLines={2}>{d.why}</Text> : null}
     </View>
+  );
+}
+
+/** A piece a member is selling on PPOEESQUE. Opens its page in the app. */
+export function ListingCard({ l, width, wanted }: { l: Listing; width: number; wanted?: boolean }) {
+  const title = `${l.designer} ${l.title}`;
+  return (
+    <Pressable style={{ width, marginBottom: 24 }} onPress={() => router.push(`/item?id=${l.id}`)} accessibilityRole="link" accessibilityLabel={title}>
+      <View style={[s.pic, { height: width * 1.25 }]}>
+        {l.photos[0] ? <Image source={{ uri: l.photos[0] }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /> : null}
+        {l.status === 'sold' ? <Text style={s.off}>Sold</Text> : wanted ? <Text style={s.off}>You want this</Text> : null}
+      </View>
+      <Text style={s.meta} numberOfLines={1}>{[l.condLabel, l.size].filter(Boolean).join(' · ')}</Text>
+      <Text style={s.title} numberOfLines={2}>{title}</Text>
+      <Text style={[s.price, s.priceNow]}>{money(l.price, l.currency || 'EUR')}</Text>
+    </Pressable>
   );
 }
 

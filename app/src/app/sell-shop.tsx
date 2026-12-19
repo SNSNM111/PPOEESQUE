@@ -47,7 +47,7 @@ const KEY = 'ppq_seller';
  * to shoppers who search for them, linked to the seller's own shop. During the pilot it's for
  * shops with their own Shopify online shop.
  */
-export default function Sell() {
+export default function SellShop() {
   const [kind, setKind] = useState<Kind>('preowned');
   const [url, setUrl] = useState('');
   const [name, setName] = useState('');
@@ -93,7 +93,7 @@ export default function Sell() {
 
   return (
     <View style={s.page}>
-      <TopBar modal={Platform.OS === 'ios'} title="Sell" right={<BarButton title="Close" onPress={close} />} />
+      <TopBar modal={Platform.OS === 'ios'} title="Join as a shop" right={<BarButton title="Close" onPress={close} />} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
           <View style={s.wrap}>
@@ -109,8 +109,8 @@ export default function Sell() {
             ) : (
               <>
                 <View style={{ paddingTop: 28 }}>
-                  <Label muted>Marketplace · pilot</Label>
-                  <Title size={34} style={{ marginTop: 12 }}>Sell on PPOEESQUE.</Title>
+                  <Label muted>For shops · pilot</Label>
+                  <Title size={34} style={{ marginTop: 12 }}>Your shop on PPOEESQUE.</Title>
                   <Body style={{ marginTop: 14 }}>On PPOEESQUE, shopping starts with what the shopper wants: a photo of a look, or one piece they can't find. If you sell it, your piece is shown to them, linked to your own shop.</Body>
                 </View>
 
@@ -134,7 +134,8 @@ export default function Sell() {
                 </View>
 
                 <View style={s.note}>
-                  <Small>The pilot is for shops with their own Shopify online shop. Selling single pieces from your own wardrobe isn't open yet.</Small>
+                  <Small>This is for shops with their own Shopify online shop. Selling pieces from your own wardrobe? </Small>
+                  <Pressable onPress={() => router.replace('/sell-item')} style={{ marginTop: 6 }} accessibilityRole="link"><Small style={{ textDecorationLine: 'underline' }}>Sell a piece instead</Small></Pressable>
                 </View>
 
                 <Label style={{ marginTop: 28 }}>Your shop's web address</Label>

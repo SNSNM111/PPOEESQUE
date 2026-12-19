@@ -47,11 +47,11 @@ export function Page({ children, contentStyle, bar, ...p }: ScrollViewProps & { 
   );
 }
 
-export function Toast() {
+export function Toast({ bottom }: { bottom?: number }) {
   const { toast } = useSession();
   if (!toast) return null;
   return (
-    <View pointerEvents="none" style={s.toastWrap}>
+    <View pointerEvents="none" style={[s.toastWrap, bottom != null && { bottom }]}>
       <Text style={s.toast}>{toast}</Text>
     </View>
   );

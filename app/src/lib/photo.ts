@@ -45,4 +45,18 @@ export async function cropPiece(photo: Photo, box: Box | null | undefined, maxEd
   return { uri: out.uri, base64: out.base64 ? stripPrefix(out.base64) : '' };
 }
 
+/** A photo of an item for sale: upright, at most 1200 pixels, small enough to upload (about 330 KB). */
+export async function listingPhoto(uri: string): Promise<Photo> {
+  const full = await ImageManipulator.manipulate(uri).renderAsync();
+  for (const [edge, q] of [[1200, 0.8], [1000, 0.7], [800, 0.6]] as const) {
+    const k = Math.min(1, edge / Math.max(full.width, full.height));
+    const ref = k < 1 ? await ImageManipulator.manipulate(full).resize({ width: Math.round(full.width * k), height: Math.round(full.height * k) }).renderAsync() : full;
+    const out = await ref.saveAsync({ format: SaveFormat.JPEG, compress: q, base64: true });
+    if (!out.base64) throw new Error('image');
+    const b64 = stripPrefix(out.base64);
+    if (b64.length <= 440_000 || edge === 800) return { uri: out.uri, width: out.width, height: out.height, base64: b64 };
+  }
+  throw new Error('image');
+}
+
 const stripPrefix = (b64: string) => b64.replace(/^data:image\/\w+;base64,/, '');

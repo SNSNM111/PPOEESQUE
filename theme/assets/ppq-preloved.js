@@ -1,0 +1,353 @@
+/* PPOEESQUE Pre-loved (sections/ppq-preloved.liquid): members' pieces, one piece, sell a piece, your items.
+   The view follows the address's ending: nothing, #item=<id>, #sell or #mine. */
+(() => {
+  const root = document.querySelector('[data-ppq-preloved]');
+  if (!root) return;
+  const API = (root.dataset.api || '').replace(/\/$/, '');
+  const TOKEN = root.dataset.token || '';
+  const SIGNED = !!TOKEN;
+  const LOGIN = root.dataset.login || '/account/login';
+  const CONTACT = root.dataset.contact || '/pages/contact';
+  const $ = (sel, el = root) => el.querySelector(sel);
+  const $$ = (sel, el = root) => [...el.querySelectorAll(sel)];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = (v, cur = 'EUR') => { try { return new Intl.NumberFormat('en-IE', { style: 'currency', currency: cur }).format(v); } catch { return '€' + v; } };
+
+  const TYPES = [['bag', 'Bag'], ['heels', 'Heels or sandals'], ['boots', 'Boots'], ['sneakers', 'Sneakers'], ['flats', 'Flat shoes'], ['dress', 'Dress'], ['skirt', 'Skirt'], ['coat', 'Coat'], ['jacket', 'Jacket'], ['blazer', 'Blazer'], ['shirt', 'Shirt or blouse'], ['tee', 'Top or T-shirt'], ['sweater', 'Knitwear'], ['hoodie', 'Hoodie'], ['trousers', 'Trousers'], ['jeans', 'Jeans'], ['shorts', 'Shorts'], ['jewellery', 'Jewellery'], ['accessory', 'Other accessory']];
+  const COLORS = [['black', '#1d1d1f'], ['white', '#f4f4f1'], ['cream', '#efe4cc'], ['beige', '#d6bf9b'], ['camel', '#b8834f'], ['brown', '#6b4630'], ['grey', '#8d8d92'], ['silver', '#c0c0c4'], ['gold', '#c9a64b'], ['navy', '#1f2a48'], ['blue', '#3a6fd8'], ['denim', '#4b6c92'], ['light blue', '#a8c6e8'], ['red', '#c8202f'], ['burgundy', '#6e1f2e'], ['pink', '#f2a7bd'], ['green', '#2f7d4f'], ['olive', '#6f6c3a'], ['yellow', '#f0c419'], ['orange', '#e8742a'], ['purple', '#6c4a9e'], ['multicolour', 'conic-gradient(#c8202f, #f0c419, #2f7d4f, #3a6fd8, #6c4a9e, #c8202f)']];
+  const WHO = [['women', 'Women'], ['men', 'Men'], ['unisex', 'Everyone']];
+  const CONDS = [['new_tags', 'New with tags', 'Never worn, original tags on.'], ['new', 'Never worn', 'Never worn, no tags.'], ['very_good', 'Very good', 'Worn a few times, no visible flaws.'], ['good', 'Good', 'Worn, small signs of wear. Show them in the photos.'], ['fair', 'Fair', 'Clearly worn. Describe the flaws.']];
+  const COUNTRIES = [['NL', 'Netherlands'], ['BE', 'Belgium'], ['DE', 'Germany'], ['FR', 'France'], ['IT', 'Italy'], ['ES', 'Spain'], ['GB', 'United Kingdom'], ['DK', 'Denmark'], ['SE', 'Sweden'], ['AT', 'Austria'], ['CH', 'Switzerland'], ['US', 'United States']];
+  const WHO_LABEL = Object.fromEntries(WHO);
+  const COUNTRY = Object.fromEntries(COUNTRIES);
+  const STATUS = { pending: 'Waiting for our check', live: 'For sale', hidden: 'Not approved', sold: 'Sold' };
+  const ERR = {
+    designer: 'Add the designer or brand.', title: 'Say what the piece is, like "Black leather tote".', type: 'Choose what kind of piece it is.',
+    color: 'Choose its main colour.', who: 'Choose who it is for.', cond: 'Choose its condition.', price: 'Add a price between €5 and €100,000.',
+    confirm: 'Tick the box to confirm the piece is yours and authentic.', photos: 'Add between 1 and 5 photos.', photo: 'One of the photos could not be read. Try another one.',
+    too_many: 'You have 20 pieces for sale or waiting. Mark one as sold or delete one first.', slow_down: 'You have added a lot of pieces today. Please try again tomorrow.',
+    full: 'We have a lot of pieces to check right now. Please try again tomorrow.', login: 'Please sign in again.', own: 'This is your own piece.'
+  };
+
+  async function call(body) {
+    const r = await fetch(API + '/api/listings', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TOKEN }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(d.error || 'failed'), { code: d.error || 'failed' });
+    return d;
+  }
+  const get = async path => {
+    const r = await fetch(API + path);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(d.error || 'failed'), { code: d.error || 'failed' });
+    return d;
+  };
+
+  // What the member has: their own pieces, and the pieces they want.
+  let mine = null;
+  let wanted = new Set();
+  const loadMine = async () => { if (!SIGNED) return []; try { mine = (await call({ action: 'mine' })).items || []; } catch { mine = mine || []; } return mine; };
+  const loadWanted = async () => { if (!SIGNED) return; try { wanted = new Set(((await call({ action: 'wanted' })).items || []).map(l => l.id)); } catch { /* keep */ } };
+
+  /* ---------- The pieces ---------- */
+  let cat = 'all', items = [], total = 0, more = false, loading = false, catsShown = false;
+  const card = l => `
+    <a class="ppq-pl__card" href="#item=${esc(l.id)}">
+      <span class="ppq-pl__pic">${l.photos?.[0] ? `<img src="${esc(l.photos[0])}" alt="" loading="lazy">` : ''}${l.status === 'sold' ? '<span class="ppq-pl__flag ppq-label">Sold</span>' : wanted.has(l.id) ? '<span class="ppq-pl__flag ppq-label">You want this</span>' : ''}</span>
+      <span class="ppq-label ppq-pl__meta">${esc([l.condLabel, l.size].filter(Boolean).join(' · '))}</span>
+      <span class="ppq-pl__name">${esc(l.designer)} ${esc(l.title)}</span>
+      <span class="ppq-pl__price">${money(l.price, l.currency)}</span>
+    </a>`;
+
+  function drawGrid() {
+    $('[data-grid]').innerHTML = items.map(card).join('');
+    $('[data-count]').textContent = items.length ? (total === 1 ? '1 piece' : `${total} pieces`) : '';
+    $('[data-empty]').hidden = loading || !!items.length || !$('[data-error]').hidden;
+    $('[data-more]').hidden = !more;
+    $('[data-empty] .ppq-pl__empty-t').textContent = cat === 'all' ? $('[data-empty] .ppq-pl__empty-t').dataset.all || $('[data-empty] .ppq-pl__empty-t').textContent : 'Nothing in this category yet.';
+  }
+
+  async function loadPage(offset = 0) {
+    loading = true;
+    $('[data-error]').hidden = true;
+    if (!offset) { items = []; $('[data-grid]').innerHTML = '<span class="ppq-pl__ghost"></span>'.repeat(4); $('[data-empty]').hidden = true; }
+    try {
+      const d = await get(`/api/listings?cat=${encodeURIComponent(cat)}&offset=${offset}`);
+      items = offset ? items.concat(d.items.filter(x => !items.some(o => o.id === x.id))) : d.items;
+      total = d.total; more = d.more;
+      if (!catsShown && d.categories?.length) {
+        catsShown = true;
+        $('[data-tabs]').insertAdjacentHTML('beforeend', d.categories.map(c => `<button type="button" class="ppq-label" role="tab" aria-selected="false" data-cat="${esc(c.key)}">${esc(c.title)}</button>`).join(''));
+      }
+    } catch {
+      $('[data-error]').hidden = false;
+      if (!offset) $('[data-grid]').innerHTML = '';
+    }
+    loading = false;
+    drawGrid();
+  }
+  $('[data-empty] .ppq-pl__empty-t').dataset.all = $('[data-empty] .ppq-pl__empty-t').textContent;
+  $('[data-tabs]').addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]');
+    if (!b || b.dataset.cat === cat) return;
+    cat = b.dataset.cat;
+    $$('[data-cat]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    loadPage(0);
+  });
+  $('[data-retry]').addEventListener('click', () => loadPage(0));
+  $('[data-more] button').addEventListener('click', () => loadPage(items.length));
+
+  /* ---------- One piece ---------- */
+  let current = null;
+  async function showItem(id) {
+    const box = $('[data-item]');
+    $('[data-share]').hidden = true;
+    box.innerHTML = '<div class="ppq-pl__ghost ppq-pl__ghost--big"></div>';
+    let l = null;
+    if (SIGNED) { if (!mine) await loadMine(); l = mine.find(x => x.id === id) || null; }
+    if (!l) { try { l = (await get('/api/listings/' + encodeURIComponent(id))).item; } catch { l = null; } }
+    if (location.hash !== '#item=' + id) return;
+    current = l;
+    if (!l) {
+      box.innerHTML = `<div class="ppq-pl__narrow ppq-pl__gone"><h1 class="ppq-pl__done-t">This piece isn't here any more.</h1><p>It may have sold or been taken down by its seller.</p><a class="ppq-cta ppq-cta--ghost" href="#">See all pre-loved pieces</a></div>`;
+      return;
+    }
+    const own = !!mine?.some(x => x.id === l.id);
+    const rows = [['Condition', `${l.condLabel}${condText(l.cond) ? `<small>${esc(condText(l.cond))}</small>` : ''}`], ['Size', esc(l.size)], ['Colour', esc(cap(l.color))], ['Kind', esc(l.typeLabel)], ['For', esc(WHO_LABEL[l.who] || '')], ['Ships from', esc(COUNTRY[l.from] || l.from)], ['Seller', esc(l.name)]].filter(r => r[1]);
+    box.innerHTML = `
+      <div class="ppq-pl__item">
+        <div class="ppq-pl__gallery">
+          <div class="ppq-pl__slides" data-slides>${l.photos.map((p, i) => `<img src="${esc(p)}" alt="${esc(l.designer + ' ' + l.title)}${l.photos.length > 1 ? `, photo ${i + 1} of ${l.photos.length}` : ''}"${i ? ' loading="lazy"' : ''}>`).join('')}</div>
+          ${l.photos.length > 1 ? `<div class="ppq-pl__dots">${l.photos.map((_, i) => `<button type="button" aria-label="Photo ${i + 1}" data-dot="${i}"${i ? '' : ' aria-current="true"'}></button>`).join('')}</div>` : ''}
+          ${l.status === 'sold' ? '<span class="ppq-pl__flag ppq-label">Sold</span>' : ''}
+        </div>
+        <div class="ppq-pl__info">
+          <p class="ppq-label ppq-pl__meta">Pre-loved · From a PPOEESQUE member</p>
+          <p class="ppq-label ppq-pl__by">${esc(l.designer)}</p>
+          <h1 class="ppq-pl__item-t">${esc(l.title)}</h1>
+          <p class="ppq-pl__item-p">${money(l.price, l.currency)}</p>
+          ${own ? `<p class="ppq-pl__own">This is your piece. ${l.status === 'pending' ? 'It is waiting for our check and not shown yet.' : l.status === 'hidden' ? 'We did not approve it, so it is not shown.' : l.status === 'sold' ? 'You marked it as sold.' : `${l.wants === 1 ? '1 person wants' : `${l.wants || 0} people want`} it.`} <a href="#mine">Your items</a></p>` : ''}
+          ${!own && l.status === 'live' ? `
+            <div class="ppq-pl__want">
+              <button type="button" class="ppq-cta${wanted.has(l.id) ? '' : ' ppq-cta--ghost'}" data-want aria-pressed="${wanted.has(l.id)}">${wanted.has(l.id) ? '♥ You want this' : '♡ I want this'}</button>
+              <span class="ppq-pl__wants" data-wants>${wantsText(l.wants, wanted.has(l.id))}</span>
+            </div>` : ''}
+          <dl class="ppq-pl__dl">${rows.map(([k, v]) => `<div><dt class="ppq-label">${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+          ${l.note ? `<div class="ppq-pl__note"><p class="ppq-label">From the seller</p><p>${esc(l.note).replace(/\n/g, '<br>')}</p></div>` : ''}
+          <div class="ppq-pl__box">
+            <p class="ppq-label">How buying works</p>
+            <p>Buying through PPOEESQUE opens soon, with payment held safely until the piece arrives. Until then, tap I want this: it is kept in your account, the seller sees that someone wants it, and we let you know when you can buy.</p>
+          </div>
+          ${own ? '' : `<p class="ppq-pl__small"><a href="${esc(CONTACT)}">Report this piece</a></p>`}
+        </div>
+      </div>`;
+    $('[data-share]').hidden = l.status !== 'live';
+    const slides = $('[data-slides]', box);
+    slides?.addEventListener('scroll', () => {
+      const n = Math.round(slides.scrollLeft / slides.clientWidth);
+      $$('[data-dot]', box).forEach((d, i) => d.toggleAttribute('aria-current', i === n));
+    }, { passive: true });
+    $$('[data-dot]', box).forEach(d => d.addEventListener('click', () => slides.scrollTo({ left: slides.clientWidth * Number(d.dataset.dot), behavior: 'smooth' })));
+    $('[data-want]', box)?.addEventListener('click', toggleWant);
+  }
+  const cap = s => String(s || '').replace(/^./, c => c.toUpperCase());
+  const condText = c => CONDS.find(x => x[0] === c)?.[2] || '';
+  const wantsText = (n, me) => (me ? (n > 1 ? `You and ${n - 1} other${n === 2 ? '' : 's'} want this` : 'We\'ll let you know when buying opens') : n ? `${n === 1 ? '1 person wants' : `${n} people want`} this` : 'Be the first to want this');
+
+  async function toggleWant(e) {
+    const b = e.currentTarget;
+    if (!SIGNED) { location.href = LOGIN.replace('ppq%3Dsell', 'ppq%3Ditem-' + current.id.slice(4)); return; }
+    const on = !wanted.has(current.id);
+    b.disabled = true;
+    try {
+      const d = await call({ action: 'want', id: current.id, on });
+      on ? wanted.add(current.id) : wanted.delete(current.id);
+      current.wants = d.wants;
+      b.textContent = on ? '♥ You want this' : '♡ I want this';
+      b.classList.toggle('ppq-cta--ghost', !on);
+      b.setAttribute('aria-pressed', String(on));
+      $('[data-wants]').textContent = wantsText(d.wants, on);
+    } catch (err) {
+      $('[data-wants]').textContent = ERR[err.code] || 'That didn\'t work. Please try again.';
+    }
+    b.disabled = false;
+  }
+  $('[data-share]').addEventListener('click', async () => {
+    if (!current) return;
+    const url = current.url || location.href;
+    const text = `${current.designer} ${current.title}, ${money(current.price, current.currency)} on PPOEESQUE`;
+    try {
+      if (navigator.share) await navigator.share({ title: text, url });
+      else { await navigator.clipboard.writeText(url); $('[data-share]').textContent = 'Link copied'; setTimeout(() => { $('[data-share]').textContent = 'Share'; }, 2000); }
+    } catch { /* closed */ }
+  });
+
+  /* ---------- Sell a piece ---------- */
+  const form = $('[data-form]');
+  const photos = [];   // { url, data }
+  const pills = (key, list, label = x => x[1]) => {
+    $(`[data-pills="${key}"]`).innerHTML = list.map(x => `<label class="${key === 'cond' ? 'ppq-pl__cond' : 'ppq-pl__pill'}"><input type="radio" name="${key}" value="${esc(x[0])}"><span>${key === 'color' ? `<i style="background:${x[1]}"></i>${esc(cap(x[0]))}` : key === 'cond' ? `<b>${esc(x[1])}</b><small>${esc(x[2])}</small>` : esc(label(x))}</span></label>`).join('');
+  };
+  pills('type', TYPES); pills('color', COLORS); pills('who', WHO); pills('cond', CONDS);
+  $('[data-countries]').innerHTML = COUNTRIES.map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+
+  function drawPhotos() {
+    const box = $('[data-photos]');
+    $$('.ppq-pl__ph', box).forEach(x => x.remove());
+    box.insertAdjacentHTML('afterbegin', photos.map((p, i) => `<div class="ppq-pl__ph"><button type="button" class="ppq-pl__ph-img" data-cover="${i}" aria-label="${i ? `Make photo ${i + 1} the cover` : 'Cover photo'}"><img src="${p.url}" alt="">${i ? '' : '<span class="ppq-label">Cover</span>'}</button><button type="button" class="ppq-pl__ph-x" data-drop="${i}" aria-label="Remove photo ${i + 1}">×</button></div>`).join(''));
+    $('.ppq-pl__add', box).hidden = photos.length >= 5;
+    $('[data-photo-count]').textContent = `${photos.length} of 5`;
+    $('[data-cover-hint]').hidden = photos.length < 2;
+  }
+  // A photo made small enough to send: a JPEG of at most 440,000 characters.
+  async function shrink(file) {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+    for (const [side, q] of [[1200, 0.8], [1000, 0.7], [800, 0.6], [640, 0.55]]) {
+      const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/jpeg', q);
+      const data = url.slice(url.indexOf(',') + 1);
+      if (data.length <= 440000) { URL.revokeObjectURL(img.src); return { url, data }; }
+    }
+    throw new Error('photo');
+  }
+  $('[data-file]').addEventListener('change', async e => {
+    const files = [...e.target.files].slice(0, 5 - photos.length);
+    e.target.value = '';
+    for (const f of files) {
+      try { photos.push(await shrink(f)); } catch { showError(ERR.photo); }
+    }
+    drawPhotos();
+  });
+  $('[data-photos]').addEventListener('click', e => {
+    const drop = e.target.closest('[data-drop]'), cover = e.target.closest('[data-cover]');
+    if (drop) { photos.splice(Number(drop.dataset.drop), 1); drawPhotos(); }
+    else if (cover && Number(cover.dataset.cover) > 0) { photos.unshift(...photos.splice(Number(cover.dataset.cover), 1)); drawPhotos(); }
+  });
+  function showError(msg) {
+    const el = $('[data-form-error]');
+    el.textContent = msg; el.hidden = !msg;
+    if (msg) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(form);
+    const v = k => String(f.get(k) || '').trim();
+    const body = { action: 'add', designer: v('designer'), title: v('title'), type: v('type'), color: v('color'), who: v('who'), size: v('size'), cond: v('cond'), price: v('price'), from: v('from'), note: String(f.get('note') || '').trim(), name: v('name'), confirm: f.get('confirm') === 'on', photos: photos.map(p => p.data) };
+    const miss = !photos.length ? 'photos' : body.designer.length < 2 ? 'designer' : body.title.length < 2 ? 'title' : !body.type ? 'type' : !body.color ? 'color' : !body.who ? 'who' : !body.cond ? 'cond' : !/^\d[\d.,]*$/.test(body.price) ? 'price' : !body.confirm ? 'confirm' : '';
+    if (miss) return showError(ERR[miss]);
+    showError('');
+    const btn = $('.ppq-pl__submit', form);
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const d = await call(body);
+      mine = d.items || mine;
+      form.hidden = true;
+      $('[data-done]').hidden = false;
+      window.scrollTo({ top: root.getBoundingClientRect().top + scrollY - 80 });
+    } catch (err) {
+      showError(ERR[err.code] || 'That didn\'t work. Check your connection and try again.');
+    }
+    btn.disabled = false; btn.textContent = 'Send for our check';
+  });
+  $('[data-again]').addEventListener('click', () => {
+    form.reset(); photos.length = 0; drawPhotos();
+    form.hidden = false; $('[data-done]').hidden = true;
+    window.scrollTo({ top: 0 });
+  });
+  // Ships from: the shopper's country when it is in the list.
+  const guess = (document.documentElement.lang || '').split('-')[1]?.toUpperCase();
+  if (guess && COUNTRY[guess]) $('[data-countries]').value = guess;
+
+  /* ---------- Your items ---------- */
+  async function showMine() {
+    const box = $('[data-mine]');
+    $('[data-mine-gate]').hidden = SIGNED;
+    if (!SIGNED) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="ppq-pl__ghost"></div>';
+    await loadMine();
+    if (location.hash !== '#mine') return;
+    const n = st => mine.filter(l => l.status === st).length;
+    const wants = mine.reduce((a, l) => a + (l.status === 'live' ? l.wants || 0 : 0), 0);
+    box.innerHTML = `
+      <div class="ppq-pl__stats"><div><b>${n('live')}</b><span class="ppq-label">For sale</span></div><div><b>${n('pending')}</b><span class="ppq-label">Waiting</span></div><div><b>${wants}</b><span class="ppq-label">Want them</span></div></div>
+      <a class="ppq-cta ppq-pl__wide" href="#sell">Sell another piece</a>
+      ${mine.length ? mine.map(l => `
+        <div class="ppq-pl__row" data-row="${esc(l.id)}">
+          <a class="ppq-pl__row-pic" href="#item=${esc(l.id)}">${l.photos[0] ? `<img src="${esc(l.photos[0])}" alt="">` : ''}</a>
+          <div class="ppq-pl__row-in">
+            <p class="ppq-label ppq-pl__meta">${STATUS[l.status] || ''}${l.status === 'live' && l.wants ? ` · ${l.wants === 1 ? '1 wants it' : `${l.wants} want it`}` : ''}</p>
+            <p class="ppq-label ppq-pl__by">${esc(l.designer)}</p>
+            <p class="ppq-pl__row-t">${esc(l.title)}</p>
+            <p class="ppq-pl__row-p">${money(l.price, l.currency)}</p>
+            ${l.status === 'hidden' ? '<p class="ppq-pl__small">We did not approve this piece. Write to us if you think that is a mistake.</p>' : ''}
+            <details class="ppq-pl__change">
+              <summary>Change</summary>
+              ${['pending', 'live'].includes(l.status) ? `<form class="ppq-pl__reprice" data-price><label class="ppq-pl__euro"><span aria-hidden="true">€</span><input name="price" inputmode="decimal" maxlength="9" value="${esc(String(l.price))}" aria-label="New price"></label><button type="submit" class="ppq-cta ppq-cta--ghost">Save price</button></form>` : ''}
+              <div class="ppq-pl__row-acts">
+                ${l.status === 'live' ? '<button type="button" class="ppq-pl__textbtn" data-sold>Mark as sold</button>' : ''}
+                <button type="button" class="ppq-pl__textbtn" data-del>Delete</button>
+              </div>
+              <p class="ppq-pl__small" data-row-msg hidden></p>
+            </details>
+          </div>
+        </div>`).join('') : '<p class="ppq-pl__small">You have no pieces for sale yet.</p>'}
+      <p class="ppq-pl__small">Buying through PPOEESQUE opens soon. You keep your pieces until they sell. We never show your name or email to shoppers.</p>`;
+  }
+  $('[data-mine]').addEventListener('submit', async e => {
+    if (!e.target.matches('[data-price]')) return;
+    e.preventDefault();
+    const row = e.target.closest('[data-row]');
+    await change(row, 'price', e.target.price.value);
+  });
+  $('[data-mine]').addEventListener('click', async e => {
+    const row = e.target.closest('[data-row]');
+    if (!row) return;
+    if (e.target.closest('[data-sold]') && confirm('Mark this piece as sold? It stays on the page as Sold for two weeks.')) await change(row, 'sold');
+    if (e.target.closest('[data-del]') && confirm('Delete this piece? This can\'t be undone.')) await change(row, 'remove');
+  });
+  async function change(row, action, price) {
+    const msg = $('[data-row-msg]', row);
+    try {
+      const d = await call({ action, id: row.dataset.row, price });
+      mine = d.items || mine;
+      showMine();
+    } catch (err) {
+      msg.hidden = false;
+      msg.textContent = ERR[err.code] || (err.code === 'status' ? 'This piece can\'t be changed any more.' : 'That didn\'t work. Please try again.');
+    }
+  }
+
+  /* ---------- Views ---------- */
+  let browsed = false;
+  async function route() {
+    const h = location.hash;
+    const view = h.startsWith('#item=') ? 'item' : h === '#sell' ? 'sell' : h === '#mine' ? 'mine' : 'browse';
+    $$('[data-view]').forEach(v => { v.hidden = v.dataset.view !== view; });
+    if (view !== 'browse') window.scrollTo({ top: 0 });
+    if (view === 'browse') { if (!browsed) { browsed = true; await loadWanted(); loadPage(0); } else drawGrid(); }
+    if (view === 'item') { if (SIGNED && !wanted.size) await loadWanted(); showItem(decodeURIComponent(h.slice(6))); }
+    if (view === 'sell') { $('[data-gate]').hidden = SIGNED; form.hidden = !SIGNED || !$('[data-done]').hidden; }
+    if (view === 'mine') showMine();
+  }
+  // Back to the pieces: a step back when the shopper came from them, else straight to them.
+  let steps = 0;
+  $$('[data-back]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    if (steps > 0) history.back();
+    else { history.pushState(null, '', location.pathname + location.search); route(); }
+  }));
+  $$('[data-signed-only]').forEach(el => { el.hidden = !SIGNED; });
+  // Back from signing in: ?ppq=sell opens the form, ?ppq=item-<id> the piece they wanted.
+  const p = new URLSearchParams(location.search).get('ppq') || '';
+  if (p === 'sell' || p.startsWith('item-')) {
+    const u = new URL(location.href);
+    u.searchParams.delete('ppq');
+    u.hash = p === 'sell' ? 'sell' : 'item=itm_' + p.slice(5).replace(/[^a-f0-9]/g, '');
+    history.replaceState(null, '', u);
+  }
+  addEventListener('hashchange', () => { steps = location.hash.length > 1 ? steps + 1 : 0; route(); });
+  addEventListener('popstate', () => { if (!location.hash) route(); });
+  route();
+})();

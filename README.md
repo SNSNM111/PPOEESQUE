@@ -224,11 +224,11 @@ Shoppers must have a customer account to search, so make sure customer accounts 
 The `app/` folder is the PPOEESQUE app for iPhone and Android, built with Expo. It has the website's look (black on white, Geist), laid out like a phone app, with a tab bar:
 
 - **Snapshot**: a black camera screen. The big round button takes a photo, *Photos* chooses one from the phone, *How* explains the three steps. Then the same results as the website.
-- **Items**: the season's trending items (the same as *Trending items* on the website), with All, Women, Men, Shoes, Bags and Accessories tabs.
-- **＋ Sell**: the seller sign-up (the same as *For sellers* on the website): check a Shopify shop's address, see how its pieces would show, ask to join. The pilot is for shops with their own Shopify online shop; the seller page link is kept on the phone.
+- **Items**: two shelves under one switch. *Trending* is the season's trending items (the same as *Trending items* on the website), with All, Women, Men, Shoes, Bags and Accessories tabs. *Pre-loved* is the pieces members sell.
+- **＋ Sell**: sell a piece from your own wardrobe (see *Pre-loved* below). Shops can still join from the same screen or from Profile.
 - **For you**: taste learning. Off until the shopper switches it on; then picks for them. *Edit* opens **Your taste** (styles, colours, designers, new or pre-owned, women or men, budget, start again, switch off and delete).
-- **Favourites**: every piece the shopper hearted, on the website or in the app.
-- **Profile**: searches left, favourites, Your taste, Sell, About, contact, privacy, sign out.
+- **Favourites**: every piece the shopper hearted, on the website or in the app, and the pre-loved pieces they tapped *I want this* on.
+- **Profile**: searches left, favourites, Your taste, Sell a piece, Your items, Join as a shop, About, contact, privacy, sign out.
 
 It uses the same server, the same account and the same monthly searches as the website.
 
@@ -245,6 +245,22 @@ npx eas-cli submit --platform all
 ```
 
 To update the web preview after changing the app, run `npm run build:app` in the main folder and push.
+
+## Pre-loved: members sell their own pieces
+
+Like a small Vestiaire Collective. Anyone with a free PPOEESQUE account can sell designer and vintage pieces from their own wardrobe, on the website (`ppoeesque.com/?view=preloved`, menu link *Pre-loved*) and in the app (the **＋** button, and *Pre-loved* in Items).
+
+1. **The seller lists a piece:** 1 to 5 photos, designer, what it is, kind, colour, for women or men, size, condition, price (€5 to €100,000), where it ships from, a description and the name to show. They tick that the piece is theirs, authentic, and their own photos.
+2. **You check it.** Nothing shows until you approve it. Open your private shops page (the `/shops/admin?key=…` link you use for shops and ratings) and go to **Items from members**: *Waiting* shows each new piece with its photos. Tap **Approve**, **Hide** or **Delete**. *Seller in Shopify* opens the seller's customer page.
+3. **Shoppers find it** on the Pre-loved page, in the app, and in photo-search results when it matches a piece in their photo.
+4. **"I want this".** Buying isn't open yet, because PPOEESQUE needs to be registered and have a payment provider that holds the money until the piece arrives. Until then shoppers tap *I want this*: it goes into their Favourites, and the seller sees how many people want their piece. Nobody's name or email is shown to anyone.
+5. **The seller manages their pieces** under *Your items*: change the price, mark as sold, delete. Sold pieces stay on the page as *Sold* for 14 days.
+
+Limits, so one person can't flood the page: 20 pieces for sale or waiting per seller, 10 new pieces a day, and at most 300 waiting for your check at once. Photos are made small on the seller's phone before they are sent and kept by the server.
+
+**The website page** is the theme section `ppq-preloved` (template `index.preloved`). Like the finder, it needs the same secret as the finder section: paste it in **Online Store → Themes → Customize → Pre-loved page → Secret**.
+
+**Before buying opens:** register the business, choose a payment provider that can hold payments for a marketplace (for example Stripe Connect or Mangopay), and add seller terms (what may be sold, fees, returns, fakes) and a privacy note on member listings.
 
 ## What Claude costs, and the monthly cap
 Only reading the shopper's photo uses Claude, about $0.02–0.05 a photo. Searching other shops is free.

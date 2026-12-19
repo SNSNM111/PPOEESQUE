@@ -1,0 +1,216 @@
+{%- comment -%}
+  Pre-loved (/?view=preloved, templates/index.preloved.json): designer and vintage pieces that
+  PPOEESQUE members sell from their own wardrobe, like a small Vestiaire Collective.
+
+  Four views on one page, chosen by the address's ending:
+    (nothing)        the pieces, by category
+    #item=itm_...    one piece: photos, details, "I want this"
+    #sell            the form to sell a piece (signed-in members)
+    #mine            the member's own pieces: waiting, for sale, sold; change the price, mark sold, delete
+
+  Everything is kept by the app (App address): GET /api/listings for the pieces, and, for signed-in
+  members, POST /api/listings. Every new piece waits until the owner approves it on the private
+  shops page (the app's /shops/admin link, "Items from members"). Buying isn't open yet: "I want
+  this" only counts who wants a piece, and no one's name or email is shown to anyone.
+
+  This section signs who is viewing the page (customer id and time) with the secret below, so the
+  app knows the member without any Shopify app or API key. Keep the secret private: it must equal
+  TOKEN_SECRET on the server, the same as in the Find the look section.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign app = s.app_url | default: 'https://ppoeesque.nullarchive111.workers.dev' | split: '?' | first
+  assign token = ''
+  if customer and s.secret != blank
+    assign ts = 'now' | date: '%s'
+    assign payload = customer.id | append: '.0.' | append: ts
+    assign sig = payload | hmac_sha256: s.secret
+    assign token = payload | append: '.' | append: sig
+  endif
+  capture login_url
+    render 'ppq-login-url', back: '?view=preloved&ppq=sell'
+  endcapture
+  assign login_url = login_url | strip
+  assign contact_url = s.contact_url
+  if contact_url == blank
+    assign contact_url = routes.root_url | append: 'pages/contact'
+  endif
+  assign here = shop.url | append: routes.root_url | append: '?view=preloved'
+-%}
+<div class="ppq-pl" data-ppq-preloved data-api="{{ app | escape }}" data-token="{{ token }}" data-signed="{% if customer %}1{% endif %}" data-login="{{ login_url | escape }}" data-contact="{{ contact_url | escape }}" data-here="{{ here | escape }}">
+
+  {%- comment -%} The pieces {%- endcomment -%}
+  <div data-view="browse">
+    <div class="ppq-container ppq-pl__head">
+      <p class="ppq-label ppq-kicker">{{ s.kicker | escape }}</p>
+      <h1 class="ppq-title">{{ s.title | escape }}</h1>
+      <p class="ppq-pl__lede">{{ s.text | escape }}</p>
+      <div class="ppq-pl__actions">
+        <a class="ppq-cta" href="#sell">{{ s.sell_label | escape }}</a>
+        <a class="ppq-pl__link ppq-label" href="#mine" data-signed-only hidden>{{ s.mine_label | escape }}</a>
+      </div>
+    </div>
+    <div class="ppq-pl__tabs-wrap">
+      <div class="ppq-container">
+        <div class="ppq-pl__tabs" role="tablist" aria-label="Categories" data-tabs>
+          <button type="button" class="ppq-label" role="tab" aria-selected="true" data-cat="all">All</button>
+        </div>
+      </div>
+    </div>
+    <div class="ppq-container ppq-pl__body">
+      <p class="ppq-pl__count" data-count aria-live="polite"></p>
+      <div class="ppq-pl__grid" data-grid></div>
+      <div class="ppq-pl__empty" data-empty hidden>
+        <p class="ppq-pl__empty-t">{{ s.empty_title | escape }}</p>
+        <p>{{ s.empty_text | escape }}</p>
+        <a class="ppq-cta ppq-cta--ghost" href="#sell">{{ s.sell_label | escape }}</a>
+      </div>
+      <p class="ppq-pl__msg" data-error hidden>We couldn't load the pieces. <button type="button" class="ppq-pl__textbtn" data-retry>Try again</button></p>
+      <div class="ppq-pl__more" data-more hidden><button type="button" class="ppq-cta ppq-cta--ghost">Show more</button></div>
+    </div>
+    <div class="ppq-container ppq-pl__how">
+      <p class="ppq-label ppq-kicker">{{ s.how_kicker | escape }}</p>
+      <ol class="ppq-pl__steps">
+        <li><span class="ppq-label">01</span><strong>{{ s.how_1_title | escape }}</strong><span>{{ s.how_1 | escape }}</span></li>
+        <li><span class="ppq-label">02</span><strong>{{ s.how_2_title | escape }}</strong><span>{{ s.how_2 | escape }}</span></li>
+        <li><span class="ppq-label">03</span><strong>{{ s.how_3_title | escape }}</strong><span>{{ s.how_3 | escape }}</span></li>
+      </ol>
+    </div>
+  </div>
+
+  {%- comment -%} One piece {%- endcomment -%}
+  <div data-view="item" hidden>
+    <div class="ppq-container ppq-pl__bar">
+      <a class="ppq-label" href="#" data-back>&larr; All pre-loved pieces</a>
+      <button type="button" class="ppq-label ppq-pl__textbtn" data-share hidden>Share</button>
+    </div>
+    <div class="ppq-container" data-item></div>
+  </div>
+
+  {%- comment -%} Sell a piece {%- endcomment -%}
+  <div data-view="sell" hidden>
+    <div class="ppq-container ppq-pl__bar">
+      <a class="ppq-label" href="#" data-back>&larr; All pre-loved pieces</a>
+    </div>
+    <div class="ppq-container ppq-pl__narrow">
+      <p class="ppq-label ppq-kicker">Sell on PPOEESQUE</p>
+      <h1 class="ppq-title ppq-pl__h">Sell a piece.</h1>
+      <p class="ppq-pl__lede">{{ s.sell_text | escape }}</p>
+      {%- if s.shops_link -%}<p class="ppq-pl__small"><a href="{{ routes.root_url }}?view=shops">Have a shop? Join as a shop instead.</a></p>{%- endif -%}
+
+      <div class="ppq-pl__gate" data-gate hidden>
+        <p>Sign in or create a free account to sell. It takes a minute, with a code sent to your email.</p>
+        <a class="ppq-cta" href="{{ login_url | escape }}">Sign in to sell</a>
+      </div>
+
+      <form class="ppq-pl__form" data-form novalidate hidden>
+        <fieldset>
+          <legend class="ppq-label">Photos <span data-photo-count>0 of 5</span></legend>
+          <p class="ppq-pl__hint">The whole piece on a plain background, the label, and any flaws. Your own photos only, without faces.</p>
+          <div class="ppq-pl__photos" data-photos>
+            <label class="ppq-pl__add">
+              <input type="file" accept="image/*" multiple data-file>
+              <span aria-hidden="true">+</span><span class="ppq-label">Add photos</span>
+            </label>
+          </div>
+          <p class="ppq-pl__hint" data-cover-hint hidden>The first photo is the cover. Tap a photo to make it the cover.</p>
+        </fieldset>
+
+        <label class="ppq-pl__field"><span class="ppq-label">Designer or brand</span><input name="designer" maxlength="60" placeholder="Prada" autocomplete="off" required></label>
+        <label class="ppq-pl__field"><span class="ppq-label">What is it?</span><input name="title" maxlength="80" placeholder="Black nylon shoulder bag" autocomplete="off" required></label>
+
+        <fieldset>
+          <legend class="ppq-label">Kind of piece</legend>
+          <div class="ppq-pl__pills" data-pills="type"></div>
+        </fieldset>
+        <fieldset>
+          <legend class="ppq-label">Main colour</legend>
+          <div class="ppq-pl__pills" data-pills="color"></div>
+        </fieldset>
+        <fieldset>
+          <legend class="ppq-label">For</legend>
+          <div class="ppq-pl__pills" data-pills="who"></div>
+        </fieldset>
+        <label class="ppq-pl__field"><span class="ppq-label">Size <em>(if it has one)</em></span><input name="size" maxlength="24" placeholder="IT 40, M, EU 38, One size" autocomplete="off"></label>
+        <fieldset>
+          <legend class="ppq-label">Condition</legend>
+          <div class="ppq-pl__conds" data-pills="cond"></div>
+        </fieldset>
+        <label class="ppq-pl__field ppq-pl__price"><span class="ppq-label">Price</span><span class="ppq-pl__euro"><span aria-hidden="true">&euro;</span><input name="price" inputmode="decimal" maxlength="9" placeholder="250" autocomplete="off" required></span></label>
+        <label class="ppq-pl__field"><span class="ppq-label">Ships from</span><select name="from" data-countries></select></label>
+        <label class="ppq-pl__field"><span class="ppq-label">Description <em>(optional)</em></span><textarea name="note" maxlength="1200" rows="4" placeholder="How often it was worn, any marks, what comes with it."></textarea></label>
+        <label class="ppq-pl__field"><span class="ppq-label">Shown as <em>(optional)</em></span><input name="name" maxlength="40" placeholder="Your first name or a nickname" autocomplete="off"></label>
+        <p class="ppq-pl__hint">Shoppers never see your email or your full name.</p>
+
+        <label class="ppq-pl__check"><input type="checkbox" name="confirm"> <span>This piece is mine, it is authentic, and I took these photos.</span></label>
+        <div class="ppq-pl__box">
+          <p class="ppq-label">How selling works</p>
+          <p>We check every piece before it shows. Buying through PPOEESQUE opens soon, with payment held safely until the piece arrives. Until then, shoppers can tap "I want this", and you see how many want your piece.</p>
+        </div>
+        <p class="ppq-pl__msg ppq-pl__msg--err" data-form-error role="alert" hidden></p>
+        <button type="submit" class="ppq-cta ppq-pl__submit">Send for our check</button>
+      </form>
+
+      <div class="ppq-pl__done" data-done hidden>
+        <h2 class="ppq-pl__done-t">Thank you. We'll check it.</h2>
+        <p>Your piece is waiting for our check. Once it is approved it shows on this page and in the app. You can follow it under Your items.</p>
+        <div class="ppq-pl__actions">
+          <a class="ppq-cta" href="#mine">See your items</a>
+          <button type="button" class="ppq-cta ppq-cta--ghost" data-again>Sell another piece</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {%- comment -%} Your items {%- endcomment -%}
+  <div data-view="mine" hidden>
+    <div class="ppq-container ppq-pl__bar">
+      <a class="ppq-label" href="#" data-back>&larr; All pre-loved pieces</a>
+    </div>
+    <div class="ppq-container ppq-pl__narrow">
+      <p class="ppq-label ppq-kicker">Pre-loved</p>
+      <h1 class="ppq-title ppq-pl__h">Your items.</h1>
+      <div class="ppq-pl__gate" data-mine-gate hidden>
+        <p>Sign in to see the pieces you sell.</p>
+        <a class="ppq-cta" href="{{ login_url | escape }}">Sign in</a>
+      </div>
+      <div data-mine></div>
+    </div>
+  </div>
+</div>
+<script src="{{ 'ppq-preloved.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Pre-loved",
+  "tag": "section",
+  "enabled_on": { "templates": ["index", "page"] },
+  "settings": [
+    { "type": "header", "content": "The app" },
+    { "type": "url", "id": "app_url", "label": "App address", "info": "The same address as in the Find the look section." },
+    { "type": "text", "id": "secret", "label": "Secret", "info": "The same secret as in the Find the look section. Keep it private." },
+    { "type": "url", "id": "contact_url", "label": "Contact page", "info": "Where \"Report this item\" goes. Empty: /pages/contact." },
+
+    { "type": "header", "content": "Words" },
+    { "type": "text", "id": "kicker", "label": "Small label", "default": "Pre-loved · From our members" },
+    { "type": "text", "id": "title", "label": "Heading", "default": "Pre-loved." },
+    { "type": "textarea", "id": "text", "label": "Text", "default": "Designer and vintage pieces people sell from their own wardrobe. We check every piece before it shows." },
+    { "type": "text", "id": "sell_label", "label": "Sell button", "default": "Sell a piece" },
+    { "type": "text", "id": "mine_label", "label": "Your items link", "default": "Your items" },
+    { "type": "textarea", "id": "sell_text", "label": "Text above the sell form", "default": "Designer and vintage pieces you own. Free to list. We check every piece before it shows." },
+    { "type": "checkbox", "id": "shops_link", "label": "Show \"Have a shop?\" link on the sell form", "default": true },
+    { "type": "text", "id": "empty_title", "label": "No pieces yet: heading", "default": "The first pieces are on their way." },
+    { "type": "text", "id": "empty_text", "label": "No pieces yet: text", "default": "Have something you no longer wear? Be one of the first to sell it here." },
+
+    { "type": "header", "content": "How it works" },
+    { "type": "text", "id": "how_kicker", "label": "Small label", "default": "How it works" },
+    { "type": "text", "id": "how_1_title", "label": "Step 1", "default": "List it" },
+    { "type": "text", "id": "how_1", "label": "Step 1 text", "default": "Add photos, the size, the condition and your price. Free." },
+    { "type": "text", "id": "how_2_title", "label": "Step 2", "default": "We check it" },
+    { "type": "text", "id": "how_2", "label": "Step 2 text", "default": "Every piece is looked at by us before it shows." },
+    { "type": "text", "id": "how_3_title", "label": "Step 3", "default": "Shoppers find it" },
+    { "type": "text", "id": "how_3", "label": "Step 3 text", "default": "Here, in the app, and in photo searches that match it." }
+  ],
+  "presets": [{ "name": "Pre-loved" }]
+}
+{% endschema %}

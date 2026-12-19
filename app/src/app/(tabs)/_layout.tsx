@@ -35,7 +35,7 @@ function Bar({ state, navigateToTab }: BottomTabBarProps) {
     );
   });
   const sell = (
-    <Pressable key="sell" accessibilityRole="button" accessibilityLabel="Sell on PPOEESQUE" onPress={() => router.push('/sell')} style={s.item}>
+    <Pressable key="sell" accessibilityRole="button" accessibilityLabel="Sell a piece" onPress={() => router.push('/sell-item')} style={s.item}>
       <View style={s.plus}><PlusIcon /></View>
       <Text style={[s.text, { color: C.ink }]}>Sell</Text>
     </Pressable>

@@ -9,6 +9,7 @@ import { createCurator } from './curate.js';
 import { LOOKS } from './example.js';
 import { createShops } from './shops.js';
 import { createRequests } from './requests.js';
+import { createListings } from './listings.js';
 import { createEdit } from './edit.js';
 import { createTaste, prefer as tasteOrder } from './taste.js';
 
@@ -35,7 +36,8 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
   // PPOEESQUE for shops: other shops' own finders, and their pieces in the results here.
   // "Ask our shops": shoppers ask for a piece, shops and PPOEESQUE answer with a link.
   const requests = createRequests({ config, db, ...(fetchImpl ? { fetchImpl } : {}) });
-  const shops = createShops({ config, db, vision, requests, now, ...(fetchImpl ? { fetchImpl } : {}) });
+  const listings = createListings({ config, db, now: () => now().getTime() });
+  const shops = createShops({ config, db, vision, requests, listings, now, ...(fetchImpl ? { fetchImpl } : {}) });
   const month = () => { const d = now(); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
   // A shop token (from the theme, short-lived) or an app token (from the phone app, longer).
   const who = req => {
@@ -229,8 +231,11 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       const errors = {};
       const [own, partner, ...lists] = await Promise.all([
         catalog.list(ctx?.waitUntil?.bind(ctx)).then(ps => matchOwn(item, ps)).catch(err => { console.error(`[search] shop products: ${err.message}`); return []; }),
-        // Matching pieces from the shops in the pilot that let PPOEESQUE show them.
-        shops.partnerDeals(item).catch(err => { console.error(`[search] pilot shops: ${err.message}`); return []; }),
+        // Matching pieces from the shops in the pilot that let PPOEESQUE show them, and members' own items.
+        Promise.all([
+          listings.memberDeals(item, new URL(req.url).origin).catch(err => { console.error(`[search] members' items: ${err.message}`); return []; }),
+          shops.partnerDeals(item).catch(err => { console.error(`[search] pilot shops: ${err.message}`); return []; })
+        ]).then(([a, b]) => [...a, ...b]),
         ...active.map(s => cached(s, body.image, opts).catch(err => {
           errors[s.name] = `${err.message} ${err.detail || ''}`.trim().slice(0, 240);
           console.error(`[search] ${s.name}: ${errors[s.name]}`);
@@ -315,6 +320,9 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
     },
 
     // "Ask our shops": ask for a piece, see the offers, close a request.
+    async '/api/listings'(user, body, ctx, req) {
+      return listings.member(user, body, { origin: new URL(req.url).origin, country: shopperOf(req, body).country });
+    },
     async '/api/requests'(user, body, ctx, req) {
       return requests.buyer(user, body, { origin: new URL(req.url).origin, country: shopperOf(req, body).country });
     },
@@ -390,6 +398,10 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
             if (data && !data.error) res.headers.set('Cache-Control', 'public, max-age=60');
           }
           else if (pathname.startsWith('/api/shops/')) res = await shops.api(req, pathname, ctx);
+          // Members' items for sale: the list, one item and its photos. No sign-in needed to look.
+          else if (pathname === '/api/listings' && req.method === 'GET') { res = await listings.browse(url.origin, searchParams); res.headers.set('Cache-Control', 'public, max-age=30'); }
+          else if (pathname.startsWith('/api/listings/photo/') && req.method === 'GET') res = await listings.photo(pathname, searchParams.get('k'));
+          else if (pathname.startsWith('/api/listings/') && req.method === 'GET') res = await listings.one(url.origin, pathname.slice('/api/listings/'.length), searchParams.get('k'));
           // The picture of a requested piece, for the shopper, the shops and the owner.
           else if (pathname.startsWith('/api/requests/photo/') && req.method === 'GET') res = await requests.photo(pathname);
           else if (pathname === '/api/looks' && req.method === 'GET') { res = json(200, { looks: looks(req.url) }); res.headers.set('Cache-Control', 'public, max-age=3600'); }

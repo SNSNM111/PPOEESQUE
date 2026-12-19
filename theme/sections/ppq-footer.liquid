@@ -19,6 +19,7 @@
         {%- assign about = pages['about-us'] -%}
         {%- if about.url != blank -%}<a href="{{ about.url }}">About</a>{%- endif -%}
       {%- endif -%}
+      {%- if section.settings.show_preloved -%}<a href="{{ routes.root_url }}?view=preloved">Pre-loved</a>{%- endif -%}
       {%- if section.settings.show_drops -%}<a href="{{ routes.root_url }}?view=drop">Drops</a>{%- endif -%}
       {%- if section.settings.show_shops -%}<a href="{{ routes.root_url }}?view=shops">For sellers</a>{%- endif -%}
       {%- if section.settings.contact_url != blank -%}
@@ -42,6 +43,7 @@
     { "type": "link_list", "id": "menu", "label": "Footer links", "info": "Optional. Without a menu, About is shown." },
     { "type": "url", "id": "instagram_url", "label": "Instagram" },
     { "type": "text", "id": "contact_label", "label": "Contact link", "default": "Contact" },
+    { "type": "checkbox", "id": "show_preloved", "label": "Show the Pre-loved link", "default": true, "info": "Goes to the pieces our members sell." },
     { "type": "checkbox", "id": "show_drops", "label": "Show the Drops link", "default": true, "info": "Goes to the drop page." },
     { "type": "checkbox", "id": "show_shops", "label": "Show the For sellers link", "default": true, "info": "Goes to the page where shops join." },
     { "type": "text", "id": "contact_url", "label": "Contact link goes to", "default": "/pages/about-us#contact", "info": "The contact form at the bottom of the About page. Leave empty to hide the link." }

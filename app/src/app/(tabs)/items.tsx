@@ -3,11 +3,14 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { TopBar, Toast } from '../../ui/Chrome';
 import { Body, Label, Small, Title } from '../../ui/Text';
 import { Button } from '../../ui/Button';
-import { DealCard } from '../../ui/Cards';
+import { router } from 'expo-router';
+import { DealCard, ListingCard } from '../../ui/Cards';
+import { useCardWidth } from '../../ui/Results';
 import { C, F, GUTTER, MAX, em } from '../../ui/theme';
 import { useSession } from '../../lib/session';
 import { open } from '../../lib/api';
-import type { Deal } from '../../lib/types';
+import { browse, useMarket, type Page as ListPage } from '../../lib/market';
+import type { Deal, Listing } from '../../lib/types';
 
 type Trend = { key: string; title: string; text: string; sources?: string[]; cats: string[] };
 type List = { season: string; categories: { key: string; title: string }[]; trends: Trend[] };
@@ -15,11 +18,32 @@ type Row = { status: 'loading' | 'done' | 'error'; pieces: Deal[] };
 
 const CARD = 150;
 
+/** Items: two shelves under one switch. Trending items from the season, and pre-loved pieces our members sell. */
+export default function Items() {
+  const [mode, setMode] = useState<'trending' | 'preloved'>('trending');
+  return (
+    <View style={s.page}>
+      <TopBar title="Items" />
+      <View style={s.switchWrap}>
+        <View style={s.switch} accessibilityRole="tablist">
+          {([['trending', 'Trending'], ['preloved', 'Pre-loved']] as const).map(([k, t]) => (
+            <Pressable key={k} onPress={() => setMode(k)} style={[s.sw, mode === k && s.swOn]} accessibilityRole="tab" accessibilityState={{ selected: mode === k }}>
+              <Text style={[s.swT, mode === k && { color: C.white }]}>{t}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+      {mode === 'trending' ? <Trending /> : <PreLoved />}
+      <Toast />
+    </View>
+  );
+}
+
 /**
- * Items: the season's trending items, the same as "Trending items" on the website, sorted by
+ * The season's trending items, the same as "Trending items" on the website, sorted by
  * category. Each trend is a row of real pieces for sale now, new and pre-owned.
  */
-export default function Items() {
+function Trending() {
   const { session, saved, toggleSave, noteOpen } = useSession();
   const [list, setList] = useState<List | null>(null);
   const [failed, setFailed] = useState(false);
@@ -69,8 +93,7 @@ export default function Items() {
   const visible = trends.slice(0, shown).filter(t => rows[t.key]?.status !== 'done' || rows[t.key].pieces.length);
 
   return (
-    <View style={s.page}>
-      <TopBar title="Items" />
+    <View style={{ flex: 1 }}>
       {list?.categories.length ? (
         <View style={s.tabsWrap}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>
@@ -139,13 +162,109 @@ export default function Items() {
         })}
         {list && shown < trends.length ? <ActivityIndicator color={C.mut} style={{ marginTop: 10 }} /> : null}
       </ScrollView>
-      <Toast />
+    </View>
+  );
+}
+
+/** Pre-loved: pieces our members sell, each checked by us before it shows. */
+function PreLoved() {
+  const { wantedIds } = useMarket();
+  const w = useCardWidth();
+  const [cat, setCat] = useState('all');
+  const [page, setPage] = useState<ListPage | null>(null);
+  const [items, setItems] = useState<Listing[]>([]);
+  const [cats, setCats] = useState<{ key: string; title: string }[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async (offset: number) => {
+    setBusy(true); setFailed(false);
+    try {
+      const d = await browse(cat, offset);
+      setPage(d);
+      if (d.categories?.length) setCats(d.categories);
+      setItems(old => (offset ? [...old, ...d.items.filter(x => !old.some(o => o.id === x.id))] : d.items));
+    } catch { setFailed(true); }
+    setBusy(false);
+  }, [cat]);
+  useEffect(() => { setItems([]); setPage(null); load(0); }, [load]);
+
+  const refresh = async () => { setRefreshing(true); await load(0); setRefreshing(false); };
+
+  return (
+    <View style={{ flex: 1 }}>
+      {cats.length ? (
+        <View style={s.tabsWrap}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>
+            {[{ key: 'all', title: 'All' }, ...cats].map(c => (
+              <Pressable key={c.key} onPress={() => setCat(c.key)} style={[s.tab, cat === c.key && s.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: cat === c.key }}>
+                <Text style={[s.tabT, cat === c.key && { color: C.white }]}>{c.title}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 40 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.ink} />}
+        onScroll={e => {
+          const { layoutMeasurement: l, contentOffset: o, contentSize: c } = e.nativeEvent;
+          if (l.height + o.y > c.height - 600 && page?.more && !busy) load(items.length);
+        }}
+        scrollEventThrottle={200}
+      >
+        <View style={s.wrap}>
+          <Label muted style={{ marginTop: 22 }}>From our members</Label>
+          <Title size={34} style={{ marginTop: 10 }}>Pre-loved.</Title>
+          <Body muted style={{ marginTop: 10 }}>Designer and vintage pieces people sell from their own wardrobe. We check every item before it shows.</Body>
+
+          <Pressable onPress={() => router.push('/sell-item')} style={s.sellCard} accessibilityRole="button" accessibilityLabel="Sell a piece">
+            <View style={{ flex: 1 }}>
+              <Text style={s.sellT}>Sell a piece</Text>
+              <Small muted style={{ marginTop: 4 }}>Free to list. Add photos, a price, and we do the rest.</Small>
+            </View>
+            <Text style={s.sellPlus}>＋</Text>
+          </Pressable>
+
+          {failed && !items.length ? (
+            <>
+              <Body style={{ marginTop: 28 }}>We couldn't load the pieces. Check your connection and try again.</Body>
+              <Button title="Try again" kind="ghost" onPress={() => load(0)} style={{ marginTop: 16 }} />
+            </>
+          ) : !page ? (
+            <ActivityIndicator color={C.ink} style={{ marginTop: 40 }} />
+          ) : !items.length ? (
+            <View style={{ marginTop: 28 }}>
+              <Body>{cat === 'all' ? 'The first pieces are on their way.' : 'Nothing in this category yet.'}</Body>
+              <Small muted style={{ marginTop: 6 }}>Have something you no longer wear? Be one of the first to sell it here.</Small>
+            </View>
+          ) : (
+            <>
+              <Small muted style={{ marginTop: 22, marginBottom: 16 }}>{page.total === 1 ? '1 piece' : `${page.total} pieces`}</Small>
+              <View style={s.grid}>
+                {items.map(l => <ListingCard key={l.id} l={l} width={w} wanted={wantedIds.has(l.id)} />)}
+              </View>
+              {busy ? <ActivityIndicator color={C.mut} style={{ marginTop: 10 }} /> : null}
+            </>
+          )}
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.white },
+  switchWrap: { width: '100%', maxWidth: MAX, alignSelf: 'center', paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 10 },
+  switch: { flexDirection: 'row', borderWidth: 1, borderColor: C.ink },
+  sw: { flex: 1, paddingVertical: 10, alignItems: 'center' },
+  swOn: { backgroundColor: C.ink },
+  swT: { fontFamily: F.medium, fontSize: 11, letterSpacing: em(11, 0.14), textTransform: 'uppercase', color: C.ink },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  sellCard: { marginTop: 22, flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1, borderColor: C.ink, padding: 16 },
+  sellT: { fontFamily: F.medium, fontSize: 15, color: C.ink },
+  sellPlus: { fontFamily: F.regular, fontSize: 24, color: C.ink },
   wrap: { width: '100%', maxWidth: MAX, alignSelf: 'center', paddingHorizontal: GUTTER },
   tabsWrap: { borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: C.white },
   tabs: { paddingHorizontal: GUTTER, paddingVertical: 10, gap: 8 },

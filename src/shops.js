@@ -37,7 +37,7 @@ export function cleanDomain(input) {
   return s;
 }
 
-export function createShops({ config, db, vision, requests = null, now = () => new Date(), fetchImpl = fetch }) {
+export function createShops({ config, db, vision, requests = null, listings = null, now = () => new Date(), fetchImpl = fetch }) {
   const opt = { enabled: true, monthly: 100, visitorDaily: 5, maxProducts: 500, refreshHours: 24, ...(config.shops || {}) };
   const site = `https://${config.shopDomain || 'ppoeesque.com'}`;
   const month = () => now().toISOString().slice(0, 7);
@@ -389,7 +389,8 @@ export function createShops({ config, db, vision, requests = null, now = () => n
         const all = await db.shops();
         const stats = new Map(await Promise.all(all.map(async s => [s.id, s.status === 'pending' ? { used: 0, shown: 0 } : { used: await db.usage(`shop:${s.id}`, month()), shown: await db.usage(`shown:${s.id}`, month()) }])));
         const requestsHtml = requests ? await requests.adminHtml({ key, origin: url.origin, note: searchParams.get('note'), liveShops: all.filter(s => s.status === 'approved') }) : '';
-        return new Response(adminPage(all, stats, { key, limitOf, dashboardLink, opt, requestsHtml }), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' } });
+        const listingsHtml = listings ? await listings.adminHtml({ key, origin: url.origin, note: searchParams.get('inote') }) : '';
+        return new Response(adminPage(all, stats, { key, limitOf, dashboardLink, opt, requestsHtml, listingsHtml }), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' } });
       }
       if (pathname === '/shops/admin/act' && req.method === 'POST') {
         const form = new URLSearchParams(await req.text().catch(() => ''));
@@ -413,6 +414,11 @@ export function createShops({ config, db, vision, requests = null, now = () => n
       if (pathname === '/shops/admin/request' && req.method === 'POST' && requests) {
         const note = await requests.adminAct(new URLSearchParams(await req.text().catch(() => '')));
         return new Response(null, { status: 303, headers: { Location: `/shops/admin?key=${encodeURIComponent(key)}&note=${encodeURIComponent(note)}#requests`, 'Cache-Control': 'no-store' } });
+      }
+      // The owner approves, hides or deletes a member's item.
+      if (pathname === '/shops/admin/listing' && req.method === 'POST' && listings) {
+        const note = await listings.adminAct(new URLSearchParams(await req.text().catch(() => '')));
+        return new Response(null, { status: 303, headers: { Location: `/shops/admin?key=${encodeURIComponent(key)}&inote=${encodeURIComponent(note)}#items`, 'Cache-Control': 'no-store' } });
       }
       // The owner's page calls this while a shop's products are being read, 60 at a time.
       if (pathname === '/shops/admin/tick' && req.method === 'POST') {
@@ -438,7 +444,7 @@ export function createShops({ config, db, vision, requests = null, now = () => n
 }
 
 /** The owner's private page: shoppers' requests, then shops waiting to join, live and paused, with this month's numbers. */
-export function adminPage(shops, stats, { key, limitOf, dashboardLink, opt, requestsHtml = '' }) {
+export function adminPage(shops, stats, { key, limitOf, dashboardLink, opt, requestsHtml = '', listingsHtml = '' }) {
   const k = esc(encodeURIComponent(key || ''));
   const date = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Amsterdam' });
   const act = (s, action, label, extra = '') => `<form method="post" action="/shops/admin/act?key=${k}"><input type="hidden" name="shop" value="${esc(s.id)}"><input type="hidden" name="action" value="${action}">${extra}<button type="submit">${label}</button></form>`;
@@ -460,6 +466,7 @@ td:first-child{white-space:nowrap;color:#6f6f6f;font-size:12px}.m{color:#6f6f6f;
 .acts label{display:block;margin-bottom:6px}.acts input[type=number]{font:inherit;width:84px;padding:8px;border:1px solid #000;margin-left:6px}details input{font:inherit;font-size:12px;width:100%;padding:8px;border:1px solid #e4e4e4;margin-top:6px}details{margin-top:4px}summary{cursor:pointer}
 @media(max-width:700px){table,tbody,tr,td{display:block}td{border:0;padding:4px 0}tr{border-bottom:1px solid #e4e4e4;padding:14px 0}}</style></head>
 <body><main><header><span>PPOEESQUE · Shops</span><span><a href="/ratings?key=${k}">Ratings and reviews</a></span></header>
+${listingsHtml}
 ${requestsHtml}
 <h2>Shops in the pilot</h2>
 <p class="lead">Shops that put the finder on their own website. Approve a shop to read its products and switch its finder on, then email them their link. Each shop gets ${opt.monthly} photo searches a month unless you set another number; one visitor gets ${opt.visitorDaily} a day.</p>

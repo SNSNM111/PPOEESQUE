@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
@@ -7,12 +8,16 @@ import { Button } from '../../ui/Button';
 import { ProfileIcon } from '../../ui/Icons';
 import { C, F, GUTTER, MAX, em } from '../../ui/theme';
 import { useSession } from '../../lib/session';
+import { useMarket } from '../../lib/market';
 import { openPage } from '../../lib/open';
 import { LINKS } from '../../lib/config';
 
 /** Profile: the shopper's plan, their taste, selling, and the links that used to be the website's footer. */
 export default function Profile() {
   const { session, saved, signIn, signOut, ready } = useSession();
+  const { mine, loadMine, wanted } = useMarket();
+  const wantedN = wanted.length;
+  useEffect(() => { loadMine(); }, [loadMine]);
   const taste = session.taste;
   const tasteV = !session.loggedIn ? '' : !taste?.on ? 'Off' : taste.ready ? 'On' : `Learning · ${taste.points || 0} of ${taste.need || 5}`;
   return (
@@ -29,7 +34,7 @@ export default function Profile() {
         {session.loggedIn ? (
           <View style={s.group}>
             <Row k="Photo searches left" v={session.member ? 'Member' : `${Math.max(0, session.left)} of ${session.limit}`} />
-            <Row k="Favourites" v={String(saved.size)} onPress={() => router.navigate('/favourites')} />
+            <Row k="Favourites" v={String(saved.size + wantedN)} onPress={() => router.navigate('/favourites')} />
             <Row k="Your taste" v={tasteV} onPress={() => router.push('/taste')} />
           </View>
         ) : (
@@ -42,8 +47,9 @@ export default function Profile() {
 
         <Label muted style={s.groupLabel}>Sell</Label>
         <View style={[s.group, { marginTop: 0 }]}>
-          <Row k="Sell on PPOEESQUE" onPress={() => router.push('/sell')} />
-          <Row k="For sellers" link onPress={() => openPage(LINKS.shops)} />
+          <Row k="Sell a piece" onPress={() => router.push('/sell-item')} />
+          {session.loggedIn ? <Row k="Your items" v={mine?.length ? String(mine.length) : ''} onPress={() => router.push('/my-items')} /> : null}
+          <Row k="Join as a shop" onPress={() => router.push('/sell-shop')} />
         </View>
 
         <Label muted style={s.groupLabel}>PPOEESQUE</Label>

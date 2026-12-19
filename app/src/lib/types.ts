@@ -60,6 +60,9 @@ export type Deal = {
   designer?: string;
   /** On a piece picked for the shopper: why it was picked. */
   why?: string;
+  /** A PPOEESQUE member's own item: opens its page in the app. */
+  member?: boolean;
+  listing?: string;
 };
 
 export type Own = { title: string; vendor?: string; url: string; image?: string | null; price?: number | null; currency?: string };
@@ -76,4 +79,30 @@ export type Results = {
   shipsTo?: string;
   country?: string;
   currency?: string;
+};
+
+/** A member's own item for sale (the website's Pre-loved page). */
+export type Listing = {
+  id: string;
+  designer: string;
+  title: string;
+  type: string;
+  typeLabel: string;
+  color: string;
+  who: 'women' | 'men' | 'unisex';
+  size: string;
+  cond: string;
+  condLabel: string;
+  price: number;
+  currency: string;
+  from: string;
+  note: string;
+  /** The name the seller chose to show. */
+  name: string;
+  /** pending: waits for PPOEESQUE's check; live: shown; hidden: not approved; sold. */
+  status: 'pending' | 'live' | 'hidden' | 'sold';
+  wants: number;
+  created: number;
+  photos: string[];
+  url: string;
 };

@@ -384,9 +384,17 @@
     const on = st.saved.has(d.id), img = safeUrl(d.image), url = esc(safeUrl(d.url));
     return `<article class="ppq-card"><a class="ppq-pic" href="${url}" target="_blank" rel="noopener sponsored" data-open="${esc(d.id)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}${d.off > 0 ? `<span class="ppq-off">-${esc(d.off)}%</span>` : ''}</a>
       <button type="button" class="ppq-save" data-act="save" data-id="${esc(d.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove from saved' : 'Save'}">${heart}</button>
-      <p class="ppq-meta">${esc([d.sponsored ? 'Sponsored' : '', d.highStreet ? 'High street' : '', d.group === 'independent' && !d.partner ? 'Independent designer' : d.condition, d.source].filter(Boolean).join(' · '))}</p>
-      <h4><a href="${url}" target="_blank" rel="noopener sponsored" data-open="${esc(d.id)}">${esc(d.title)}</a></h4>
-      <p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}${d.currency && d.currency !== SHOW && d.approx ? ` <small>≈ ${esc(money0(d.approx, SHOW))}</small>` : ''}</p></article>`;
+      ${brandOf(d) ? `<p class="ppq-brand">${esc(brandOf(d))}</p>` : ''}
+      <h4><a href="${url}" target="_blank" rel="noopener sponsored" data-open="${esc(d.id)}">${esc(nameOf(d))}</a></h4>
+      <p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}${d.currency && d.currency !== SHOW && d.approx ? ` <small>≈ ${esc(money0(d.approx, SHOW))}</small>` : ''}</p>
+      <p class="ppq-meta">${esc([d.sponsored ? 'Sponsored' : '', d.highStreet ? 'High street' : '', d.group === 'independent' && !d.partner ? 'Independent designer' : d.condition, d.source].filter(Boolean).join(' · '))}</p></article>`;
+  }
+  // As in the app: the designer on its own line first, and the piece's name without it.
+  function brandOf(d) { return String(d.designer || '').trim(); }
+  function nameOf(d) {
+    const b = brandOf(d), t = String(d.title || '');
+    if (!b || t.toLowerCase().indexOf(b.toLowerCase()) !== 0) return t;
+    return t.slice(b.length).replace(/^[\s\-\u2013\u2014\u00b7,:|]+/, '') || t;
   }
   const likely = it => [it.designer, it.collection, it.era].filter(Boolean).join(' · ');
   /** The middle half of pre-loved prices found, in the shopper's currency, when there are enough listings to say. */

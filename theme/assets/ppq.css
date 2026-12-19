@@ -6510,3 +6510,467 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 .ppq-pl__reprice .ppq-pl__euro { flex: 1; max-width: 160px; }
 .ppq-pl__reprice .ppq-cta { min-height: 50px; padding: 0 16px; }
 .ppq-pl__row-acts { display: flex; gap: 20px; margin-top: 12px; font-size: 13px; }
+
+/* ======================================================================
+   One clean style everywhere, like the app's Items screen: a small grey label, one black title,
+   no paragraphs under titles, numbered rows with only a name, underlined tabs, rows of pieces to
+   swipe with the designer first, and a black banner for the one thing to do next.
+   ====================================================================== */
+
+/* ---------- Trending items page ---------- */
+.ppq-tr__head {
+  padding-top: clamp(40px, 6vw, 96px);
+  padding-bottom: clamp(18px, 2.4vw, 32px);
+}
+
+.ppq-tr__head .ppq-kicker {
+  margin-bottom: 16px;
+}
+
+/* The categories stay under the menu while the trends scroll. */
+.ppq-tr__bar {
+  position: sticky;
+  top: var(--ppq-head-h);
+  z-index: 3;
+  background: #fff;
+  box-shadow: inset 0 -1px 0 var(--ppq-line);
+}
+
+.ppq-tr__bar .ppq-cats {
+  box-shadow: none;
+}
+
+.ppq-tr__trend {
+  border-top: 0;
+  padding-block: clamp(28px, 3.6vw, 52px) 0;
+}
+
+.ppq-tr__thead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  margin: 0;
+}
+
+.ppq-tr__num {
+  flex: none;
+  color: var(--ppq-ink);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+}
+
+.ppq-tr__rule {
+  flex: 1;
+  height: 1px;
+  background: #cfcfcf;
+}
+
+.ppq-tr__thead .ppq-trow__nav {
+  flex: none;
+}
+
+.ppq-tr__thead .ppq-trow__nav[hidden] {
+  display: none;
+}
+
+.ppq-tr__thead .ppq-trow__btn {
+  width: 36px;
+  height: 36px;
+}
+
+.ppq-tr__title {
+  margin-top: 6px;
+  font-size: clamp(26px, 3.2vw, 46px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+/* Bigger pieces than on the homepage: almost two across on a phone, four on a laptop. */
+.ppq-tr__track {
+  --w: 56%;
+  scroll-snap-type: x mandatory;
+}
+
+.ppq-tr__track .ppq-tr__name {
+  -webkit-line-clamp: 2;
+}
+
+@media screen and (min-width: 600px) {
+  .ppq-tr__track {
+    --w: calc((100% - var(--gap) * 3) / 3.3);
+  }
+}
+
+@media screen and (min-width: 1000px) {
+  .ppq-tr__track {
+    --w: calc((100% - var(--gap) * 3) / 4.25);
+  }
+}
+
+@media screen and (min-width: 1280px) {
+  .ppq-tr__track {
+    --w: calc((100% - var(--gap) * 4) / 5.25);
+  }
+}
+
+/* ---------- Product cards (Trending items page and homepage rows), as in the app ---------- */
+.ppq-tr__by {
+  color: var(--ppq-ink);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+
+.ppq-tr__name {
+  color: #3d3d3d;
+}
+
+.ppq-tr__price {
+  font-size: 13px;
+}
+
+.ppq-tr__shop {
+  margin-top: 7px;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #959595;
+}
+
+/* The only mark on a picture is a reduction (and Sponsored, at the bottom). */
+.ppq-tr__tag {
+  background: var(--ppq-ink);
+  color: #fff;
+}
+
+.ppq-tr__tag--ad {
+  background: #fff;
+  color: var(--ppq-mut);
+}
+
+/* ---------- Homepage trend rows: number and line, then the name ---------- */
+.ppq-trow__rowhead {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.ppq-trow__rowhead .ppq-tr__rule {
+  flex: 1;
+}
+
+.ppq-trow__rowhead > .ppq-tr__line {
+  width: 100%;
+  height: 1px;
+  background: #e4e4e4;
+}
+
+.ppq-trow__rowtitle {
+  margin-top: 6px;
+}
+
+/* ---------- The black banner: one thing to do next ---------- */
+.ppq-tr__end {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: clamp(48px, 6vw, 96px);
+  padding: clamp(22px, 3vw, 40px);
+  border-top: 0;
+  background: var(--ppq-ink);
+  color: #fff;
+  text-decoration: none;
+}
+
+.ppq-tr__end-title {
+  display: block;
+  font-size: clamp(22px, 2.6vw, 40px);
+  line-height: 1.05;
+}
+
+.ppq-tr__end-text {
+  display: block;
+  max-width: 44ch;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #bdbdbd;
+}
+
+/* The button: a white circle with an arrow, the way the app's banners end. */
+.ppq-tr__end-go {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ppq-ink);
+  transition: transform 0.3s ease;
+}
+
+.ppq-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.ppq-tr__end-go::after {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12h16M14 6l6 6-6 6' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12h16M14 6l6 6-6 6' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ppq-tr__end:hover .ppq-tr__end-go {
+    transform: translateX(6px);
+  }
+}
+
+.ppq-tr__end:focus-visible {
+  outline: 2px solid var(--ppq-ink);
+  outline-offset: 4px;
+}
+
+.ppq-tr .ppq-tr__note {
+  margin-top: 16px;
+  font-size: 11px;
+}
+
+/* ---------- How it works: the step names only (the phone shows each step) ---------- */
+.ppq-journey__t small,
+.ppq-journey__step[aria-pressed='true'] small {
+  display: none;
+}
+
+/* ---------- Can't find a piece? A black banner with one white button ---------- */
+.ppq-askband--slim {
+  gap: 18px 28px;
+  border: 0;
+  background: var(--ppq-ink);
+  color: #fff;
+}
+
+.ppq-askband--slim .ppq-askband__kicker,
+.ppq-askband--slim .ppq-askband__note {
+  color: #9b9b9b;
+}
+
+.ppq-askband--slim .ppq-askband__title {
+  font-size: clamp(24px, 2.6vw, 40px);
+}
+
+.ppq-askband--slim .ppq-askband__title span,
+.ppq-askband--slim .ppq-askband__line {
+  color: #bdbdbd;
+}
+
+.ppq-askband--slim .ppq-askband__btn {
+  min-height: 48px;
+  border-color: #fff;
+  background: #fff;
+  color: var(--ppq-ink);
+}
+
+.ppq-askband--slim .ppq-askband__btn:focus-visible {
+  background: transparent;
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .ppq-askband--slim .ppq-askband__btn:hover {
+    background: transparent;
+    color: #fff;
+  }
+}
+
+@media screen and (min-width: 600px) {
+  .ppq-askband--slim {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+
+/* ---------- A black banner for the one thing to do (Pre-loved: Sell a piece), as in the app ---------- */
+.ppq-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: clamp(24px, 3vw, 40px);
+  padding: clamp(18px, 2.4vw, 28px) clamp(20px, 2.6vw, 32px);
+  background: var(--ppq-ink);
+  color: #fff;
+  text-decoration: none;
+}
+
+.ppq-banner__t {
+  font-family: var(--font-heading--family);
+  font-size: clamp(22px, 2.4vw, 34px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.ppq-banner__plus {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ppq-ink);
+  transition: transform 0.3s ease;
+}
+
+.ppq-banner__plus::before,
+.ppq-banner__plus::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 1.5px;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+}
+
+.ppq-banner__plus::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ppq-banner:hover .ppq-banner__plus {
+    transform: rotate(90deg);
+  }
+}
+
+.ppq-banner:focus-visible {
+  outline: 2px solid var(--ppq-ink);
+  outline-offset: 4px;
+}
+
+/* ---------- Pre-loved page ---------- */
+.ppq-pl__head {
+  padding-top: clamp(40px, 6vw, 96px);
+  padding-bottom: clamp(20px, 2.6vw, 36px);
+}
+
+.ppq-pl__head .ppq-kicker {
+  margin-bottom: 16px;
+}
+
+.ppq-pl__actions {
+  margin-top: 14px;
+}
+
+.ppq-pl__actions:not(:has(a:not([hidden]))) {
+  display: none;
+}
+
+/* Underlined words for the categories, like the Trending items page and the app. */
+.ppq-pl__tabs-wrap {
+  border-top: 0;
+}
+
+.ppq-pl__tabs {
+  gap: 0 clamp(20px, 2.4vw, 36px);
+  padding: 0;
+}
+
+.ppq-pl__tabs button {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ppq-mut);
+  transition: color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ppq-pl__tabs button[aria-selected="true"] {
+  background: none;
+  color: var(--ppq-ink);
+  box-shadow: inset 0 -2px 0 var(--ppq-ink);
+}
+
+@media (hover: hover) {
+  .ppq-pl__tabs button:hover {
+    color: var(--ppq-ink);
+  }
+}
+
+/* Cards: the designer first, then the piece, the price, and the condition and size. */
+.ppq-pl__card {
+  gap: 0;
+  color: var(--ppq-ink);
+}
+
+.ppq-pl__pic {
+  margin-bottom: 0;
+}
+
+.ppq-pl__brand {
+  margin-top: 12px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--ppq-ink);
+}
+
+.ppq-pl__card .ppq-pl__name {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #3d3d3d;
+}
+
+.ppq-pl__card .ppq-pl__price {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.ppq-pl__card .ppq-pl__meta {
+  margin-top: 7px;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: #959595;
+}
+
+/* How it works: the step names only. */
+.ppq-pl__steps li {
+  gap: 10px;
+}
+
+/* ---------- For sellers: joining steps by name only ---------- */
+.ppq-shops__mini p:not(.ppq-shops__mininote) {
+  display: none;
+}
+
+/* ---------- Drops: one black title, steps by name only ---------- */
+.ppq-dp__head .ppq-title span {
+  color: var(--ppq-ink);
+}
+
+.ppq-dp__steps-list p {
+  display: none;
+}
+
+/* The banner's words stay white inside pages that colour their links (Pre-loved). */
+.ppq-pl a.ppq-banner,
+a.ppq-banner {
+  color: #fff;
+}
+
+/* For sellers: room between the title and the button now that no text sits between them. */
+.ppq-shops__pitch .ppq-title + .ppq-cta {
+  margin-top: clamp(24px, 3vw, 40px);
+}

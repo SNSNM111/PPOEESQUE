@@ -101,8 +101,7 @@ export default function SellShop() {
               <View style={{ paddingTop: 28 }}>
                 <Label muted>Thank you</Label>
                 <Title size={34} style={{ marginTop: 12 }}>{joined.name} asked to join.</Title>
-                <Body style={{ marginTop: 14 }}>We look at every shop ourselves before it goes live, and we will email you once it is ready. {joined.products ? `We found ${joined.products} products at ${joined.domain}.` : ''}</Body>
-                <Body style={{ marginTop: 12 }}>Your seller page shows your status, the shoppers we send you and the pieces people ask for. Keep its link: it is your key.</Body>
+                <Body muted style={{ marginTop: 10 }}>We email you once it is ready. Keep your seller page's link: it is your key.</Body>
                 <Button title="Open your seller page" onPress={() => dashboard(joined)} style={{ marginTop: 24 }} />
                 <Button title="Forget it on this phone" kind="link" onPress={forget} style={{ marginTop: 8 }} />
               </View>
@@ -110,8 +109,7 @@ export default function SellShop() {
               <>
                 <View style={{ paddingTop: 28 }}>
                   <Label muted>For shops · pilot</Label>
-                  <Title size={34} style={{ marginTop: 12 }}>Your shop on PPOEESQUE.</Title>
-                  <Body style={{ marginTop: 14 }}>On PPOEESQUE, shopping starts with what the shopper wants: a photo of a look, or one piece they can't find. If you sell it, your piece is shown to them, linked to your own shop.</Body>
+                  <Title size={36} style={{ marginTop: 8 }}>Your shop on PPOEESQUE</Title>
                 </View>
 
                 <View style={s.facts}>

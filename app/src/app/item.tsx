@@ -114,7 +114,7 @@ export default function Item() {
 
           <View style={s.how}>
             <Label>How buying works</Label>
-            <Small style={{ marginTop: 8 }}>Buying through PPOEESQUE opens soon, with payment held safely until the piece arrives. Until then, tap I want this: it stays in your Favourites and the seller sees there's interest. We never share your name or email.</Small>
+            <Small style={{ marginTop: 8 }}>Opens soon, with payment held until the piece arrives. Until then, tap I want this. We never share your name or email.</Small>
           </View>
           <Pressable onPress={() => openPage(LINKS.contact)} style={{ marginTop: 18, alignSelf: 'flex-start' }} accessibilityRole="link">
             <Small muted style={{ textDecorationLine: 'underline' }}>Report this item</Small>

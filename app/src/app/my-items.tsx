@@ -32,7 +32,6 @@ export default function MyItems() {
     body = (
       <View style={{ paddingTop: 28 }}>
         <Title size={30}>Nothing for sale yet.</Title>
-        <Body muted style={{ marginTop: 12 }}>Upload a designer or vintage piece you own. It's free, and we check every item before it shows.</Body>
         <Button title="Sell a piece" onPress={() => router.push('/sell-item')} style={{ marginTop: 20 }} />
       </View>
     );
@@ -49,7 +48,7 @@ export default function MyItems() {
         <View style={{ marginTop: 22, borderTopWidth: 1, borderTopColor: C.ink }}>
           {mine.map(l => <Row key={l.id} l={l} change={change} />)}
         </View>
-        <Small muted style={{ marginTop: 16 }}>Buying through PPOEESQUE opens soon. You keep your pieces until they sell. We never show your name or email to shoppers.</Small>
+        <Small muted style={{ marginTop: 16 }}>Buying opens soon. Shoppers never see your name or email.</Small>
       </>
     );
   }

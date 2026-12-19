@@ -4,7 +4,7 @@
       "type": "ppq-find-the-look",
       "settings": {
         "heading": "Find the look.",
-        "intro": "<p>You see a look you love, then hunt for it piece by piece, website by website. Not here. Upload the photo and we find every piece, new and pre-owned, in one place.</p>",
+        "intro": "<p>Upload a photo of a look. We find every piece in it, new and pre-owned.</p>",
         "api_url": "https://ppoeesque.nullarchive111.workers.dev",
         "secret": "",
         "member_tag": "member",
@@ -56,7 +56,6 @@
         "hunt_on": false,
         "trend_on": true,
         "journey_short": true,
-        "ask_text": "Tell us what you're looking for. We look for it by hand, and the shops we work with can offer you theirs.",
         "ask_step_1": "",
         "ask_step_2": "",
         "ask_step_3": "",

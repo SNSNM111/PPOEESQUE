@@ -91,7 +91,7 @@ export default function SellItem() {
     body = (
       <View style={{ paddingTop: 28 }}>
         <Title size={32}>Sell your pieces.</Title>
-        <Body style={{ marginTop: 12 }}>Sign in to upload a piece you own. It's free, and every item is checked by us before it shows.</Body>
+        <Body muted style={{ marginTop: 10 }}>Sign in to upload a piece you own.</Body>
         <Button title="Sign in" onPress={signIn} disabled={!ready} style={{ marginTop: 20 }} />
       </View>
     );
@@ -100,7 +100,7 @@ export default function SellItem() {
       <View style={{ paddingTop: 28 }}>
         <Label muted>Sent</Label>
         <Title size={32} style={{ marginTop: 12 }}>Thank you. We'll check it.</Title>
-        <Body style={{ marginTop: 14 }}>We look at every item before it shows on PPOEESQUE. Follow it under Your items, where you also see how many people want it.</Body>
+        <Body muted style={{ marginTop: 10 }}>Follow it under Your items.</Body>
         <Button title="See your items" onPress={() => router.replace('/my-items')} style={{ marginTop: 24 }} />
         <Button title="Sell another piece" kind="ghost" onPress={again} style={{ marginTop: 10 }} />
       </View>
@@ -109,8 +109,8 @@ export default function SellItem() {
     body = (
       <>
         <View style={{ paddingTop: 24 }}>
-          <Title size={32}>Sell a piece.</Title>
-          <Body style={{ marginTop: 10 }}>Designer and vintage pieces you own. Free to list. We check every item before it shows.</Body>
+          <Label muted>Free to list</Label>
+          <Title size={36} style={{ marginTop: 8 }}>Sell a piece</Title>
           <Pressable onPress={() => router.push('/sell-shop')} style={{ marginTop: 10, alignSelf: 'flex-start' }} accessibilityRole="link">
             <Small style={{ textDecorationLine: 'underline' }}>Have a shop? Join as a shop</Small>
           </Pressable>
@@ -205,7 +205,7 @@ export default function SellItem() {
         </Pressable>
 
         <View style={s.note}>
-          <Small>Buying through PPOEESQUE opens soon. Until then shoppers can tap I want this, and you see how many want your piece. You keep it until it sells.</Small>
+          <Small>Buying opens soon. Until then, shoppers tap I want this and you see how many want it.</Small>
         </View>
         {err ? <Body style={s.err}>{err}</Body> : null}
         <Button title="Send for our check" busy={sending} onPress={send} style={{ marginTop: 18 }} />

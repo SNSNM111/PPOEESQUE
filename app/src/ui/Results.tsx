@@ -4,6 +4,7 @@ import { C, F, GUTTER, MAX, em, useWidth } from './theme';
 import { Body, Label, Small, Title } from './Text';
 import { Button } from './Button';
 import { Chip } from './Chrome';
+import { UnderlineTabs } from './Motion';
 import { DealCard, MoreCard, OwnCard } from './Cards';
 import { money0 } from '../lib/money';
 import { openEmail, openPage } from '../lib/open';
@@ -156,22 +157,15 @@ export function PieceResults({ it, r, searchId, onRetry }: { it: Item; r?: Resul
 
           <View style={s.block}>
             <Label>Across the web</Label>
-            <Body muted style={{ marginTop: 10 }}>
-              {data.fastFashion === 'hide'
-                ? `Originals only. Never fast-fashion copies${data.blocked > 0 ? `: we left out ${data.blocked} listing${data.blocked === 1 ? '' : 's'} from fast-fashion brands` : ''}.`
-                : `Designers first. High-street brands come last${(data.highStreet || 0) > 0 ? ', marked High street' : ''}.`}
-            </Body>
-            {session.affiliate ? <Small muted>We may earn a commission when you buy through some of these links.</Small> : null}
             {data.dealsError ? (
               <Body style={{ marginTop: 12 }}>We couldn't reach the other shops just now. Try again in a minute.</Body>
             ) : (
               <View>
+                {/* New or pre-owned: underlined words, like the categories on the Items screen. */}
                 <View style={s.seg}>
-                  {[{ k: 'all' as const, title: 'All', n: list.length }, ...parts.filter(p => p.k !== 'more').map(p => ({ k: p.k as 'pre' | 'new', title: p.title, n: p.ds.length }))].map((p, i) => (
-                    <Pressable key={p.k} onPress={() => setCond(p.k)} style={[s.segB, i > 0 && s.segSep, cond === p.k && s.segOn]} accessibilityRole="button" accessibilityState={{ selected: cond === p.k }}>
-                      <Text style={[s.segT, cond === p.k && { color: C.white }]}>{p.title} {p.n}</Text>
-                    </Pressable>
-                  ))}
+                  <UnderlineTabs
+                    tabs={[{ key: 'all', title: `All ${list.length}` }, ...parts.filter(p => p.k !== 'more').map(p => ({ key: p.k, title: `${p.title} ${p.ds.length}` }))]}
+                    value={cond} onChange={k => setCond(k as 'all' | 'pre' | 'new')} />
                 </View>
                 <View style={s.chips}>
                   <Chip title="Best match" on={sort === 'match'} onPress={() => setSort('match')} />
@@ -189,6 +183,7 @@ export function PieceResults({ it, r, searchId, onRetry }: { it: Item; r?: Resul
                     </Grid>
                   </View>
                 ))}
+                {session.affiliate ? <Small muted style={{ marginTop: 4 }}>We may earn a commission when you buy through some of these links.</Small> : null}
               </View>
             )}
           </View>
@@ -224,11 +219,7 @@ const s = StyleSheet.create({
   fold: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line },
   plus: { fontFamily: F.regular, fontSize: 20, color: C.ink },
   block: { marginTop: 36, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.ink },
-  seg: { flexDirection: 'row', marginTop: 18, borderWidth: 1, borderColor: C.ink },
-  segB: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  segSep: { borderLeftWidth: 1, borderLeftColor: C.ink },
-  segOn: { backgroundColor: C.ink },
-  segT: { fontFamily: F.medium, fontSize: 10, letterSpacing: em(10, 0.1), textTransform: 'uppercase', color: C.ink },
+  seg: { marginTop: 12, marginHorizontal: -GUTTER },
   chips: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 },
   group: { fontFamily: F.medium, fontSize: 11, letterSpacing: em(11, 0.16), textTransform: 'uppercase', color: C.ink, marginBottom: 2 },
   rateRow: { flexDirection: 'row', gap: 8, marginTop: 14 },

@@ -11,7 +11,6 @@
   var API = (from.api || '').replace(/\/$/, '');
   var COUNTRY = from.country || '';
   var LANG = from.lang || 'en';
-  var FIRST = 6; // pieces shown on a phone before "Show all"
   var $ = function (s, el) { return (el || root).querySelector(s); };
   var box = root ? $('[data-trends]') : null;
 
@@ -29,12 +28,16 @@
     return fetch(API + path).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
   }
   var two = function (n) { return (n < 10 ? '0' : '') + n; };
+  var LEFT = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>';
+  var RIGHT = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>';
+  var STILL = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /* Move a row of pieces by most of a screen, for the arrows. */
+  function slide(track, dir) {
+    track.scrollBy({ left: dir * Math.max(track.clientWidth * 0.8, 200), behavior: STILL ? 'auto' : 'smooth' });
+  }
 
   /* Categories: All first, then the ones the app lists (Women, Men, Shoes, Bags...). */
   function inCat(t, cat) { return cat === 'all' || (t.cats || []).indexOf(cat) >= 0; }
-  function catNames(t, cats) {
-    return (cats || []).filter(function (c) { return (t.cats || []).indexOf(c.key) >= 0; }).map(function (c) { return c.title; }).join(', ');
-  }
   function tabs(box, cats, current, pick) {
     if (!box) return;
     box.textContent = '';
@@ -68,19 +71,21 @@
     img.onload = function () { if (img.naturalWidth / img.naturalHeight > 0.95) pic.classList.add('ppq-tr__pic--fit'); };
     img.src = p.image;
     pic.appendChild(img);
-    pic.appendChild(el('span', 'ppq-tr__tag' + (p.preloved ? ' ppq-tr__tag--used' : ''), p.preloved ? 'Pre-owned' : 'New'));
+    // On the picture: only a reduction, like in the app. New or pre-owned is said under it.
+    if (p.was && p.off >= 5) pic.appendChild(el('span', 'ppq-tr__tag', '-' + p.off + '%'));
     if (p.sponsored) pic.appendChild(el('span', 'ppq-tr__tag ppq-tr__tag--ad', 'Sponsored'));
     a.appendChild(pic);
+    // Designer first, then the piece, the price, and where it is sold.
     a.appendChild(el('span', 'ppq-label ppq-tr__by', p.designer));
     a.appendChild(el('span', 'ppq-tr__name', p.title));
     var price = el('span', 'ppq-tr__price', money(p.price, p.currency));
     if (p.was && p.off >= 5) {
       price.appendChild(document.createTextNode(' '));
       price.appendChild(el('s', '', money(p.was, p.currency)));
-      price.appendChild(el('em', '', ' -' + p.off + '%'));
     }
     a.appendChild(price);
-    a.appendChild(el('span', 'ppq-tr__shop', p.source)); // the arrow after it is drawn in CSS: as a character, iPhones turn it into an emoji
+    // The arrow after the shop is drawn in CSS: as a character, iPhones turn it into an emoji.
+    a.appendChild(el('span', 'ppq-tr__shop', (p.preloved ? 'Pre-owned' : 'New') + ' \u00b7 ' + p.source));
     a.setAttribute('aria-label', p.designer + ', ' + p.title + ', ' + money(p.price, p.currency) + ', at ' + p.source + ' (opens the shop in a new tab)');
     return a;
   }
@@ -98,7 +103,7 @@
   function load(sec, key) {
     if (sec.dataset.state) return;
     sec.dataset.state = 'loading';
-    var grid = $('[data-grid]', sec), more = $('[data-more]', sec), msg = $('[data-msg]', sec);
+    var grid = $('[data-grid]', sec), msg = $('[data-msg]', sec);
     grid.textContent = '';
     msg.hidden = true;
     skeleton(grid);
@@ -106,16 +111,9 @@
       grid.textContent = '';
       var pieces = data.pieces || [];
       if (!pieces.length) throw new Error(data.error || 'empty');
-      pieces.forEach(function (p, i) {
-        var c = card(p);
-        if (i >= FIRST) c.classList.add('ppq-tr__card--more');
-        grid.appendChild(c);
-      });
+      pieces.forEach(function (p) { grid.appendChild(card(p)); });
       sec.dataset.state = 'done';
-      if (pieces.length > FIRST) {
-        more.hidden = false;
-        more.textContent = 'Show all ' + pieces.length;
-      }
+      if (sec.ppqArrows) sec.ppqArrows();
     }).catch(function (err) {
       grid.textContent = '';
       sec.dataset.state = '';
@@ -130,7 +128,6 @@
   }
 
   function build(list) {
-    var index = $('[data-index]'), ol = $('[data-index-list]');
     var watch = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
@@ -145,60 +142,64 @@
       sec.id = 'trend-' + t.key;
       sec.dataset.key = t.key;
       var wrap = el('div', 'ppq-container');
+      // As in the app: the number, a thin line, then the trend's name. Arrows for a mouse.
       var head = el('div', 'ppq-tr__thead');
-      var num = el('span', 'ppq-label ppq-tr__num', two(i + 1) + ' / ' + two(list.trends.length));
+      var num = el('span', 'ppq-label ppq-tr__num', two(i + 1));
       head.appendChild(num);
-      head.appendChild(el('h2', 'ppq-tr__title', t.title));
-      var side = el('div', 'ppq-tr__side');
-      side.appendChild(el('p', 'ppq-tr__text', t.text));
-      side.appendChild(el('p', 'ppq-label ppq-tr__src', 'Reported by ' + t.sources.join(' \u00b7 ')));
-      head.appendChild(side);
+      head.appendChild(el('span', 'ppq-tr__rule'));
+      var nav = el('div', 'ppq-trow__nav');
+      nav.hidden = true;
+      var prev = el('button', 'ppq-trow__btn'), next = el('button', 'ppq-trow__btn');
+      prev.type = next.type = 'button';
+      prev.setAttribute('aria-label', 'Earlier items: ' + t.title);
+      next.setAttribute('aria-label', 'More items: ' + t.title);
+      prev.innerHTML = LEFT;
+      next.innerHTML = RIGHT;
+      nav.appendChild(prev);
+      nav.appendChild(next);
+      head.appendChild(nav);
       wrap.appendChild(head);
-      var grid = el('div', 'ppq-tr__grid');
+      wrap.appendChild(el('h2', 'ppq-tr__title', t.title));
+      var grid = el('div', 'ppq-trow__track ppq-tr__track');
       grid.setAttribute('data-grid', '');
+      skeleton(grid); // grey places until the trend is near the screen and its pieces arrive
       wrap.appendChild(grid);
       var msg = el('p', 'ppq-tr__msg');
       msg.setAttribute('data-msg', '');
       msg.hidden = true;
       wrap.appendChild(msg);
-      var more = el('button', 'ppq-tr__more');
-      more.type = 'button';
-      more.setAttribute('data-more', '');
-      more.hidden = true;
-      more.addEventListener('click', function () { sec.classList.add('ppq-tr__trend--all'); more.hidden = true; });
-      wrap.appendChild(more);
       sec.appendChild(wrap);
       box.appendChild(sec);
 
-      var li = el('li');
-      var a = el('a', '', t.title);
-      a.href = '#trend-' + t.key;
-      a.addEventListener('click', function () { load(sec, t.key); });
-      var liNum = el('span', 'ppq-label', two(i + 1));
-      li.appendChild(liNum);
-      li.appendChild(a);
-      ol.appendChild(li);
-      items.push({ t: t, sec: sec, li: li, num: num, liNum: liNum });
+      var arrows = function () {
+        var max = grid.scrollWidth - grid.clientWidth - 2;
+        prev.disabled = grid.scrollLeft <= 2;
+        next.disabled = grid.scrollLeft >= max;
+        nav.hidden = max <= 2;
+      };
+      sec.ppqArrows = arrows;
+      grid.addEventListener('scroll', function () { requestAnimationFrame(arrows); }, { passive: true });
+      prev.addEventListener('click', function () { slide(grid, -1); });
+      next.addEventListener('click', function () { slide(grid, 1); });
+      items.push({ t: t, sec: sec, num: num });
       t.sources.forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); });
 
       if (watch) watch.observe(sec); else load(sec, t.key);
     });
-    index.hidden = !list.trends.length;
+    window.addEventListener('resize', function () { items.forEach(function (it) { it.sec.ppqArrows(); }); });
 
     /* One category at a time: its trends, numbered again from 01. The address keeps the choice
        (&cat=men), so a category can be linked to. A hidden trend loads once it is shown. */
     function apply(cat) {
-      var total = list.trends.filter(function (t) { return inCat(t, cat); }).length, n = 0;
+      var n = 0;
       items.forEach(function (it) {
         var on = inCat(it.t, cat);
         it.sec.hidden = !on;
-        it.li.hidden = !on;
         if (!on) return;
         n++;
-        var kinds = catNames(it.t, list.categories);
-        it.num.textContent = two(n) + ' / ' + two(total) + (kinds ? ' \u00b7 ' + kinds : '');
-        it.liNum.textContent = two(n);
+        it.num.textContent = two(n);
       });
+      items.forEach(function (it) { if (!it.sec.hidden) it.sec.ppqArrows(); });
       try {
         var u = new URL(location.href);
         if (cat === 'all') u.searchParams.delete('cat'); else u.searchParams.set('cat', cat);
@@ -214,7 +215,7 @@
     apply(first);
 
     var season = $('[data-season]');
-    if (season && list.season) season.textContent = ' \u00b7 ' + list.season;
+    if (season && list.season) season.textContent = (season.parentNode.textContent.trim() ? ' \u00b7 ' : '') + list.season;
     var src = $('[data-sources]');
     if (src && names.length) {
       $('[data-sources-list]').textContent = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
@@ -269,10 +270,7 @@
     var many = Math.max(1, Number(strip.dataset.trends) || 3);
     var PER = 10;  // pieces in a row
     var WAIT = 6;  // grey places while a row loads
-    var still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var begun = false, tick = 0, list = null, turn = 0, kept = {}, live = [];
-    var LEFT = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>';
-    var RIGHT = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>';
     var ARROW = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
 
     function arrows() {
@@ -288,9 +286,7 @@
       if (tick) return;
       tick = requestAnimationFrame(function () { tick = 0; arrows(); });
     }
-    function step(track, dir) {
-      track.scrollBy({ left: dir * Math.max(track.clientWidth * 0.8, 200), behavior: still ? 'auto' : 'smooth' });
-    }
+    var step = slide;
     window.addEventListener('resize', later);
 
     /* n pieces of a trend: new and pre-owned in turn, new first. */
@@ -354,23 +350,21 @@
 
     /* One row: the trend's name (it opens the trend on the Trending items page), arrows for a
        mouse, grey places for its pieces, and a last tile that leads to more of its category. */
-    function make(t, home, cat) {
+    function make(t, home, cat, i) {
       var box = el('div', 'ppq-trow__row');
       box.setAttribute('role', 'group');
       var id = 'ppq-trow-' + t.key;
       box.setAttribute('aria-labelledby', id);
 
+      // As in the app: the number and a thin line, then the trend's name under them.
       var head = el('div', 'ppq-trow__rowhead');
-      var names = el('div', 'ppq-trow__rowname');
-      var kinds = catNames(t, list.categories);
-      if (kinds) names.appendChild(el('p', 'ppq-label ppq-trow__rowkind', kinds));
+      head.appendChild(el('span', 'ppq-label ppq-tr__num', two(i + 1)));
+      head.appendChild(el('span', 'ppq-tr__rule'));
       var h = el('h3', 'ppq-trow__rowtitle');
       h.id = id;
       var a = el('a', '', t.title);
       a.href = to(cat, t.key);
       h.appendChild(a);
-      names.appendChild(h);
-      head.appendChild(names);
 
       var nav = el('div', 'ppq-trow__nav');
       nav.hidden = true;
@@ -385,6 +379,7 @@
       nav.appendChild(next);
       head.appendChild(nav);
       box.appendChild(head);
+      box.appendChild(h);
 
       var track = el('div', 'ppq-trow__track');
       var waits = [];
@@ -425,7 +420,7 @@
       // "See all" opens the Trending items page on the same category.
       Array.prototype.forEach.call(links, function (a) { a.href = to(cat); });
 
-      var built = chosen.map(function (c) { return make(c.t, c.cat, cat); });
+      var built = chosen.map(function (c, i) { return make(c.t, c.cat, cat, i); });
       built.forEach(function (b) { rows.appendChild(b.box); live.push(b); });
 
       var at = 0, left = built.length, shown = 0;
@@ -477,7 +472,7 @@
         if (!got.trends || !got.trends.length) throw new Error('none');
         list = got;
         var season = $('[data-season]', strip);
-        if (season && list.season) season.textContent = ' \u00b7 ' + list.season;
+        if (season && list.season) season.textContent = (season.parentNode.textContent.trim() ? ' \u00b7 ' : '') + list.season;
         tabs(catBox, list.categories, 'all', show);
         show('all');
       }).catch(function () { strip.hidden = true; });

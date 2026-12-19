@@ -44,9 +44,13 @@
     <div class="ppq-container ppq-pl__head">
       <p class="ppq-label ppq-kicker">{{ s.kicker | escape }}</p>
       <h1 class="ppq-title">{{ s.title | escape }}</h1>
-      <p class="ppq-pl__lede">{{ s.text | escape }}</p>
+      {%- if s.text != blank -%}<p class="ppq-pl__lede">{{ s.text | escape }}</p>{%- endif -%}
+      {%- comment -%} As in the app: one black banner to sell a piece. {%- endcomment -%}
+      <a class="ppq-banner" href="#sell">
+        <span class="ppq-banner__t">{{ s.sell_label | escape }}</span>
+        <span class="ppq-banner__plus" aria-hidden="true"></span>
+      </a>
       <div class="ppq-pl__actions">
-        <a class="ppq-cta" href="#sell">{{ s.sell_label | escape }}</a>
         <a class="ppq-pl__link ppq-label" href="#mine" data-signed-only hidden>{{ s.mine_label | escape }}</a>
       </div>
     </div>
@@ -71,9 +75,9 @@
     <div class="ppq-container ppq-pl__how">
       <p class="ppq-label ppq-kicker">{{ s.how_kicker | escape }}</p>
       <ol class="ppq-pl__steps">
-        <li><span class="ppq-label">01</span><strong>{{ s.how_1_title | escape }}</strong><span>{{ s.how_1 | escape }}</span></li>
-        <li><span class="ppq-label">02</span><strong>{{ s.how_2_title | escape }}</strong><span>{{ s.how_2 | escape }}</span></li>
-        <li><span class="ppq-label">03</span><strong>{{ s.how_3_title | escape }}</strong><span>{{ s.how_3 | escape }}</span></li>
+        <li><span class="ppq-label">01</span><strong>{{ s.how_1_title | escape }}</strong>{% if s.how_1 != blank %}<span>{{ s.how_1 | escape }}</span>{% endif %}</li>
+        <li><span class="ppq-label">02</span><strong>{{ s.how_2_title | escape }}</strong>{% if s.how_2 != blank %}<span>{{ s.how_2 | escape }}</span>{% endif %}</li>
+        <li><span class="ppq-label">03</span><strong>{{ s.how_3_title | escape }}</strong>{% if s.how_3 != blank %}<span>{{ s.how_3 | escape }}</span>{% endif %}</li>
       </ol>
     </div>
   </div>
@@ -192,9 +196,9 @@
     { "type": "url", "id": "contact_url", "label": "Contact page", "info": "Where \"Report this item\" goes. Empty: /pages/contact." },
 
     { "type": "header", "content": "Words" },
-    { "type": "text", "id": "kicker", "label": "Small label", "default": "Pre-loved · From our members" },
-    { "type": "text", "id": "title", "label": "Heading", "default": "Pre-loved." },
-    { "type": "textarea", "id": "text", "label": "Text", "default": "Designer and vintage pieces people sell from their own wardrobe. We check every piece before it shows." },
+    { "type": "text", "id": "kicker", "label": "Small label", "default": "From members' wardrobes" },
+    { "type": "text", "id": "title", "label": "Heading", "default": "Pre-loved" },
+    { "type": "textarea", "id": "text", "label": "Text" },
     { "type": "text", "id": "sell_label", "label": "Sell button", "default": "Sell a piece" },
     { "type": "text", "id": "mine_label", "label": "Your items link", "default": "Your items" },
     { "type": "textarea", "id": "sell_text", "label": "Text above the sell form", "default": "Designer and vintage pieces you own. Free to list. We check every piece before it shows." },
@@ -205,11 +209,11 @@
     { "type": "header", "content": "How it works" },
     { "type": "text", "id": "how_kicker", "label": "Small label", "default": "How it works" },
     { "type": "text", "id": "how_1_title", "label": "Step 1", "default": "List it" },
-    { "type": "text", "id": "how_1", "label": "Step 1 text", "default": "Add photos, the size, the condition and your price. Free." },
+    { "type": "text", "id": "how_1", "label": "Step 1 text" },
     { "type": "text", "id": "how_2_title", "label": "Step 2", "default": "We check it" },
-    { "type": "text", "id": "how_2", "label": "Step 2 text", "default": "Every piece is looked at by us before it shows." },
+    { "type": "text", "id": "how_2", "label": "Step 2 text" },
     { "type": "text", "id": "how_3_title", "label": "Step 3", "default": "Shoppers find it" },
-    { "type": "text", "id": "how_3", "label": "Step 3 text", "default": "Here, in the app, and in photo searches that match it." }
+    { "type": "text", "id": "how_3", "label": "Step 3 text" }
   ],
   "presets": [{ "name": "Pre-loved" }]
 }

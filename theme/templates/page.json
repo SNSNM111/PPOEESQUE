@@ -7,7 +7,7 @@
           "type": "intro",
           "settings": {
             "title": "About PPOEESQUE",
-            "lead": "You see a look you love, and then the hunt starts: what is it, who makes it, where do you buy it? PPOEESQUE does the hunting. Upload the photo and we find every piece, new and pre-owned, from shops around the world, in one place."
+            "lead": "Upload a photo of a look. We find every piece in it, new and pre-owned, from shops around the world."
           }
         },
         "part_2": {
@@ -87,7 +87,7 @@
           "settings": {
             "kicker": "What we believe",
             "lines": "See it.\nUpload it.\nFind every piece.\nDesigners first.",
-            "text": "<p>Finding a piece shouldn't take longer than falling for it. But shopping still works one item and one shop at a time, so finding a whole look means doing the same search again and again.</p><p>We do that search for you. And we put designers first while we're at it: high-street brands only show up after them, clearly marked.</p>"
+            "text": ""
           }
         },
         "journey": {
@@ -125,7 +125,7 @@
           "type": "cta",
           "settings": {
             "heading": "Seen a look you love?",
-            "text": "Upload it and find every piece.",
+            "text": "",
             "button": "Find the look"
           }
         },

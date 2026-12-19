@@ -342,3 +342,8 @@
 .ppq-fy__invite{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px;border-top:1px solid var(--ppq-ink);border-bottom:1px solid var(--ppq-line);padding:18px 0}
 .ppq-fy__invite p{max-width:58ch}
 .ppq-fy__invite b{font-weight:500}
+/* Result cards as in the app: designer, piece, price, then where and in what condition. */
+.ppq-brand{margin-top:2px;font-size:10px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;line-height:1.4;color:var(--ppq-ink)}
+.ppq-card h4{color:#3d3d3d}
+.ppq-card .ppq-price{margin-top:3px}
+.ppq-card>.ppq-meta{margin-top:4px;font-size:9px;letter-spacing:.12em;color:#959595}

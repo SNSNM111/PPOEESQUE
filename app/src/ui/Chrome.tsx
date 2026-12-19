@@ -54,6 +54,22 @@ export function LargeTitle({ title, kicker, children }: { title: string; kicker?
   );
 }
 
+/**
+ * A numbered part of a page, as on the Items screen: "01", a thin line, then the part's name.
+ * The same everywhere, so every screen reads the same way.
+ */
+export function NumTitle({ n, title, style }: { n: number; title: string; style?: object }) {
+  return (
+    <View style={style}>
+      <View style={s.numRow}>
+        <Text style={s.num}>{String(n).padStart(2, '0')}</Text>
+        <View style={s.numLine} />
+      </View>
+      <Text style={s.numT} accessibilityRole="header">{title}</Text>
+    </View>
+  );
+}
+
 /** Tracks how far a page has scrolled, for the top bar's fading title. */
 export function useScrollY() {
   const y = useRef(new Animated.Value(0)).current;
@@ -137,6 +153,10 @@ const s = StyleSheet.create({
   large: { paddingHorizontal: GUTTER, paddingTop: 6, paddingBottom: 4 },
   kicker: { fontFamily: F.medium, fontSize: 10, letterSpacing: em(10, 0.18), textTransform: 'uppercase', color: C.mut, marginBottom: 8 },
   largeT: { fontFamily: F.regular, fontSize: 40, lineHeight: 42, letterSpacing: em(40, -0.05), color: C.ink },
+  numRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  num: { fontFamily: F.medium, fontSize: 10, letterSpacing: em(10, 0.16), color: C.ink },
+  numLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: '#cfcfcf' },
+  numT: { marginTop: 12, fontFamily: F.regular, fontSize: 24, lineHeight: 27, letterSpacing: em(24, -0.035), color: C.ink },
   toastWrap: { position: 'absolute', left: GUTTER, right: GUTTER, bottom: 24, alignItems: 'center' },
   toast: { maxWidth: 360, backgroundColor: C.ink, color: C.white, fontFamily: F.regular, fontSize: 13, lineHeight: 18, textAlign: 'center', paddingHorizontal: 18, paddingVertical: 13, overflow: 'hidden' },
   chip: { minHeight: 36, paddingHorizontal: 14, justifyContent: 'center', borderWidth: 1, borderColor: C.line, marginRight: 8, marginBottom: 8 },

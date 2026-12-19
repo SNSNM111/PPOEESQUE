@@ -53,9 +53,10 @@
   const card = l => `
     <a class="ppq-pl__card" href="#item=${esc(l.id)}">
       <span class="ppq-pl__pic">${l.photos?.[0] ? `<img src="${esc(l.photos[0])}" alt="" loading="lazy">` : ''}${l.status === 'sold' ? '<span class="ppq-pl__flag ppq-label">Sold</span>' : wanted.has(l.id) ? '<span class="ppq-pl__flag ppq-label">You want this</span>' : ''}</span>
-      <span class="ppq-label ppq-pl__meta">${esc([l.condLabel, l.size].filter(Boolean).join(' · '))}</span>
-      <span class="ppq-pl__name">${esc(l.designer)} ${esc(l.title)}</span>
+      <span class="ppq-label ppq-pl__brand">${esc(l.designer)}</span>
+      <span class="ppq-pl__name">${esc(l.title)}</span>
       <span class="ppq-pl__price">${money(l.price, l.currency)}</span>
+      <span class="ppq-label ppq-pl__meta">${esc([l.condLabel, l.size].filter(Boolean).join(' · '))}</span>
     </a>`;
 
   function drawGrid() {

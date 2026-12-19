@@ -87,6 +87,12 @@ const FLOOR = { bag: { new: 250, secondhand: 120 }, shoes: { new: 150, secondhan
 const FLOOR_ELSE = { new: 100, secondhand: 50 };
 // Something to wear or carry, for searches by designer alone.
 const WEAR = /\b(dress|gown|top|blouse|shirt|skirt|jacket|blazer|coat|trench|trousers|pants|jeans|shorts|knit|jumper|sweater|cardigan|bag|tote|clutch|pumps?|heels?|sandals?|mules?|boots?|loafers?|sneakers?|suit|vest|waistcoat|cape)\b/i;
+// The kinds of piece to pick when the shopper's own are few, so "For you" shows a spread.
+const SPREAD = {
+  women: ['jacket', 'bag', 'dress', 'boots', 'trousers', 'sweater'],
+  men: ['jacket', 'sneakers', 'shirt', 'trousers', 'sweater', 'bag'],
+  '': ['jacket', 'bag', 'trousers', 'boots', 'sweater', 'shirt']
+};
 // Which Trending categories suit a kind of piece.
 const TREND_CAT = { shoes: 'shoes', bag: 'bags', accessory: 'accessories' };
 
@@ -249,17 +255,21 @@ export function plan(t, { max = 6 } = {}) {
     by = by.filter((x, i) => by.findIndex(y => y.d === x.d) === i);
   }
   if (!by.length) return [];
-  const cats = v.cats.map(c => c.key).filter(k => CAT[k]).slice(0, 3);
+  // The kinds of piece they look for come first; others fill in, so one designer isn't one kind of piece.
+  const cats = uniq([...v.cats.map(c => c.key).filter(k => CAT[k]).slice(0, 3), ...SPREAD[v.who || '']]).slice(0, 4);
+  // Whose turn it is in a pattern that repeats every `period` searches, without tying it to one designer.
+  const turn = period => { const n = out.length; return (by.length % period ? n : n + Math.floor(n / by.length)) % period; };
   const out = [], seen = new Set();
   for (let i = 0; out.length < max && i < max * 3; i++) {
     const { d, why } = by[i % by.length];
-    const cat = cats.length ? cats[(i + Math.floor(i / by.length)) % cats.length] : '';
+    // Each designer in turn, and a different kind of piece each time round.
+    const cat = cats[((i % by.length) + Math.floor(i / by.length)) % cats.length];
     if (seen.has(`${d}|${cat}`)) continue;
     seen.add(`${d}|${cat}`);
     // Only the kind they asked for by hand. Learnt: mostly that kind (two in three). No leaning: new first, half and half.
     const asked = t.mine.cond;
     const second = asked ? asked === 'preloved'
-      : v.cond === 'preloved' ? out.length % 3 !== 2 : v.cond === 'new' ? out.length % 3 === 2 : out.length % 2 === 1;
+      : v.cond === 'preloved' ? turn(3) !== 2 : v.cond === 'new' ? turn(3) === 2 : turn(2) === 1;
     out.push({ by: d, q: cat ? CAT[cat][0] : '', c: second ? 'secondhand' : 'new', cat, why });
   }
   return out;

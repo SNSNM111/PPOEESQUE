@@ -64,6 +64,11 @@ test('taste: the searches behind "For you" follow the designers, and new comes f
   assert.equal(p[0].c, 'new');
   assert.ok(p.some(s => s.c === 'secondhand'));
   assert.ok(p.every(s => /^Because you like /.test(s.why)));
+  // A spread: six searches, several kinds of piece, and each designer both new and pre-owned.
+  assert.equal(p.length, 6);
+  assert.ok(new Set(p.map(s => s.cat)).size >= 3);
+  for (const d of ['Jil Sander', 'Maison Margiela']) assert.deepEqual([...new Set(p.filter(s => s.by === d).map(s => s.c))].sort(), ['new', 'secondhand']);
+  assert.equal(plan({ ...emptyTaste(T0), mine: cleanMine({ designers: ['Prada'] }) }).length, 4);
   // Asked for by hand: only that kind.
   t.mine.cond = 'new';
   assert.ok(plan(t).every(s => s.c === 'new'));

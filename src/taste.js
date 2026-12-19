@@ -336,7 +336,7 @@ export function createTaste({ db, catalog, edit, shopperOf, toEur = p => p, now 
         .map((d, n) => ({ d, n, rank: (trusted(d, s) ? 0 : 2) + (d.currency === currency ? 0 : 1) }))
         .sort((a, b) => a.rank - b.rank || a.n - b.n)
         .map(({ d }) => ({
-          id: d.id, designer: s.by, title: tidy(d.title, d.source, [s.by]), price: d.price, currency: d.currency, was: d.was, off: d.off,
+          id: d.id, designer: s.by, title: tidy(d.title, d.source, [s.by]).replace(/^[\s+\-–—:|,.]+/, ''), price: d.price, currency: d.currency, was: d.was, off: d.off,
           condition: d.condition, preloved: d.preloved, image: d.image, url: d.url, source: shopName(d.source), site: d.site, why: s.why,
           ...(d.sponsored ? { sponsored: true } : {})
         }));

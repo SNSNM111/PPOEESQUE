@@ -224,7 +224,7 @@ Shoppers must have a customer account to search, so make sure customer accounts 
 The `app/` folder is the PPOEESQUE app for iPhone and Android, built with Expo. It has the website's look (black on white, Geist), laid out like a phone app, with a tab bar:
 
 - **Snapshot**: a black camera screen. The big round button takes a photo, *Photos* chooses one from the phone, *How* explains the three steps. Then the same results as the website.
-- **Items**: the season's trending items (the same as *Trending items* on the website), numbered, with All, Women, Men, Shoes, Bags and Accessories tabs. Each trend is a row of pieces you swipe through.
+- **Items**: the season's trending items (the same as *Trending items* on the website), with All, Women, Men, Shoes, Bags and Accessories tabs. Each trend is a number, its name and a row of pieces you swipe through, with no explanation text.
 - **＋ Sell**: sell a piece from your own wardrobe (see *Pre-loved* below). Shops can still join from the same screen or from Profile.
 - **Pre-loved**: the pieces members sell, by category, with a *Sell a piece* banner.
 - **Profile**: searches left, then **Favourites** (every piece hearted on the website or in the app, and the pre-loved pieces tapped *I want this*), Your items, **Your taste** (taste learning: off until switched on; it puts pieces the shopper likes first in their searches), Sell a piece, Join as a shop, About, contact, privacy, sign out.

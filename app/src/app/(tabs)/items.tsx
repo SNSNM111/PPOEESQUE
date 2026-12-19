@@ -89,9 +89,7 @@ export default function Items() {
         scrollEventThrottle={16}
       >
         <View style={s.head}>
-          <LargeTitle title="Trending items" kicker={list?.season ? `${list.season} · from the shows` : 'From the shows'}>
-            <Text style={s.lede}>The pieces editors are talking about, to buy now.</Text>
-          </LargeTitle>
+          <LargeTitle title="Trending items" kicker={list?.season || 'This season'} />
         </View>
 
         <View style={s.sticky}>
@@ -120,8 +118,6 @@ export default function Items() {
                     <View style={s.numLine} />
                   </View>
                   <Text style={s.rowT}>{t.title}</Text>
-                  <Text style={s.rowX} numberOfLines={2}>{t.text}</Text>
-                  {t.sources?.length ? <Text style={s.src}>As seen in {t.sources.join(', ')}</Text> : null}
                 </View>
                 {!r || (r.status === 'loading' && !r.pieces.length) ? (
                   <ScrollView horizontal scrollEnabled={false} showsHorizontalScrollIndicator={false} contentContainerStyle={[s.strip, { paddingHorizontal: side }]}>
@@ -162,7 +158,6 @@ function GhostRow({ card, side }: { card: number; side: number }) {
       <View style={s.wrap}>
         <View style={[s.ghostLine, { width: 28 }]} />
         <View style={[s.ghostLine, { width: '60%', height: 20, marginTop: 14 }]} />
-        <View style={[s.ghostLine, { width: '85%', marginTop: 10 }]} />
       </View>
       <ScrollView horizontal scrollEnabled={false} showsHorizontalScrollIndicator={false} contentContainerStyle={[s.strip, { paddingHorizontal: side }]}>
         {[0, 1].map(j => <CardGhost key={j} width={card} />)}
@@ -174,18 +169,15 @@ function GhostRow({ card, side }: { card: number; side: number }) {
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.white },
   head: { width: '100%', maxWidth: MAX, alignSelf: 'center', paddingBottom: 14 },
-  lede: { marginTop: 10, fontFamily: F.regular, fontSize: 15, lineHeight: 21, color: C.mut, maxWidth: 320 },
   sticky: { backgroundColor: C.white },
   tabsIn: { width: '100%', maxWidth: MAX, alignSelf: 'center' },
   wrap: { width: '100%', maxWidth: MAX, alignSelf: 'center', paddingHorizontal: GUTTER },
-  row: { marginTop: 34 },
+  row: { marginTop: 30 },
   numRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   num: { fontFamily: F.medium, fontSize: 10, letterSpacing: em(10, 0.16), color: C.ink },
   numLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: '#cfcfcf' },
   rowT: { marginTop: 12, fontFamily: F.regular, fontSize: 24, lineHeight: 27, letterSpacing: em(24, -0.035), color: C.ink },
-  rowX: { marginTop: 8, fontFamily: F.regular, fontSize: 13, lineHeight: 19, color: C.mut },
-  src: { marginTop: 8, fontFamily: F.medium, fontSize: 9, letterSpacing: em(9, 0.14), textTransform: 'uppercase', color: '#9b9b9b' },
   retry: { fontFamily: F.regular, fontSize: 13, color: C.ink, textDecorationLine: 'underline' },
-  strip: { paddingHorizontal: GUTTER, gap: GAP, paddingTop: 18 },
+  strip: { paddingHorizontal: GUTTER, gap: GAP, paddingTop: 14 },
   ghostLine: { height: 10, backgroundColor: C.soft }
 });

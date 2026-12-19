@@ -186,6 +186,18 @@
   }
 }
 
+/* Wide laptops: six menu links share the left half with the logo, so they sit a little tighter. */
+@media screen and (min-width: 1440px) and (max-width: 1799px) {
+  .ppq-header .ppq-header__nav {
+    gap: 0 16px;
+  }
+
+  .ppq-header .ppq-header__nav a {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+  }
+}
+
 /* The smallest phones: a little tighter, so the shopper links still share one row. */
 @media screen and (max-width: 359px) {
   .ppq-header .ppq-header__nav {

@@ -327,7 +327,7 @@
 .ppq-taste__end{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:16px;border-top:1px solid var(--ppq-line)}
 .ppq-taste__ask{display:grid;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--ppq-ink)}
 .ppq-taste .ppq-grid{margin-top:14px;gap:28px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.ppq-why{color:var(--ppq-mut);font-size:12px;line-height:1.35}
+.ppq-because{color:var(--ppq-mut);font-size:12px;line-height:1.35}
 .ppq-fyline{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-top:40px;padding-top:6px;border-top:1px solid var(--ppq-line);color:var(--ppq-mut)}
 .ppq-fyline .ppq-link{color:var(--ppq-ink);text-decoration:underline;text-underline-offset:4px}
 /* "For you" as a row on a page (an element with data-ppq-foryou) */

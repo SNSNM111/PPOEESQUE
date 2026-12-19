@@ -718,7 +718,7 @@
       <p class="ppq-meta">${esc([d.sponsored ? 'Sponsored' : '', d.condition, d.source].filter(Boolean).join(' · '))}</p>
       <h4><a href="${url}" target="_blank" rel="noopener sponsored" data-open="${esc(d.id)}">${esc([d.designer, d.title].filter(Boolean).join(' '))}</a></h4>
       <p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}</p>
-      ${d.why ? `<p class="ppq-why">${esc(d.why)}</p>` : ''}</article>`;
+      ${d.why ? `<p class="ppq-because">${esc(d.why)}</p>` : ''}</article>`;
   }
   const skeleton = n => '<div class="ppq-card ppq-sk"><div class="ppq-pic"></div></div>'.repeat(n);
   // "For you" in two places: on the card, and in a row on the page (an element with data-ppq-foryou).

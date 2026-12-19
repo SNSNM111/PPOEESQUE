@@ -66,8 +66,8 @@
       <div class="ppq-pl__grid" data-grid></div>
       <div class="ppq-pl__empty" data-empty hidden>
         <p class="ppq-pl__empty-t">{{ s.empty_title | escape }}</p>
-        <p>{{ s.empty_text | escape }}</p>
-        <a class="ppq-cta ppq-cta--ghost" href="#sell">{{ s.sell_label | escape }}</a>
+        {%- if s.empty_text != blank -%}<p>{{ s.empty_text | escape }}</p>{%- endif -%}
+        {%- comment -%} No second Sell button: the black banner above already says it. {%- endcomment -%}
       </div>
       <p class="ppq-pl__msg" data-error hidden>We couldn't load the pieces. <button type="button" class="ppq-pl__textbtn" data-retry>Try again</button></p>
       <div class="ppq-pl__more" data-more hidden><button type="button" class="ppq-cta ppq-cta--ghost">Show more</button></div>
@@ -204,7 +204,7 @@
     { "type": "textarea", "id": "sell_text", "label": "Text above the sell form", "default": "Designer and vintage pieces you own. Free to list. We check every piece before it shows." },
     { "type": "checkbox", "id": "shops_link", "label": "Show \"Have a shop?\" link on the sell form", "default": true },
     { "type": "text", "id": "empty_title", "label": "No pieces yet: heading", "default": "The first pieces are on their way." },
-    { "type": "text", "id": "empty_text", "label": "No pieces yet: text", "default": "Have something you no longer wear? Be one of the first to sell it here." },
+    { "type": "text", "id": "empty_text", "label": "No pieces yet: text" },
 
     { "type": "header", "content": "How it works" },
     { "type": "text", "id": "how_kicker", "label": "Small label", "default": "How it works" },

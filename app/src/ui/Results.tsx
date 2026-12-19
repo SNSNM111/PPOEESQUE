@@ -97,7 +97,7 @@ function Rate({ onRate }: { onRate: (stars: number, note: string) => Promise<boo
 }
 
 export function PieceResults({ it, r, searchId, onRetry }: { it: Item; r?: Result; searchId: string; onRetry: () => void }) {
-  const { session, saved, toggleSave, api, showToast } = useSession();
+  const { session, saved, toggleSave, noteOpen, api, showToast } = useSession();
   const [cond, setCond] = useState<'all' | 'pre' | 'new'>('all');
   const [sort, setSort] = useState<'match' | 'off' | 'low'>('match');
   const [hideHigh, setHideHigh] = useState(false);
@@ -184,7 +184,7 @@ export function PieceResults({ it, r, searchId, onRetry }: { it: Item; r?: Resul
                     <Text style={s.group}>{p.title} <Text style={{ color: C.mut }}>{p.ds.length}</Text></Text>
                     {!p.ds.length ? <Body muted style={{ marginBottom: 12 }}>{p.k === 'pre' ? 'No pre-owned listings found for this piece. Try the resale shops below.' : 'No new listings found for this piece.'}</Body> : null}
                     <Grid>
-                      {p.ds.map(d => <DealCard key={d.id} d={d} width={w} show={show} saved={saved.has(d.id)} onSave={() => toggleSave(d)} />)}
+                      {p.ds.map(d => <DealCard key={d.id} d={d} width={w} show={show} saved={saved.has(d.id)} onSave={() => toggleSave(d, it)} onOpen={() => noteOpen(d, it)} />)}
                       {n === shown.length - 1 && data.more > 0 ? <MoreCard n={data.more} width={w} /> : null}
                     </Grid>
                   </View>

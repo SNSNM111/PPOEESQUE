@@ -4,7 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { ApiError, call } from './api';
 import { readToken, writeToken } from './storage';
 import { SHOP } from './config';
-import type { Deal, Plan, Session } from './types';
+import type { Deal, Item, Plan, Session, TasteBrief } from './types';
 
 // Signing in: the app opens the shop's own sign-in (the same account as on the website) at
 // /?view=app-login, which sends the shopper back with a short-lived shop token after "#token=".
@@ -24,8 +24,14 @@ type Ctx = {
   signOut: () => Promise<void>;
   api: <T>(path: string, body: object) => Promise<T>;
   setPlan: (p: Partial<Plan>) => void;
-  toggleSave: (deal: Deal) => Promise<void>;
+  /** item: the piece the listing was found for, which says more about the shopper's taste than its title. */
+  toggleSave: (deal: Deal, item?: Item) => Promise<void>;
+  /** Opening a listing at its shop says the shopper likes it. Only sent while taste learning is on. */
+  noteOpen: (deal: Deal, item?: Item) => void;
+  setTaste: (t: TasteBrief) => void;
 };
+
+const tasteOf = (it?: Item) => (it ? { category: it.category, color: it.color, hex: it.hex, pattern: it.pattern, styles: it.styles, gender: it.gender } : undefined);
 
 const SessionContext = createContext<Ctx | null>(null);
 
@@ -114,14 +120,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSession(s => ({ ...s, ...Object.fromEntries(Object.entries(p).filter(([k]) => ['used', 'limit', 'left', 'member', 'loggedIn'].includes(k))) }));
   }, []);
 
-  const toggleSave = useCallback(async (deal: Deal) => {
+  const toggleSave = useCallback(async (deal: Deal, item?: Item) => {
     const adding = !saved.has(deal.id);
     const before = saved;
     const next = new Map(saved);
     if (adding) next.set(deal.id, deal); else next.delete(deal.id);
     setSaved(next);
     try {
-      const data = await api<{ saved: Deal[] }>('/api/saved', adding ? { action: 'add', deal } : { action: 'remove', id: deal.id });
+      const data = await api<{ saved: Deal[] }>('/api/saved', adding ? { action: 'add', deal, item: tasteOf(item) } : { action: 'remove', id: deal.id });
       setSaved(new Map(data.saved.map(d => [d.id, d])));
       if (adding) showToast('Saved');
     } catch (e) {
@@ -130,8 +136,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [saved, api, showToast]);
 
-  const value = useMemo(() => ({ ready, session, saved, toast, showToast, signIn, finishSignIn, signOut, api, setPlan, toggleSave }),
-    [ready, session, saved, toast, showToast, signIn, finishSignIn, signOut, api, setPlan, toggleSave]);
+  const setTaste = useCallback((t: TasteBrief) => {
+    setSession(s => ({ ...s, taste: { on: !!t.on, ready: !!t.ready, points: t.points || 0, need: t.need || 5 } }));
+  }, []);
+
+  const tasteOn = !!session.taste?.on;
+  const noteOpen = useCallback((deal: Deal, item?: Item) => {
+    if (!tasteOn) return;
+    const d = { title: deal.title, source: deal.source, price: deal.price, currency: deal.currency, condition: deal.condition, group: deal.group, preloved: deal.preloved, designer: deal.designer };
+    api('/api/taste', { action: 'open', deal: d, item: tasteOf(item) }).catch(() => { /* never in the shopper's way */ });
+  }, [tasteOn, api]);
+
+  const value = useMemo(() => ({ ready, session, saved, toast, showToast, signIn, finishSignIn, signOut, api, setPlan, toggleSave, noteOpen, setTaste }),
+    [ready, session, saved, toast, showToast, signIn, finishSignIn, signOut, api, setPlan, toggleSave, noteOpen, setTaste]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 

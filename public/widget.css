@@ -304,3 +304,41 @@
 .ppq-askform__err[hidden]{display:none}
 .ppq .ppq-req__ask{width:100%;margin-top:22px}
 .ppq .ppq-askform .ppq-btn[disabled]{opacity:.5;cursor:default}
+
+/* ---------- taste learning: the "Your taste" card and the pieces picked for the shopper ---------- */
+.ppq-taste{display:grid;gap:12px;padding-top:22px}
+.ppq-taste__lead{font-size:clamp(17px,1.5vw,20px);line-height:1.35;letter-spacing:-.01em}
+.ppq-taste__list{margin:0 0 6px;padding-left:18px;display:grid;gap:8px;color:var(--ppq-mut);font-size:13px}
+.ppq .ppq-taste .ppq-sub{margin:20px 0 0;padding-top:14px;border-top:1px solid var(--ppq-ink)}
+.ppq .ppq-taste>.ppq-sub:first-child{margin-top:0;padding-top:0;border-top:0}
+.ppq-panel .ppq-taste .ppq-hint{padding-top:0}
+.ppq-taste__dl{margin:0;display:grid}
+.ppq-taste__row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--ppq-line)}
+.ppq-taste__row dt{font-size:var(--ppq-label);font-weight:500;letter-spacing:var(--ppq-track);text-transform:uppercase;color:var(--ppq-mut);padding-top:3px}
+.ppq-taste__row dd{margin:0}
+.ppq-taste__q{font-size:13px;margin-top:8px}
+.ppq-pills{display:flex;flex-wrap:wrap;gap:6px}
+.ppq .ppq-pill{min-height:38px;padding:0 13px;border:1px solid var(--ppq-line);border-radius:0;background:#fff;color:var(--ppq-ink);font:inherit;font-size:13px;cursor:pointer}
+.ppq .ppq-pill[aria-pressed="true"]{background:var(--ppq-ink);border-color:var(--ppq-ink);color:#fff}
+@media(hover:hover){.ppq .ppq-pill:hover{border-color:var(--ppq-ink)}}
+.ppq-taste__pick{display:block}
+.ppq-taste__pick select{appearance:none;-webkit-appearance:none;width:100%;min-height:46px;padding:0 34px 0 13px;border:1px solid var(--ppq-line);border-radius:0;font:inherit;font-size:16px;color:var(--ppq-ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23000'/%3E%3C/svg%3E") no-repeat right 13px center;cursor:pointer}
+.ppq .ppq-taste__seg{margin:0}
+.ppq-taste__end{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:16px;border-top:1px solid var(--ppq-line)}
+.ppq-taste__ask{display:grid;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--ppq-ink)}
+.ppq-taste .ppq-grid{margin-top:14px;gap:28px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ppq-why{color:var(--ppq-mut);font-size:12px;line-height:1.35}
+.ppq-fyline{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-top:40px;padding-top:6px;border-top:1px solid var(--ppq-line);color:var(--ppq-mut)}
+.ppq-fyline .ppq-link{color:var(--ppq-ink);text-decoration:underline;text-underline-offset:4px}
+/* "For you" as a row on a page (an element with data-ppq-foryou) */
+.ppq-fy[hidden]{display:none}
+.ppq-fy__head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;border-top:1px solid var(--ppq-ink);padding-top:16px}
+.ppq .ppq-fy__title{font-weight:400;font-size:clamp(28px,4vw,56px);line-height:1.05;letter-spacing:-.03em;margin:0}
+.ppq-fy__head .ppq-hint{flex:1 1 220px}
+.ppq-fy__head .ppq-link{text-decoration:underline;text-underline-offset:4px}
+.ppq-fy__row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(180px,232px);gap:16px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;margin-top:22px;padding-bottom:14px;scrollbar-width:thin}
+.ppq-fy__row>.ppq-card{scroll-snap-align:start}
+@media(max-width:599px){.ppq-fy__row{grid-auto-columns:46vw;gap:10px}}
+.ppq-fy__invite{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px;border-top:1px solid var(--ppq-ink);border-bottom:1px solid var(--ppq-line);padding:18px 0}
+.ppq-fy__invite p{max-width:58ch}
+.ppq-fy__invite b{font-weight:500}

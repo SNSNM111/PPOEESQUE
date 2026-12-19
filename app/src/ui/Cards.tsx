@@ -10,11 +10,13 @@ function Heart({ on }: { on: boolean }) {
   return <Text style={[s.heart, on && { color: C.ink }]}>{on ? '♥' : '♡'}</Text>;
 }
 
-export function DealCard({ d, width, saved, onSave, show }: { d: Deal; width: number; saved: boolean; onSave: () => void; show: string }) {
+export function DealCard({ d, width, saved, onSave, show, onOpen }: { d: Deal; width: number; saved: boolean; onSave: () => void; show: string; onOpen?: () => void }) {
+  const open = () => { onOpen?.(); openPage(d.url); };
+  const title = d.why && d.designer ? `${d.designer} ${d.title}` : d.title;
   const meta = [d.sponsored ? 'Sponsored' : '', d.highStreet ? 'High street' : '', d.group === 'independent' && !d.partner ? 'Independent designer' : d.condition, d.source].filter(Boolean).join(' · ');
   return (
     <View style={{ width, marginBottom: 24 }}>
-      <Pressable onPress={() => openPage(d.url)} accessibilityRole="link" accessibilityLabel={d.title}>
+      <Pressable onPress={open} accessibilityRole="link" accessibilityLabel={title}>
         <View style={[s.pic, { height: width * 1.25 }]}>
           {d.image ? <Image source={{ uri: d.image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /> : null}
           {d.off && d.off > 0 ? <Text style={s.off}>-{d.off}%</Text> : null}
@@ -24,14 +26,15 @@ export function DealCard({ d, width, saved, onSave, show }: { d: Deal; width: nu
         <Heart on={saved} />
       </Pressable>
       {meta ? <Text style={s.meta} numberOfLines={1}>{meta}</Text> : null}
-      <Pressable onPress={() => openPage(d.url)}>
-        <Text style={s.title} numberOfLines={2}>{d.title}</Text>
+      <Pressable onPress={open}>
+        <Text style={s.title} numberOfLines={2}>{title}</Text>
       </Pressable>
       <Text style={s.price}>
         <Text style={s.priceNow}>{money(d.price, d.currency)}</Text>
         {d.was ? <Text style={s.was}>  {money(d.was, d.currency)}</Text> : null}
         {d.currency && d.currency !== show && d.approx ? <Text style={s.approx}>  ≈ {money0(d.approx, show)}</Text> : null}
       </Text>
+      {d.why ? <Text style={s.why} numberOfLines={2}>{d.why}</Text> : null}
     </View>
   );
 }
@@ -69,6 +72,7 @@ const s = StyleSheet.create({
   priceNow: { fontFamily: F.medium },
   was: { color: C.mut, textDecorationLine: 'line-through' },
   approx: { color: C.mut },
+  why: { marginTop: 4, fontFamily: F.regular, fontSize: 12, lineHeight: 16, color: C.mut },
   more: { alignItems: 'center', justifyContent: 'center' },
   moreN: { fontFamily: F.regular, fontSize: 22, letterSpacing: em(22, -0.02), color: C.ink }
 });

@@ -10,6 +10,7 @@ import { LOOKS } from './example.js';
 import { createShops } from './shops.js';
 import { createRequests } from './requests.js';
 import { createEdit } from './edit.js';
+import { createTaste, prefer as tasteOrder } from './taste.js';
 
 // The Find the look API as one fetch handler, so the same code runs on Cloudflare Workers and on Node.
 // The widget's files (public/) are served next to it: by Cloudflare's static assets, or by server.js.
@@ -62,6 +63,12 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
   // Trending now: a catalog page of designer pieces per trend, from Shopify's catalogue (edit.js).
   const edit = createEdit({ catalog: sources.find(s => typeof s.searchByText === 'function'), db, shopperOf, count: config.trends?.pieces ?? 10, enabled: config.trends?.enabled !== false, now: () => now().getTime() });
 
+  // Taste learning: with a shopper's yes, what they search, save and open picks pieces for them (taste.js).
+  const taste = createTaste({ db, catalog: sources.find(s => typeof s.searchByText === 'function'), edit, shopperOf,
+    toEur: (p, c) => (c === 'EUR' ? p : approx(p, c, 'EUR') ?? p), now: () => now().getTime() });
+  // Work that may finish after the answer on Cloudflare, and before it elsewhere.
+  const after = (ctx, work) => (ctx?.waitUntil ? ctx.waitUntil(work) : work);
+
   // Per-customer caps per hour, and a short cache so repeat clicks don't search again.
   // Prices are kept 10 minutes at most, as Shopify Catalog's rules ask.
   function hourlyLimit(max) {
@@ -77,6 +84,8 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
   }
   const allowSearch = hourlyLimit(config.searchesPerHour);
   const allowRating = hourlyLimit(30);
+  const allowForYou = hourlyLimit(40);
+  const allowOpen = hourlyLimit(200);
   const cache = new Map();
   // The public average, kept 5 minutes so every page view doesn't ask the store.
   let summary = null;
@@ -184,6 +193,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
     async '/api/session'(user, body, ctx, req) {
       const { country, currency, rate } = shopperOf(req, body);
       return json(200, { ...await plan(user), saved: user.customerId ? await db.saved(user.customerId) : [], requests: user.customerId ? await requests.news(user.customerId) : { all: 0, open: 0, fresh: 0 },
+        taste: user.customerId ? await taste.brief(user.customerId) : { on: false, ready: false },
         affiliate: sources.some(s => s.affiliate), country, currency, rate });
     },
 
@@ -232,7 +242,10 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         ? { sources: active.map((s, i) => ({ name: s.name, ...(lists[i] === FAILED ? { error: errors[s.name] || 'failed' }
           : lists[i] === null ? { skipped: true } : { found: lists[i].length, ...(lists[i].debug ? { debug: lists[i].debug } : {}) }) })) }
         : {};
-      const { deals: all, blocked } = curator.curate(mix([...lists.filter(l => Array.isArray(l)), partner]), { designer });
+      // The shopper's taste, when their switch is on, nudges the order within each kind of listing.
+      const mine = await taste.get(user.customerId).catch(() => null);
+      const { deals: all, blocked } = curator.curate(mix([...lists.filter(l => Array.isArray(l)), partner]), { designer, prefer: mine ? tasteOrder(mine) : null });
+      await after(ctx, taste.noteSearch(user.customerId, item, designer));
       // approx: the price in the shopper's currency, roughly, for sorting, filtering and showing "≈".
       for (const d of all) d.approx = d.currency === currency ? d.price : approx(d.price, d.currency, currency);
       // Pre-owned and new are separate sections, each with its own places, so one never crowds out
@@ -306,6 +319,14 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       return requests.buyer(user, body, { origin: new URL(req.url).origin, country: shopperOf(req, body).country });
     },
 
+    // Taste learning: the card, its switch, the pieces picked for the shopper, and what they open.
+    async '/api/taste'(user, body, ctx, req) {
+      if (body.action === 'open' && !allowOpen(user.customerId)) return json(200, { ok: true });
+      if (body.action === 'foryou' && !allowForYou(user.customerId)) return json(429, { error: 'slow_down' });
+      const r = await taste.api(user, body, req);
+      return json(r.status, r.data);
+    },
+
     async '/api/saved'(user, body) {
       const { action, deal, id } = body;
       if (action === 'add') {
@@ -313,6 +334,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         if (!d) return json(400, { error: 'deal' });
         if (await db.savedCount(user.customerId) >= 200) return json(400, { error: 'too_many' });
         await db.save(user.customerId, d);
+        await taste.noteSave(user.customerId, { ...d, group: deal?.group, designer: typeof deal?.designer === 'string' ? deal.designer : '' }, body.item);
       } else if (action === 'remove' && typeof id === 'string') {
         await db.unsave(user.customerId, id.slice(0, 120));
       } else return json(400, { error: 'action' });
@@ -432,7 +454,8 @@ function devPage(config, q, now) {
   return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Find the look (dev)</title>
 <link rel="stylesheet" href="/widget.css"><style>body{margin:0;font-family:Geist,'Helvetica Neue',Arial,sans-serif;color:#000}header{display:flex;justify-content:center;align-items:center;height:64px;border-bottom:1px solid #e4e4e4;font-size:16px;font-weight:500;letter-spacing:.34em}main{padding:48px 3.4vw}h1{font-weight:400;font-size:clamp(46px,8.2vw,132px);line-height:.9;letter-spacing:-.045em;margin:0 0 18px}main>p{color:#6f6f6f;font-size:14px;margin:0 0 48px}</style></head>
 <body><header>PPOEESQUE</header><main><h1>Find the look</h1><p>Local test page. Customer ${anon ? 'not signed in' : member ? '1001, member' : '1001, free plan'}.</p>
-<div id="ppq-finder" data-api="" data-token="${token}" data-login="#login" data-membership="#membership" data-currency="EUR" data-source="${['members', 'off'].includes(q.get('source')) ? q.get('source') : 'all'}"></div></main>
+<div id="ppq-finder" data-api="" data-token="${token}" data-login="#login" data-membership="#membership" data-currency="EUR" data-source="${['members', 'off'].includes(q.get('source')) ? q.get('source') : 'all'}"></div>
+<div data-ppq-foryou hidden style="margin-top:96px"></div></main>
 <form id="ppq-source-form" method="post" action="/dev/contact" hidden>${q.get('contact_posted') === 'true' ? '<span data-ppq-sent></span>' : ''}<input type="hidden" name="form_type" value="contact"><input type="hidden" name="contact[email]" value="dev@example.test"><input type="hidden" name="contact[Request]" value="Source it for me"><textarea name="contact[body]"></textarea></form>
 <script src="/widget.js" defer></script></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }

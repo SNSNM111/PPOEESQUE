@@ -149,8 +149,10 @@ export function createCurator({ blocked = [], independent = [], fastFashion = 'l
   /**
    * Tags each listing with its group and puts them in PPOEESQUE's order: designers first, fast fashion
    * last (or left out with fastFashion: 'hide'). designer is the one the photo reader recognised, if any.
+   * prefer(listing): how well a listing suits the shopper's taste (taste.js), higher first. It only
+   * reorders listings that are in the same group and of the same kind: designers still come first.
    */
-  function curate(deals, { designer = '' } = {}) {
+  function curate(deals, { designer = '', prefer = null } = {}) {
     const likely = plain(designer).trim().length >= 3 ? words([plain(designer).trim().toLowerCase()]) : null;
     const groups = { independent: [], original: [], new: [], more: [] };
     let blockedCount = 0, highStreet = 0;
@@ -166,13 +168,14 @@ export function createCurator({ blocked = [], independent = [], fastFashion = 'l
       // Sources that don't name the condition get the one their group stands for.
       const named = String(rest.condition || '').trim();
       const condition = named ? named[0].toUpperCase() + named.slice(1) : g === 'original' ? 'Pre-owned' : g === 'new' ? 'New' : '';
-      groups[g].push({ ...rest, condition, group: g, ...(ff ? { highStreet: true } : {}), _tier: tier });
+      groups[g].push({ ...rest, condition, group: g, ...(ff ? { highStreet: true } : {}), _tier: tier, _like: prefer ? Number(prefer(d)) || 0 : 0 });
     }
-    // Stable sort: by tier, then (new pieces) on sale before full price; otherwise the order stays as matched.
+    // Stable sort: by tier, then the shopper's taste, then (new pieces) on sale before full price;
+    // otherwise the order stays as matched.
     const order = (list, sale) => list
       .map((d, i) => ({ d, i }))
-      .sort((a, b) => a.d._tier - b.d._tier || (sale ? (b.d.off > 0) - (a.d.off > 0) : 0) || a.i - b.i)
-      .map(({ d: { _tier, ...d } }) => d);
+      .sort((a, b) => a.d._tier - b.d._tier || b.d._like - a.d._like || (sale ? (b.d.off > 0) - (a.d.off > 0) : 0) || a.i - b.i)
+      .map(({ d: { _tier, _like, ...d } }) => d);
     return {
       deals: [...order(groups.independent), ...order(groups.original), ...order(groups.new, true), ...order(groups.more)],
       blocked: blockedCount,

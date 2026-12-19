@@ -13,6 +13,9 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS product_attrs (id TEXT PRIMARY KEY, updated TEXT NOT NULL, data TEXT NOT NULL)',
   // Results kept between visits, such as the homepage example's Google Shopping listings.
   'CREATE TABLE IF NOT EXISTS kept (key TEXT PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL)',
+  // Taste learning (taste.js): one small card of words and weights per shopper, only while their
+  // switch is on. Switching it off deletes the row.
+  'CREATE TABLE IF NOT EXISTS taste (customer TEXT PRIMARY KEY, updated INTEGER NOT NULL, data TEXT NOT NULL)',
   // One rating per photo search: rating the same search again replaces it.
   'CREATE TABLE IF NOT EXISTS ratings (customer TEXT NOT NULL, search TEXT NOT NULL, stars INTEGER NOT NULL, note TEXT NOT NULL DEFAULT \'\', member INTEGER NOT NULL DEFAULT 0, found INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, PRIMARY KEY (customer, search))',
   // Written reviews for the website: one per customer (writing again replaces it and waits for the
@@ -38,6 +41,10 @@ export function createStore(sql, { fetchImpl } = {}) {
     /** A kept result and when it was kept (milliseconds), or null. */
     kept: key => { const r = sql.get('SELECT at, data FROM kept WHERE key = ?', key); return r ? { at: Number(r.at), data: JSON.parse(r.data) } : null; },
     keep: (key, data) => { sql.run('INSERT OR REPLACE INTO kept (key, at, data) VALUES (?, ?, ?)', key, Date.now(), JSON.stringify(data)); },
+    /** A shopper's taste card, or null when their switch is off. */
+    taste: customer => { const r = sql.get('SELECT data FROM taste WHERE customer = ?', String(customer)); return r ? JSON.parse(r.data) : null; },
+    putTaste: (customer, data) => { sql.run('INSERT OR REPLACE INTO taste (customer, updated, data) VALUES (?, ?, ?)', String(customer), Date.now(), JSON.stringify(data)); },
+    dropTaste: customer => { sql.run('DELETE FROM taste WHERE customer = ?', String(customer)); },
     rate: (customer, search, stars, note, member, found) => {
       sql.run('INSERT INTO ratings (customer, search, stars, note, member, found, created) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (customer, search) DO UPDATE SET stars = excluded.stars, note = CASE WHEN excluded.note <> \'\' THEN excluded.note ELSE ratings.note END, created = excluded.created',
         customer, search, stars, note, member ? 1 : 0, found ? 1 : 0, Date.now());
@@ -69,4 +76,4 @@ export function createStore(sql, { fetchImpl } = {}) {
 }
 
 /** The store's method names, for calling it from outside a Durable Object. */
-export const STORE_METHODS = ['usage', 'addUsage', 'addUsageBy', 'saved', 'savedCount', 'save', 'unsave', 'attrs', 'putAttrs', 'kept', 'keep', 'rate', 'ratingSummary', 'recentRatings', 'myReview', 'putReview', 'reviews', 'reviewSummary', 'setReview', ...SHOP_METHODS, ...REQ_METHODS];
+export const STORE_METHODS = ['usage', 'addUsage', 'addUsageBy', 'saved', 'savedCount', 'save', 'unsave', 'attrs', 'putAttrs', 'kept', 'keep', 'taste', 'putTaste', 'dropTaste', 'rate', 'ratingSummary', 'recentRatings', 'myReview', 'putReview', 'reviews', 'reviewSummary', 'setReview', ...SHOP_METHODS, ...REQ_METHODS];

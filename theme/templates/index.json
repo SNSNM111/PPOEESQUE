@@ -178,6 +178,13 @@
             "answer": "<p>It finds every piece of a look from one photo. Instead of searching for each piece on one website after another, you upload the photo and see where to buy every piece, new and pre-owned, from shops around the world, in one place.</p>"
           },
           "disabled": true
+        },
+        "q8": {
+          "type": "qa",
+          "settings": {
+            "question": "How do you pick pieces for me?",
+            "answer": "<p>Only if you ask us to. Switch on taste learning under Your taste, and we learn from the pieces you search, save and open. Then we pick pieces by the designers and in the styles you like. We keep words, like “black blazer”, never your photos. Switch it off and we delete what we learnt.</p>"
+          }
         }
       },
       "block_order": [
@@ -188,6 +195,7 @@
         "q4",
         "q5",
         "q6",
+        "q8",
         "q7"
       ],
       "settings": {

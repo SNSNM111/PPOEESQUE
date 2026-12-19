@@ -1,6 +1,23 @@
 export type Plan = { loggedIn: boolean; member: boolean; used: number; limit: number; left: number; memberLimit?: number };
 
-export type Session = Plan & { country?: string; currency?: string; rate?: number; affiliate?: boolean };
+/** Taste learning in short: whether the shopper switched it on, and whether there is enough to pick from. */
+export type TasteBrief = { on: boolean; ready: boolean; points?: number; need?: number };
+
+export type TasteMine = { designers: string[]; styles: string[]; colors: string[]; cond: '' | 'new' | 'preloved'; who: '' | 'women' | 'men'; budget: number };
+
+/** What we learnt about a shopper's taste, in words. */
+export type Taste = TasteBrief & {
+  designers?: string[];
+  cats?: { key: string; label: string }[];
+  colors?: string[];
+  styles?: string[];
+  cond?: string;
+  who?: string;
+  price?: number;
+  mine?: TasteMine;
+};
+
+export type Session = Plan & { country?: string; currency?: string; rate?: number; affiliate?: boolean; taste?: TasteBrief };
 
 export type Box = { x: number; y: number; w: number; h: number };
 
@@ -40,6 +57,9 @@ export type Deal = {
   partner?: boolean;
   /** A paid placement from Shopify's catalog. */
   sponsored?: boolean;
+  designer?: string;
+  /** On a piece picked for the shopper: why it was picked. */
+  why?: string;
 };
 
 export type Own = { title: string; vendor?: string; url: string; image?: string | null; price?: number | null; currency?: string };

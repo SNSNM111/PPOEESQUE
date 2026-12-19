@@ -211,8 +211,8 @@
         {%- endform -%}
         </div>
       {%- endif -%}
-      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=24">
-      <script src="{{ api | escape }}/widget.js?v=24" defer></script>
+      <link rel="stylesheet" href="{{ api | escape }}/widget.css?v=25">
+      <script src="{{ api | escape }}/widget.js?v=25" defer></script>
       {%- comment -%}
         A floating "Upload a photo" button, shown once the photo at the top and the finder are both
         out of sight, so the finder is always one tap away. It works like the button on the photo.
@@ -253,6 +253,13 @@
     <div class="ppq-home__band">
       {%- render 'ppq-hunt', s: section.settings, p: 'hunt_', attrs: '', href: '#ppq-finder', upload: true, about: pages['about-us'].url -%}
     </div>
+  {%- endif -%}
+  {%- comment -%}
+    "For you": pieces picked for a signed-in shopper who switched on taste learning. The finder
+    (widget.js) fills this in and keeps it hidden for everyone else.
+  {%- endcomment -%}
+  {%- if section.settings.foryou_on and customer -%}
+    <div class="ppq-container"><div class="ppq-foryou" data-ppq-foryou hidden></div></div>
   {%- endif -%}
   {%- if section.settings.trend_on -%}
     {%- render 'ppq-trending-row', s: section.settings, p: 'trend_' -%}
@@ -435,6 +442,13 @@
     {
       "type": "header",
       "content": "Trending items row"
+    },
+    {
+      "type": "checkbox",
+      "id": "foryou_on",
+      "label": "Show For you above the trending items",
+      "default": true,
+      "info": "Pieces picked for a signed-in shopper who switched on taste learning under Your taste. Everyone else sees nothing here."
     },
     {
       "type": "checkbox",

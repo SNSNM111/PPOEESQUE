@@ -195,6 +195,17 @@ Nothing on the page is made up: the countdown runs on the two dates, and "Sold" 
 
 **The drop list.** The sign-up adds people to **Customers**, subscribed to email, with the tag `drop-list`, through the shop's own customer form and its spam check. Email the people with that tag when a drop opens and again before it closes, as the page promises. After someone joins, the store sends them back to the site; a few lines at the top of `layout/theme.liquid` make sure they land on the drop page, where it says "You're on the list".
 
+### Taste learning ("Your taste" and "For you")
+A signed-in shopper can let PPOEESQUE learn what they like and pick pieces for them. It is off until they switch it on.
+
+- **Where:** "Your taste" in the finder's bar (next to Saved), a "For you" row on the homepage above Trending items (signed-in shoppers only; the checkbox "Show For you above the trending items" in the section's settings turns it off), and "Your taste" on the app's Account screen.
+- **What it learns from:** each piece they search (1 point), each listing they open at its shop (2) and each one they save (3). From those it keeps words only: the kind of piece, its colour and style, the designer, new or pre-owned, who it is for, and the price. No photo and no link is kept. What was learnt fades by half every 120 days, so the picks follow their taste as it changes.
+- **When picks appear:** after 5 points, or at once when the shopper tells us a style, colour, designer, new or pre-owned, who the pieces are for, or the most they would pay ("Tell us yourself" on the card).
+- **"For you":** up to 12 pieces, by the designers they like (or designers that suit their styles), new first unless they chose otherwise, each with its reason ("Because you like Jil Sander"). They come from Shopify's catalogue by words, the same free search as Trending items: no Claude and no SerpApi, so it adds nothing to the monthly cost. Prices are kept for 10 minutes at most.
+- **Photo search:** inside each group of results, pieces by a designer or in a colour they like move up. Designers first and fast fashion last stay as they are.
+- **Switching off:** "Switch off and delete" removes everything learnt about that shopper at once. "Start again" empties it and keeps the switch on.
+- It learns fashion taste from what shoppers do. It never guesses anything about the person (age, body, income, background).
+
 ### 5. Turn on memberships
 Members are customers with the tag `member` (change **Member customer tag** in the section to use another). Shopify's own free apps can sell the membership and keep the tag up to date:
 1. Create a product called **PPOEESQUE Membership** (handle `ppoeesque-membership`), not a physical product and without inventory tracking. Membership isn't advertised around the site: the finder only offers it when a shopper runs out of searches (a **Become a member** button with the price, as soon as it's for sale) and on the *+N more listings* card. A **Membership teaser** section is in the theme but hidden on the homepage; turn it on in the theme editor if you ever want it.
@@ -238,7 +249,8 @@ pauses when the credit runs out. `/health` shows `"photoSearch": "on"` or `"paus
 - The photo is sent to Anthropic to pick out the pieces. A crop of each piece is sent to the outside sources in use (Shopify Catalog, eBay, and SerpApi only if Google Lens is switched on, which keeps it for 10 minutes). Google Shopping gets only the piece's description, no picture. This server doesn't store photos.
 - Results are kept for 10 minutes at most, as Shopify Catalog's rules ask. Product links are used exactly as the sources return them.
 - The server stores only: the Shopify customer id, how many searches they used this month, the deals they saved, their ratings and review, and the pieces they asked for (Ask our shops). A request keeps a small picture of that one piece only when the shopper ticks the box; it is deleted when the request closes, and until then the shops in the pilot can see it.
-- Add a line about photo search to your privacy policy.
+- Taste learning, only for shoppers who switch it on: words about the pieces they search, save and open (kind of piece, colour, style, designer, new or pre-owned, who it is for, price) and what they set by hand. Deleted when they switch it off.
+- Add a line about photo search and one about taste learning to your privacy policy.
 
 ## For a developer
 
@@ -268,6 +280,7 @@ Every `/api` call sends the page's token as `Authorization: Bearer <token>`.
 | `POST /api/search` | `{item, label, designer, country, image, maxPrice}` (image = crop of the piece) → `{own, deals, more, blocked, links, dealsError}` for one piece. Each deal has a `group`: independent, original, sale or more. |
 | `POST /api/saved` | `{action: add\|remove, deal\|id}` |
 | `POST /api/app-token` | With a shop sign-in → a longer sign-in for the phone app |
+| `POST /api/taste` | Taste learning. `{action: get\|on\|off\|reset}` → `{taste, options}`; `{action: set, mine: {designers, styles, colors, cond, who, budget}}`; `{action: open, deal, item}` (a listing the shopper opened); `{action: foryou, country}` → `{taste, pieces:[{designer, title, price, currency, condition, image, url, source, why}]}`. Nothing is stored while the switch is off. |
 | `GET /api/trends` | The catalog page's trends and the categories to pick from: `{season, categories:[{key, title}], trends:[{key, title, text, sources, cats}]}`. No token. |
 | `GET /api/trends/<key>?country=` | One trend's pieces, new first: `{key, country, currency, pieces:[{designer, title, price, currency, was, off, condition, preloved, image, url, source, site}]}`; `error: 'busy'` when the catalogue can't be reached. No token. |
 | `POST /api/shops/check` | `{url}` → `{found, name, domain, products, currency, pieces}`: is there a Shopify shop at this address, and up to three of its pieces (title, price, photo, link). For the sign-up form; saves nothing. No token, 20 an hour per visitor. |
@@ -296,6 +309,7 @@ All settings are listed in `.env.example`.
 - `src/fx.js`: rough exchange rates for sorting
 - `src/catalog.js`: reads and tags shop products
 - `src/match.js`: scores shop pieces against a detected piece
+- `src/taste.js`: taste learning: what is learnt from searches, saves and opens, the "Your taste" card, the "For you" picks and the nudge to the order of search results
 - `src/trends.js`, `src/edit.js`: Trending now, the catalog page: the season's trends with their searches, and the rules for which listings may be shown
 - `src/shops.js`, `src/shopstore.js`, `public/embed.js`: PPOEESQUE for sellers: sign-up, the owner's shops page, reading and tagging each shop's products, and the finder on a shop's own website
 - `src/requests.js`, `src/reqstore.js`: Ask our shops: shoppers' requests for pieces, shops' offers and the owner's answers

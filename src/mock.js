@@ -62,6 +62,24 @@ export function createMockShopCatalog(baseUrl) {
       // Fast fashion, which the finder leaves out.
       out.splice(2, 0, { id: 'shop:mock-ff', source: 'Sample fast-fashion shop', title: 'ZARA sample copy of the piece', price: 39.95, currency: 'EUR', was: 59.95, off: 33, condition: 'New', preloved: false, image: `${baseUrl}/mock/listing-60.svg`, url: 'https://www.zara.com/sample' });
       return out.filter(x => !maxPrice || x.price <= maxPrice);
+    },
+    // Search by words, as Trending items and "For you" use it. Sample listings named after the search.
+    async searchByText(query, { condition = 'new', minPrice = 0 } = {}) {
+      const q = String(query || '').trim(), second = condition === 'secondhand';
+      const piece = /\b(dress|shirt|skirt|jacket|blazer|coat|trousers|jeans|shorts|sweater|bag|boots|sneakers|heels|flats|tee|hoodie)\b/i.test(q) ? '' : ' jacket';
+      const slug = q.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      let seed = 0; for (const ch of q) seed = (seed * 31 + ch.charCodeAt(0)) % 997;
+      return Array.from({ length: 6 }, (_, i) => {
+        const was = Math.max(minPrice * 2, 240) + ((seed + i * 137) % 700);
+        const sale = i % 3 === 1, price = sale ? Math.round(was * 0.7) : was;
+        const site = `${second ? 'sample-resale' : 'sample-store'}-${i % 3}.example`;
+        return {
+          id: `shop:mock-t-${slug}-${second ? 's' : 'n'}-${i}`, source: second ? 'Sample resale shop' : 'Sample designer store', site,
+          title: `${q}${piece}, sample ${i + 1}`, price, currency: 'EUR', was: sale ? was : null, off: sale ? 30 : 0,
+          condition: second ? 'Pre-owned' : 'New', preloved: second, image: `${baseUrl}/mock/listing-${1 + ((seed + i) % 50)}.svg`,
+          url: `https://${site}/products/${slug}-${i + 1}`
+        };
+      });
     }
   };
 }

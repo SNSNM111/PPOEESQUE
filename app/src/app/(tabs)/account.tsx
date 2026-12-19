@@ -7,6 +7,7 @@ import { C, GUTTER, F, em } from '../../ui/theme';
 import { useSession } from '../../lib/session';
 import { openPage } from '../../lib/open';
 import { LINKS } from '../../lib/config';
+import { TasteBlock } from '../../ui/Taste';
 
 export default function Account() {
   const { session, saved, signIn, signOut, ready } = useSession();
@@ -25,6 +26,7 @@ export default function Account() {
             <Small muted style={{ marginTop: 10 }}>Searches reset on the 1st of every month. They're shared with the website.</Small>
             <Button title="Manage account" kind="ghost" onPress={() => openPage(LINKS.account)} style={{ marginTop: 28 }} />
             <Button title="Sign out" kind="link" onPress={signOut} style={{ marginTop: 8 }} />
+            <TasteBlock />
           </>
         ) : (
           <>

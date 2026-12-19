@@ -5046,6 +5046,15 @@ body:has(.content-for-layout > .shopify-section:last-child .ppq-contact) .ppq-fo
 
 .ppq-visual__pic:empty { min-height: 320px; background: #e6e6e6; }
 
+/* ---------- Homepage: "For you", pieces picked for a signed-in shopper (filled in by the finder) ---------- */
+.ppq-foryou {
+  margin-top: clamp(64px, 8vw, 128px);
+}
+
+.ppq-foryou[hidden] {
+  display: none;
+}
+
 /* ---------- Homepage: a row of trending items to swipe through (snippets/ppq-trending-row.liquid) ---------- */
 .ppq-trow {
   margin-top: clamp(64px, 8vw, 128px);

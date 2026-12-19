@@ -46,13 +46,15 @@
   const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.4-4.5-9.3-9.1C1.3 8 3.4 4.8 6.6 4.8c2 0 3.4 1.1 4.4 2.5 1-1.4 2.4-2.5 4.4-2.5 3.2 0 5.3 3.2 3.9 6.6-1.9 4.6-9.3 9.1-9.3 9.1z"/></svg>';
 
   const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, hideHigh: false, cond: 'all', maxPrice: 0, t0: 0, sourcing: -1, sourced: [], searchId: '', rating: 0, rateNote: '', rateDraft: '', rated: null,
-    reqs: null, reqNews: { open: 0, fresh: 0, all: 0 }, askNote: '', askBudget: '', askPic: false, drawer: 'saved' };
+    reqs: null, reqNews: { open: 0, fresh: 0, all: 0 }, askNote: '', askBudget: '', askPic: false, drawer: 'saved',
+    taste: { on: false, ready: false, points: 0, need: 5 }, tasteCard: null, tasteOpts: null, tasteErr: '', tasteAsk: '', fy: { status: 'idle', pieces: [] } };
 
   root.innerHTML = `
   <div class="ppq">
     <div class="ppq-bar">
       <span class="ppq-plan" id="ppqPlan">Loading…</span>
       <button type="button" class="ppq-link" id="ppqSignBtn" data-act="join" hidden>Sign in</button>
+      <button type="button" class="ppq-link" id="ppqTasteBtn" data-act="taste" hidden>Your taste</button>
       <button type="button" class="ppq-link" id="ppqReqBtn" data-act="requests" hidden>Requests</button>
       <button type="button" class="ppq-link" id="ppqSavedBtn" data-act="saved">Saved (0)</button>
     </div>
@@ -184,6 +186,7 @@
     st.session = { ...(st.session || {}), ...data };
     if (Array.isArray(data.saved)) st.saved = new Map(data.saved.map(d => [d.id, d]));
     if (data.requests && typeof data.requests.open === 'number') st.reqNews = data.requests;
+    if (data.taste && typeof data.taste.on === 'boolean') st.taste = { on: data.taste.on, ready: !!data.taste.ready, points: data.taste.points || 0, need: data.taste.need || 5 };
     if (/^[A-Z]{3}$/.test(data.currency || '') && Number(data.rate) > 0) { SHOW = data.currency; RATE = Number(data.rate); }
   }
 
@@ -238,6 +241,7 @@
     });
     $('ppqSavedBtn').textContent = `Saved (${st.saved.size})`;
     $('ppqSavedBtn').hidden = !(s && s.loggedIn);
+    $('ppqTasteBtn').hidden = !(s && s.loggedIn);
     // Requests: where a signed-in shopper asks for a piece and sees the offers, with how many are new.
     const n = st.reqNews, rb = $('ppqReqBtn');
     rb.hidden = !(s && s.loggedIn && SOURCE_FOR !== 'off');
@@ -378,10 +382,10 @@
   }
   function dealCard(d) {
     const on = st.saved.has(d.id), img = safeUrl(d.image), url = esc(safeUrl(d.url));
-    return `<article class="ppq-card"><a class="ppq-pic" href="${url}" target="_blank" rel="noopener sponsored">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}${d.off > 0 ? `<span class="ppq-off">-${esc(d.off)}%</span>` : ''}</a>
+    return `<article class="ppq-card"><a class="ppq-pic" href="${url}" target="_blank" rel="noopener sponsored" data-open="${esc(d.id)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}${d.off > 0 ? `<span class="ppq-off">-${esc(d.off)}%</span>` : ''}</a>
       <button type="button" class="ppq-save" data-act="save" data-id="${esc(d.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove from saved' : 'Save'}">${heart}</button>
       <p class="ppq-meta">${esc([d.sponsored ? 'Sponsored' : '', d.highStreet ? 'High street' : '', d.group === 'independent' && !d.partner ? 'Independent designer' : d.condition, d.source].filter(Boolean).join(' · '))}</p>
-      <h4><a href="${url}" target="_blank" rel="noopener sponsored">${esc(d.title)}</a></h4>
+      <h4><a href="${url}" target="_blank" rel="noopener sponsored" data-open="${esc(d.id)}">${esc(d.title)}</a></h4>
       <p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}${d.currency && d.currency !== SHOW && d.approx ? ` <small>≈ ${esc(money0(d.approx, SHOW))}</small>` : ''}</p></article>`;
   }
   const likely = it => [it.designer, it.collection, it.era].filter(Boolean).join(' · ');
@@ -476,6 +480,7 @@
       <div id="ppqDeals"></div>`}
       ${(r.links || []).length ? `<p class="ppq-more"><span>Search resale shops</span> ${r.links.filter(l => safeUrl(l.url)).map(l => `<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</p>` : ''}
       ${rateBlock()}
+      ${st.taste.on ? '' : '<p class="ppq-fyline"><span>Want pieces picked for you?</span> <button type="button" class="ppq-link" data-act="taste">Switch on taste learning</button></p>'}
       ${sourceBlock()}`;
     const sort = $('ppqSort');
     if (sort) { sort.value = st.sort; $('ppqMax').value = String(st.maxPrice); $('ppqSale').checked = st.saleOnly; if ($('ppqHigh')) $('ppqHigh').checked = st.hideHigh; renderDeals(); }
@@ -654,21 +659,193 @@
   }
   async function toggleSave(id) {
     const r = st.results[st.active];
-    const deal = (r && r.deals || []).find(d => d.id === id) || st.saved.get(id);
+    const found = (r && r.deals || []).find(d => d.id === id);
+    const deal = found || st.fy.pieces.find(d => d.id === id) || st.saved.get(id);
     if (!deal) return;
     const adding = !st.saved.has(id);
+    // The piece a listing was found for says more about the shopper's taste than its title does.
+    const it = found ? st.items[st.active] : null;
+    const item = it ? { category: it.category, color: it.color, hex: it.hex, pattern: it.pattern, styles: it.styles, gender: it.gender } : undefined;
     if (adding) st.saved.set(id, deal); else st.saved.delete(id);
-    renderBar(); renderDeals(); if (!$('ppqDrawer').hidden && st.drawer === 'saved') renderSaved();
+    renderBar(); renderDeals(); paintForYou(); if (!$('ppqDrawer').hidden && st.drawer === 'saved') renderSaved();
     try {
-      const data = await call('/api/saved', adding ? { action: 'add', deal } : { action: 'remove', id });
+      const data = await call('/api/saved', adding ? { action: 'add', deal, item } : { action: 'remove', id });
       st.saved = new Map(data.saved.map(d => [d.id, d]));
       if (adding) toast('Saved');
     } catch (e) {
       if (adding) st.saved.delete(id); else st.saved.set(id, deal);
       toast(e.message === 'too_many' ? 'Your saved list is full. Remove a few first.' : "Couldn't save that. Try again.");
     }
-    renderBar(); renderDeals(); if (!$('ppqDrawer').hidden && st.drawer === 'saved') renderSaved();
+    renderBar(); renderDeals(); paintForYou(); if (!$('ppqDrawer').hidden && st.drawer === 'saved') renderSaved();
   }
+
+  /* ---------- taste learning ----------
+     With the shopper's yes, the finder learns what they like from the pieces they search, save and
+     open, and picks pieces for them. "Your taste" shows what it learnt and lets them change it or
+     switch it off, which deletes it. Words only: no photo is kept. */
+  const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+  const BUDGETS = [100, 250, 500, 1000, 2500];
+  async function tasteCall(body) {
+    const data = await call('/api/taste', { country: COUNTRY, ...body });
+    if (data.taste) {
+      if ('mine' in data.taste || !data.taste.on) st.tasteCard = data.taste;
+      st.taste = { on: !!data.taste.on, ready: !!data.taste.ready, points: data.taste.points || 0, need: data.taste.need || 5 };
+    }
+    if (data.options) st.tasteOpts = data.options;
+    return data;
+  }
+  async function loadTaste() {
+    st.tasteErr = '';
+    try { await tasteCall({ action: 'get' }); } catch (e) { st.tasteErr = message(e); }
+    if (st.drawer === 'taste') renderTaste();
+    paintForYou();
+    loadForYou();
+  }
+  async function loadForYou(again) {
+    if (!st.taste.on || !st.taste.ready) return;
+    if (st.fy.status === 'loading' || (st.fy.status === 'done' && !again)) return;
+    st.fy = { status: 'loading', pieces: st.fy.pieces };
+    paintForYou();
+    try { const d = await tasteCall({ action: 'foryou' }); st.fy = { status: 'done', pieces: Array.isArray(d.pieces) ? d.pieces : [] }; }
+    catch { st.fy = { status: 'error', pieces: [] }; }
+    paintForYou();
+  }
+  // A piece picked for the shopper, with the reason it was picked.
+  function fyCard(d) {
+    const on = st.saved.has(d.id), img = safeUrl(d.image), url = esc(safeUrl(d.url));
+    return `<article class="ppq-card"><a class="ppq-pic" href="${url}" target="_blank" rel="noopener sponsored" data-open="${esc(d.id)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}${d.off > 0 ? `<span class="ppq-off">-${esc(d.off)}%</span>` : ''}</a>
+      <button type="button" class="ppq-save" data-act="save" data-id="${esc(d.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove from saved' : 'Save'}">${heart}</button>
+      <p class="ppq-meta">${esc([d.sponsored ? 'Sponsored' : '', d.condition, d.source].filter(Boolean).join(' · '))}</p>
+      <h4><a href="${url}" target="_blank" rel="noopener sponsored" data-open="${esc(d.id)}">${esc([d.designer, d.title].filter(Boolean).join(' '))}</a></h4>
+      <p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}</p>
+      ${d.why ? `<p class="ppq-why">${esc(d.why)}</p>` : ''}</article>`;
+  }
+  const skeleton = n => '<div class="ppq-card ppq-sk"><div class="ppq-pic"></div></div>'.repeat(n);
+  // "For you" in two places: on the card, and in a row on the page (an element with data-ppq-foryou).
+  function paintForYou() {
+    const t = st.taste, f = st.fy, s = st.session;
+    const inCard = root.querySelector('#ppqFyCard');
+    if (inCard) {
+      inCard.innerHTML = !t.ready ? ''
+        : f.status === 'loading' && !f.pieces.length ? `<h3 class="ppq-sub">For you</h3><div class="ppq-grid">${skeleton(4)}</div>`
+        : f.pieces.length ? `<h3 class="ppq-sub">For you</h3><div class="ppq-grid">${f.pieces.slice(0, 6).map(fyCard).join('')}</div>`
+        : f.status === 'done' ? '<h3 class="ppq-sub">For you</h3><p class="ppq-hint">Nothing to show right now. Add a designer you like below, or check back soon.</p>' : '';
+    }
+    document.querySelectorAll('[data-ppq-foryou]').forEach(el => {
+      if (root.contains(el)) return;
+      el.classList.add('ppq', 'ppq-fy');
+      let html = '';
+      if (s && s.loggedIn) {
+        if (!t.on) html = `<div class="ppq-fy__invite"><p><b>Pieces picked for you.</b> Switch on taste learning and we learn what you like as you search.</p><button type="button" class="ppq-btn ppq-ghost" data-ppq-taste>See how it works</button></div>`;
+        else if (!t.ready) html = `<div class="ppq-fy__invite"><p><b>Learning your taste: ${esc(t.points)} of ${esc(t.need)}.</b> Search, save or open a few more pieces, or tell us what you like.</p><button type="button" class="ppq-btn ppq-ghost" data-ppq-taste>Your taste</button></div>`;
+        else if (f.pieces.length || f.status === 'loading' || f.status === 'idle') html = `<div class="ppq-fy__head"><h2 class="ppq-fy__title">For you</h2><p class="ppq-hint">Picked from what you search, save and open.</p><button type="button" class="ppq-link" data-ppq-taste>Your taste</button></div>
+          <div class="ppq-fy__row">${f.pieces.length ? f.pieces.map(fyCard).join('') : skeleton(5)}</div>`;
+      }
+      el.innerHTML = html;
+      el.hidden = !html;
+    });
+  }
+  const tasteRow = (label, text) => (text ? `<div class="ppq-taste__row"><dt>${esc(label)}</dt><dd>${esc(text)}</dd></div>` : '');
+  function renderTaste() {
+    const box = $('ppqSavedList'), t = st.tasteCard, o = st.tasteOpts;
+    // The card is drawn again after every tap, so remember which control had the keyboard's focus.
+    const was = document.activeElement, held = was && box.contains(was) ? { id: was.id, act: was.dataset.act, k: was.dataset.k, v: was.dataset.v } : null;
+    const refocus = () => {
+      if (!held) return;
+      const same = held.id ? box.querySelector('#' + held.id) : [...box.querySelectorAll('[data-act]')].find(el => el.dataset.act === held.act && el.dataset.k === held.k && el.dataset.v === held.v);
+      const el = same || (held.k === 'designers' ? box.querySelector('#ppqTasteDesigner') : null) || root.querySelector('#ppqDrawer .ppq-x');
+      if (el) el.focus({ preventScroll: true });
+    };
+    if (!t || (t.on && !o)) { box.innerHTML = `<p class="ppq-hint">${esc(st.tasteErr || 'Loading…')}</p>`; return; }
+    if (!t.on) {
+      box.innerHTML = `<div class="ppq-taste">
+        <p class="ppq-taste__lead">Let us learn what you like, and we pick pieces for you.</p>
+        <ul class="ppq-taste__list"><li>We learn from the pieces you search, save and open.</li><li>We keep words, like “black blazer” and the designers you like. Never your photos.</li><li>Switch it off any time and we delete what we learnt.</li></ul>
+        <button type="button" class="ppq-btn" data-act="taste-on">Switch on taste learning</button></div>`;
+      refocus();
+      return;
+    }
+    const m = t.mine;
+    const pills = (k, all, on) => `<div class="ppq-pills">${all.map(x => `<button type="button" class="ppq-pill" data-act="taste-pick" data-k="${k}" data-v="${esc(x)}" aria-pressed="${on.includes(x)}">${esc(k === 'designers' ? x : cap(x))}</button>`).join('')}</div>`;
+    const seg = (k, cur, opts) => `<div class="ppq-seg ppq-taste__seg" role="group">${opts.map(([v, label]) => `<button type="button" data-act="taste-one" data-k="${k}" data-v="${v}" aria-pressed="${(cur || '') === v}">${label}</button>`).join('')}</div>`;
+    const learnt = [tasteRow('Designers', t.designers.join(', ')), tasteRow('Pieces', t.cats.map(c => c.label).join(', ')), tasteRow('Colours', t.colors.map(cap).join(', ')),
+      tasteRow('Styles', t.styles.map(cap).join(', ')), tasteRow('Mostly', t.cond === 'preloved' ? 'Pre-owned' : t.cond === 'new' ? 'New' : ''), tasteRow('For', t.who ? cap(t.who) : ''),
+      tasteRow(m.budget ? 'Up to' : 'Around', t.price ? money0(t.price, SHOP_CURRENCY) + (m.budget ? '' : ' a piece') : '')].join('');
+    const ask = st.tasteAsk;
+    box.innerHTML = `<div class="ppq-taste">
+      ${t.ready ? '' : `<p class="ppq-taste__lead">Learning your taste: ${esc(t.points)} of ${esc(t.need)}.</p><p class="ppq-hint">Search, save or open a few more pieces, or tell us what you like below.</p>`}
+      ${learnt ? `<h3 class="ppq-sub">Your taste so far</h3><dl class="ppq-taste__dl">${learnt}</dl>` : ''}
+      <div id="ppqFyCard"></div>
+      <h3 class="ppq-sub">Tell us yourself</h3>
+      <p class="ppq-taste__q">Styles you like</p>${pills('styles', o.styles, m.styles)}
+      <p class="ppq-taste__q">Colours you wear</p>${pills('colors', o.colors, m.colors)}
+      <p class="ppq-taste__q">Designers you like</p>${m.designers.length ? pills('designers', m.designers, m.designers) : ''}
+      <label class="ppq-taste__pick"><span class="ppq-vh">Add a designer</span><select id="ppqTasteDesigner"><option value="">Add a designer</option>${o.designers.filter(d => !m.designers.includes(d)).map(d => `<option>${esc(d)}</option>`).join('')}</select></label>
+      <p class="ppq-taste__q">New or pre-owned</p>${seg('cond', m.cond, [['', 'Both'], ['new', 'New'], ['preloved', 'Pre-owned']])}
+      <p class="ppq-taste__q">Pieces for</p>${seg('who', m.who, [['', 'Everyone'], ['women', 'Women'], ['men', 'Men']])}
+      <p class="ppq-taste__q">Most you would pay for one piece</p>
+      <label class="ppq-taste__pick"><span class="ppq-vh">Budget</span><select id="ppqTasteBudget"><option value="0">Any price</option>${BUDGETS.map(b => `<option value="${b}"${m.budget === b ? ' selected' : ''}>${esc(money0(b, SHOP_CURRENCY))}</option>`).join('')}</select></label>
+      ${ask ? `<div class="ppq-taste__ask"><p>${ask === 'off' ? 'Switch off and delete what we learnt?' : 'Delete what we learnt and start again?'}</p><div class="ppq-row"><button type="button" class="ppq-btn" data-act="${ask === 'off' ? 'taste-off-yes' : 'taste-reset-yes'}">Yes, delete</button><button type="button" class="ppq-btn ppq-ghost" data-act="taste-keep">Keep it</button></div></div>`
+        : `<div class="ppq-taste__end"><button type="button" class="ppq-link" data-act="taste-reset">Start again</button><button type="button" class="ppq-link" data-act="taste-off">Switch off and delete</button></div>`}
+      <p class="ppq-hint">We keep words, never your photos. Switching off deletes what we learnt.</p></div>`;
+    paintForYou();
+    refocus();
+  }
+  // What the shopper sets by hand is saved as they tap, then the picks are loaded again.
+  let mineTimer = 0, mineSeq = 0;
+  function setMine(change) {
+    const t = st.tasteCard;
+    if (!t || !t.on) return;
+    change(t.mine);
+    renderTaste();
+    clearTimeout(mineTimer);
+    const seq = ++mineSeq, mine = t.mine;
+    mineTimer = setTimeout(async () => {
+      try {
+        await tasteCall({ action: 'set', mine });
+        // A tap made while this was saving stays on screen; its own save follows.
+        if (seq !== mineSeq && st.tasteCard && st.tasteCard.on) st.tasteCard.mine = mine;
+        st.fy = { status: 'idle', pieces: [] };
+      } catch { toast("Couldn't save that. Try again."); }
+      if (seq !== mineSeq) return;
+      if (st.drawer === 'taste' && !$('ppqDrawer').hidden) renderTaste();
+      paintForYou();
+      loadForYou(true);
+    }, 700);
+  }
+  async function tasteSwitch(action) {
+    st.tasteAsk = '';
+    try {
+      await tasteCall({ action });
+      st.fy = { status: 'idle', pieces: [] };
+      toast(action === 'on' ? 'Taste learning is on' : action === 'off' ? 'Switched off and deleted' : 'Started again');
+    } catch (e) { toast(message(e)); }
+    if (st.drawer === 'taste') renderTaste();
+    renderMain();
+    paintForYou();
+  }
+  // Opening a listing at its shop says the shopper likes it. Only sent while the switch is on.
+  function noteOpen(e) {
+    const a = e.target.closest && e.target.closest('a[data-open]');
+    if (!a || !st.taste.on || !(root.contains(a) || a.closest('.ppq-fy'))) return;
+    const id = a.dataset.open, r = st.results[st.active];
+    const found = ((r && r.deals) || []).find(d => d.id === id);
+    const d = found || st.fy.pieces.find(x => x.id === id);
+    if (!d) return;
+    const it = found ? st.items[st.active] : null;
+    fetch(API + '/api/taste', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TOKEN },
+      body: JSON.stringify({ action: 'open', deal: { title: d.title, source: d.source, price: d.price, currency: d.currency, condition: d.condition, group: d.group, preloved: d.preloved, designer: d.designer },
+        item: it ? { category: it.category, color: it.color, hex: it.hex, pattern: it.pattern, styles: it.styles, gender: it.gender } : undefined }) }).catch(() => {});
+  }
+  document.addEventListener('click', noteOpen, true);
+  document.addEventListener('auxclick', noteOpen, true);
+  // Outside the finder: "Your taste" buttons, and the hearts in the "For you" row on the page.
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-ppq-taste]');
+    if (t && !root.contains(t)) { e.preventDefault(); if (st.session && st.session.loggedIn) openDrawer('taste'); else if (st.session) askToJoin(); return; }
+    const h = e.target.closest && e.target.closest('.ppq-fy [data-act="save"]');
+    if (h && !root.contains(h)) toggleSave(h.dataset.id);
+  });
 
   /* ---------- "Ask our shops" ---------- */
   // The copy for the team's inbox, sent through the shop's contact form.
@@ -761,8 +938,8 @@
   let lastFocus = null;
   function openDrawer(kind) {
     st.drawer = kind;
-    $('ppqSavedTitle').textContent = kind === 'requests' ? 'Your requests' : kind === 'ask' ? 'Ask for a piece' : 'Saved';
-    if (kind === 'requests') { renderRequests(); loadRequests(); } else if (kind === 'ask') renderAsk(); else renderSaved();
+    $('ppqSavedTitle').textContent = kind === 'requests' ? 'Your requests' : kind === 'ask' ? 'Ask for a piece' : kind === 'taste' ? 'Your taste' : 'Saved';
+    if (kind === 'requests') { renderRequests(); loadRequests(); } else if (kind === 'ask') renderAsk(); else if (kind === 'taste') { st.tasteAsk = ''; renderTaste(); loadTaste(); } else renderSaved();
     const was = $('ppqDrawer').hidden;
     $('ppqDrawer').hidden = false;
     if (was) lastFocus = document.activeElement !== document.body ? document.activeElement : lastFocus;
@@ -792,6 +969,14 @@
     else if (a === 'requests') openDrawer('requests');
     else if (a === 'ask') openDrawer('ask');
     else if (a === 'req-close') closeRequest(b.dataset.id);
+    else if (a === 'taste') openDrawer('taste');
+    else if (a === 'taste-on') tasteSwitch('on');
+    else if (a === 'taste-off' || a === 'taste-reset') { st.tasteAsk = a === 'taste-off' ? 'off' : 'reset'; renderTaste(); const y = root.querySelector('.ppq-taste__ask .ppq-btn'); if (y) y.focus(); }
+    else if (a === 'taste-keep') { st.tasteAsk = ''; renderTaste(); }
+    else if (a === 'taste-off-yes') tasteSwitch('off');
+    else if (a === 'taste-reset-yes') tasteSwitch('reset');
+    else if (a === 'taste-pick') { const k = b.dataset.k, v = b.dataset.v; setMine(m => { m[k] = m[k].includes(v) ? m[k].filter(x => x !== v) : [...m[k], v]; }); }
+    else if (a === 'taste-one') { const k = b.dataset.k, v = b.dataset.v; setMine(m => { m[k] = v; }); }
     else if (a === 'close') closeSaved();
   });
   // "Upload a photo" buttons elsewhere on the page (such as the one on the homepage photo) carry
@@ -824,6 +1009,8 @@
     else if (e.target.id === 'ppqSale') { st.saleOnly = e.target.checked; renderDeals(); }
     else if (e.target.id === 'ppqHigh') { st.hideHigh = e.target.checked; renderDeals(); }
     else if (e.target.id === 'ppqSourcePic') st.askPic = e.target.checked;
+    else if (e.target.id === 'ppqTasteDesigner') { const v = e.target.value; if (v) setMine(m => { if (!m.designers.includes(v)) m.designers = [...m.designers, v]; }); }
+    else if (e.target.id === 'ppqTasteBudget') { const v = Number(e.target.value) || 0; setMine(m => { m.budget = v; }); }
   });
   root.addEventListener('input', e => {
     if (e.target.id === 'ppqRateNote') st.rateDraft = e.target.value;
@@ -863,6 +1050,13 @@
     st.view = data.loggedIn ? (data.left > 0 || st.items.length ? 'results' : 'limit') : 'login';
     render();
     welcomeBack();
+    // The "For you" row on the page loads when the shopper scrolls near it.
+    paintForYou();
+    const row = [...document.querySelectorAll('[data-ppq-foryou]')].find(el => !root.contains(el));
+    if (row && st.taste.ready) {
+      if ('IntersectionObserver' in window) { const io = new IntersectionObserver(list => { if (list.some(x => x.isIntersecting)) { io.disconnect(); loadForYou(); } }, { rootMargin: '600px 0px' }); io.observe(row); }
+      else loadForYou();
+    }
   }).catch(e => {
     st.err = e.status === 401 ? 'This page has been open a long time. Reload it to continue.' : message(e);
     st.view = 'error';

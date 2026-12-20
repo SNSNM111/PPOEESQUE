@@ -67,7 +67,7 @@
           <button type="button" class="ppq-btn" data-act="upload" id="ppqUpBtn">Upload a photo</button>
           <form class="ppq-linkform" id="ppqLinkForm" novalidate>
             <label class="ppq-vh" for="ppqLinkIn">Paste a link to a post or a shop page</label>
-            <input id="ppqLinkIn" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Or paste an Instagram, TikTok or shop link">
+            <input id="ppqLinkIn" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Or paste a link to a look">
             <button type="submit" class="ppq-btn ppq-ghost" id="ppqLinkBtn">Search</button>
           </form>
           <p class="ppq-linkmsg" id="ppqLinkMsg" role="status" hidden></p>

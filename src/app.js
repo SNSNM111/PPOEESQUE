@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { missingSettings } from './config.js';
-import { verifyToken, verifyAppToken, makeToken, makeAppToken, checkRatingsKey } from './token.js';
+import { verifyToken, verifyAppToken, makeToken, makeAppToken, checkRatingsKey, mailSig } from './token.js';
 import { searchLinks } from './links.js';
 import { approx, currencyFor } from './fx.js';
 import { mockListingSvg } from './mock.js';
@@ -14,6 +14,7 @@ import { createEdit } from './edit.js';
 import { createTaste, prefer as tasteOrder } from './taste.js';
 import { createAlerts } from './alerts.js';
 import { createLinkImage } from './linkimage.js';
+import { createMailer } from './mailer.js';
 
 // The Find the look API as one fetch handler, so the same code runs on Cloudflare Workers and on Node.
 // The widget's files (public/) are served next to it: by Cloudflare's static assets, or by server.js.
@@ -43,6 +44,8 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
   let apiBase = config.apiUrl || '';
   const alerts = createAlerts({ db, catalog: sources.find(s => typeof s.lookup === 'function'),
     toEur: (p, c) => approx(p, c, 'EUR') ?? NaN, site: `https://${config.shopDomain}`, api: () => apiBase, now: () => now().getTime() });
+  // Price alert emails (mailer.js): only for shoppers who turn them on, once RESEND_API_KEY is set.
+  const mailer = createMailer({ config, db, ...(fetchImpl ? { fetchImpl } : {}), now: () => now().getTime(), site: `https://${config.shopDomain}`, api: () => apiBase });
   const listings = createListings({ config, db, now: () => now().getTime(),
     onLive: l => alerts.onListing(l).catch(err => console.error(`[alerts] new pre-loved piece: ${err.message}`)) });
   // Paste a link: the picture behind a post or a shop page, for the photo search (linkimage.js).
@@ -366,8 +369,13 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
 
     // Price alerts: the list (opening it marks them seen), the switch, removing one.
     async '/api/alerts'(user, body) {
-      const r = await alerts.api(user, body);
-      return json(r.status, r.data);
+      // action "email": turn price alert emails on (with the signed account email) or off.
+      if (body.action === 'email') {
+        const bad = await mailer.setPrefs(user, body);
+        if (bad) return json(bad.status, bad.data);
+      }
+      const r = await alerts.api(user, body.action === 'email' ? { action: 'list', markSeen: false } : body);
+      return json(r.status, r.status === 200 ? { ...r.data, email: await mailer.brief(user.customerId) } : r.data);
     },
 
     // Paste a link: the picture of an Instagram, TikTok or Pinterest post, or of a shop's page, which
@@ -471,14 +479,18 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       if (pathname === '/alerts/run') {
         if (!checkRatingsKey(searchParams.get('key'), config.tokenSecret)) return json(404, { error: 'not_found' });
         const ran = await alerts.run({ batch: Math.min(25, Math.max(1, Number(searchParams.get('n')) || 12)) });
-        return json(200, { ...ran, ...await db.alertTotals() });
+        return json(200, { ...ran, mail: await mailer.run(), ...await db.alertTotals() });
+      }
+      // "Stop these emails" in a price alert email (and mail apps' one-click unsubscribe).
+      if (pathname === '/alerts/unsubscribe' && (req.method === 'GET' || req.method === 'POST')) {
+        return mailer.unsubscribe(req.method, searchParams.get('c'), searchParams.get('k'));
       }
       if (pathname === '/health') {
         const photoSearch = budget && await budget.paused() ? 'paused for this month' : 'on';
         // Loads the shop's products in the background if they are missing or old.
         const loading = catalog.list(ctx?.waitUntil?.bind(ctx)).catch(() => {});
         ctx?.waitUntil?.(loading);
-        return json(200, { ok: true, mock: config.mock, shopProducts: catalog.size(), shopProductsError: catalog.lastError?.() || undefined, photoSearch, missingSettings: missingSettings(config),
+        return json(200, { ok: true, mock: config.mock, shopProducts: catalog.size(), shopProductsError: catalog.lastError?.() || undefined, photoSearch, emailAlerts: mailer.ready ? 'on' : 'off (RESEND_API_KEY not set)', missingSettings: missingSettings(config),
           // Which outside shops are switched on (their keys are set), and who gets each.
           sources: await Promise.all(sources.map(async s => ({ name: s.name, for: s.forUser ? (config.lens.forAll ? 'everyone' : 'members') : 'everyone', ...(s.affiliate ? { commission: true } : {}), ...(s.left ? { leftThisMonth: await s.left().catch(() => undefined) } : {}) }))) });
       }
@@ -499,9 +511,12 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       return json(404, { error: 'not_found' });
     },
 
-    /** The hourly schedule (Cloudflare Cron Trigger; server.js on Node): one round of price checks. */
+    /** The hourly schedule (Cloudflare Cron Trigger; server.js on Node): one round of price checks, then alert emails. */
     async scheduled() {
-      try { return await alerts.run(); } catch (err) { console.error(`[alerts] ${err.message}`); return null; }
+      let ran = null, mail = null;
+      try { ran = await alerts.run(); } catch (err) { console.error(`[alerts] ${err.message}`); }
+      try { mail = await mailer.run(); } catch (err) { console.error(`[mail] ${err.message}`); }
+      return { ...ran, mail };
     }
   };
 }
@@ -514,7 +529,7 @@ function devPage(config, q, now) {
   return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Find the look (dev)</title>
 <link rel="stylesheet" href="/widget.css"><style>body{margin:0;font-family:Geist,'Helvetica Neue',Arial,sans-serif;color:#000}header{display:flex;justify-content:center;align-items:center;height:64px;border-bottom:1px solid #e4e4e4;font-size:16px;font-weight:500;letter-spacing:.34em}main{padding:48px 3.4vw}h1{font-weight:400;font-size:clamp(46px,8.2vw,132px);line-height:.9;letter-spacing:-.045em;margin:0 0 18px}main>p{color:#6f6f6f;font-size:14px;margin:0 0 48px}</style></head>
 <body><header>PPOEESQUE</header><main><h1>Find the look</h1><p>Local test page. Customer ${anon ? 'not signed in' : member ? '1001, member' : '1001, free plan'}.</p>
-<div id="ppq-finder" data-api="" data-token="${token}" data-login="#login" data-membership="#membership" data-currency="EUR" data-source="${['members', 'off'].includes(q.get('source')) ? q.get('source') : 'all'}"></div>
+<div id="ppq-finder" data-api="" data-token="${token}"${anon ? '' : ` data-email="shopper@example.com" data-email-sig="${mailSig(1001, 'shopper@example.com', config.tokenSecret)}"`} data-login="#login" data-membership="#membership" data-currency="EUR" data-source="${['members', 'off'].includes(q.get('source')) ? q.get('source') : 'all'}"></div>
 <div data-ppq-foryou hidden style="margin-top:96px"></div></main>
 <form id="ppq-source-form" method="post" action="/dev/contact" hidden>${q.get('contact_posted') === 'true' ? '<span data-ppq-sent></span>' : ''}<input type="hidden" name="form_type" value="contact"><input type="hidden" name="contact[email]" value="dev@example.test"><input type="hidden" name="contact[Request]" value="Source it for me"><textarea name="contact[body]"></textarea></form>
 <script src="/widget.js" defer></script></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });

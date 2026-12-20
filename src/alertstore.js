@@ -5,6 +5,9 @@
 //     state: '' while for sale, 'sold' when the shop shows it sold out, 'gone' when it was removed.
 //   price_alerts: what we told the shopper, newest first; seen once they open their list.
 //   alert_prefs: only for shoppers who switched alerts off (or on again).
+//   alert_email: only for shoppers who asked for emails too: their shop account's address (checked
+//     with a signature from the theme), whether emails are on, the newest alert already emailed
+//     (upto) and when the last email went. mail_log counts emails per day, for the daily cap.
 
 const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS price_watch (customer TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, price REAL NOT NULL, currency TEXT NOT NULL, now REAL, low REAL, state TEXT NOT NULL DEFAULT \'\', checked INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, PRIMARY KEY (customer, id))',
@@ -12,7 +15,9 @@ const SCHEMA = [
   'CREATE INDEX IF NOT EXISTS price_watch_id ON price_watch (id)',
   'CREATE TABLE IF NOT EXISTS price_alerts (n INTEGER PRIMARY KEY AUTOINCREMENT, customer TEXT NOT NULL, watch TEXT NOT NULL, kind TEXT NOT NULL, price REAL NOT NULL, url TEXT NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0)',
   'CREATE INDEX IF NOT EXISTS price_alerts_customer ON price_alerts (customer, n)',
-  'CREATE TABLE IF NOT EXISTS alert_prefs (customer TEXT PRIMARY KEY, off INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)'
+  'CREATE TABLE IF NOT EXISTS alert_prefs (customer TEXT PRIMARY KEY, off INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS alert_email (customer TEXT PRIMARY KEY, email TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0, upto INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS mail_log (day TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)'
 ];
 
 const KEEP_ALERTS = 60; // per shopper; older ones are deleted
@@ -99,14 +104,49 @@ export function createAlertStore(sql) {
     setAlertsOff: (customer, off, at) => {
       sql.run('INSERT INTO alert_prefs (customer, off, updated) VALUES (?, ?, ?) ON CONFLICT (customer) DO UPDATE SET off = excluded.off, updated = excluded.updated', customer, off ? 1 : 0, at);
     },
+    /** Email alerts: { email, on, upto, sent } or null if the shopper never asked for emails. */
+    emailPrefs: customer => {
+      const r = sql.get('SELECT email, enabled, upto, sent FROM alert_email WHERE customer = ?', customer);
+      return r ? { email: r.email, on: !!r.enabled, upto: Number(r.upto), sent: Number(r.sent) } : null;
+    },
+    /** Turns emails on or off; a new address replaces the old one. */
+    setEmailPrefs: (customer, email, on, at) => {
+      if (email) {
+        sql.run(`INSERT INTO alert_email (customer, email, enabled, updated) VALUES (?, ?, ?, ?)
+          ON CONFLICT (customer) DO UPDATE SET email = excluded.email, enabled = excluded.enabled, updated = excluded.updated`, customer, email, on ? 1 : 0, at);
+      } else {
+        sql.run('UPDATE alert_email SET enabled = ?, updated = ? WHERE customer = ?', on ? 1 : 0, at, customer);
+      }
+    },
+    /**
+     * Shoppers to email now: emails and alerts on, nothing emailed since `before`, and at least one alert
+     * they haven't seen on the site or in the app that wasn't emailed yet. Least recently emailed first.
+     */
+    mailDue: (before, limit = 4) => sql.all(`SELECT e.customer, e.email, e.upto FROM alert_email e
+        WHERE e.enabled = 1 AND e.sent < ?
+          AND NOT EXISTS (SELECT 1 FROM alert_prefs p WHERE p.customer = e.customer AND p.off = 1)
+          AND EXISTS (SELECT 1 FROM price_alerts a WHERE a.customer = e.customer AND a.n > e.upto AND a.seen = 0)
+        ORDER BY e.sent LIMIT ?`, before, limit)
+      .map(r => ({ customer: r.customer, email: r.email, upto: Number(r.upto) })),
+    /** The alerts for one email: not seen and not emailed yet, newest first. */
+    alertsToMail: (customer, upto, limit = 6) => sql.all('SELECT n, watch, kind, price, url, data, created FROM price_alerts WHERE customer = ? AND n > ? AND seen = 0 ORDER BY n DESC LIMIT ?', customer, upto, limit)
+      .map(r => ({ n: Number(r.n), watch: r.watch, kind: r.kind, price: Number(r.price), url: r.url, ...JSON.parse(r.data), at: Number(r.created) })),
+    /** After an email went: remembers the newest alert in it and when it went, and counts it for the day. */
+    markMailed: (customer, upto, at, day) => {
+      sql.run('UPDATE alert_email SET upto = MAX(upto, ?), sent = ? WHERE customer = ?', upto, at, customer);
+      sql.run('INSERT INTO mail_log (day, n) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET n = n + 1', day);
+    },
+    mailCount: day => Number(sql.get('SELECT n FROM mail_log WHERE day = ?', day)?.n || 0),
     /** For the owner's check: how many pieces are watched and alerts sent. */
     alertTotals: () => ({
       watched: Number(sql.get('SELECT COUNT(*) AS n FROM price_watch').n),
       shoppers: Number(sql.get('SELECT COUNT(DISTINCT customer) AS n FROM price_watch').n),
-      alerts: Number(sql.get('SELECT COUNT(*) AS n FROM price_alerts').n)
+      alerts: Number(sql.get('SELECT COUNT(*) AS n FROM price_alerts').n),
+      emailShoppers: Number(sql.get('SELECT COUNT(*) AS n FROM alert_email WHERE enabled = 1').n)
     })
   };
 }
 
 export const ALERT_METHODS = ['watch', 'unwatch', 'watchSaved', 'claimDue', 'watchersOf', 'watchesAll', 'recordChecks', 'watchStates', 'watchCount',
-  'alertsFor', 'freshAlerts', 'seeAlerts', 'dropAlert', 'alertsOff', 'setAlertsOff', 'alertTotals'];
+  'alertsFor', 'freshAlerts', 'seeAlerts', 'dropAlert', 'alertsOff', 'setAlertsOff', 'alertTotals',
+  'emailPrefs', 'setEmailPrefs', 'mailDue', 'alertsToMail', 'markMailed', 'mailCount'];

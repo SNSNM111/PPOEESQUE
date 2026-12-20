@@ -40,6 +40,21 @@ export function verifyAppToken(token, secret, ttlSeconds, nowSeconds = Date.now(
   return { customerId: cid, member: mem === '1', app: true };
 }
 
+// The theme also signs the shopper's account email, so price alert emails only ever go to the address
+// of the shop account that asked for them: "<hex HMAC-SHA256 of 'mail.<customer id>.<email>'>".
+export const mailSig = (customerId, email, secret) => sign(`mail.${customerId}.${email}`, secret);
+export function checkMailSig(customerId, email, sig, secret) {
+  if (!secret || !customerId || typeof email !== 'string' || typeof sig !== 'string' || !/^[0-9a-f]{64}$/.test(sig)) return false;
+  return crypto.timingSafeEqual(Buffer.from(mailSig(customerId, email, secret)), Buffer.from(sig));
+}
+
+/** The key in a price alert email's "Stop these emails" link, for one shopper. */
+export const unsubKey = (customerId, secret) => sign(`unsub.${customerId}`, secret).slice(0, 32);
+export function checkUnsubKey(customerId, key, secret) {
+  if (!secret || !/^[1-9]\d{0,19}$/.test(String(customerId || '')) || typeof key !== 'string' || key.length !== 32) return false;
+  return crypto.timingSafeEqual(Buffer.from(unsubKey(customerId, secret)), Buffer.from(key));
+}
+
 /** The key in the link to the owner's private ratings page, made from the same secret. */
 export function ratingsKey(secret) {
   return secret ? sign('ppoeesque-ratings-page', secret).slice(0, 32) : '';

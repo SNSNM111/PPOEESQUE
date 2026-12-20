@@ -21,6 +21,16 @@ export function loadConfig(env = process.env) {
     // This server's own address, for links made outside a request (the hourly price-alert check).
     apiUrl: String(env.API_URL || '').replace(/\/+$/, ''),
     shopCurrency: env.SHOP_CURRENCY || 'EUR',
+    // Price alert emails (optional): sent through Resend once RESEND_API_KEY is set and the sending
+    // domain is checked in Resend. EMAIL_DAILY_MAX stays under Resend's free 100 a day.
+    email: {
+      key: env.RESEND_API_KEY || '',
+      from: env.EMAIL_FROM || 'PPOEESQUE <alerts@ppoeesque.com>',
+      replyTo: env.EMAIL_REPLY_TO || '',
+      dailyMax: num(env.EMAIL_DAILY_MAX, 90),
+      // The business's postal address for the bottom of each email, once there is one.
+      address: env.EMAIL_ADDRESS || ''
+    },
     allowedOrigins: list(env.ALLOWED_ORIGINS || 'https://ppoeesque.com,https://www.ppoeesque.com,https://1smwvb-gh.myshopify.com'),
     freeSearches: num(env.FREE_SEARCHES_PER_MONTH, 3),
     memberSearches: num(env.MEMBER_SEARCHES_PER_MONTH, 100),

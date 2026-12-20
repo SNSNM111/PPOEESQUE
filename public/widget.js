@@ -7,6 +7,8 @@
 
   const API = (root.dataset.api || '').replace(/\/$/, '');
   const TOKEN = root.dataset.token || '';
+  // The shopper's account email, signed by the theme: only sent when they turn on price alert emails.
+  const EMAIL = root.dataset.email || '', EMAIL_SIG = root.dataset.emailSig || '';
   const LOGIN = root.dataset.login || '/account/login';
   const REGISTER = root.dataset.register || '/account/register';
   // Membership is only offered when it helps: when a shopper runs out of searches, and on the
@@ -49,7 +51,7 @@
     reqs: null, reqNews: { open: 0, fresh: 0, all: 0 }, askNote: '', askBudget: '', askPic: false, drawer: 'saved',
     taste: { on: false, ready: false, points: 0, need: 5 }, tasteCard: null, tasteOpts: null, tasteErr: '', tasteAsk: '', fy: { status: 'idle', pieces: [] },
     // Price alerts on saved pieces: on unless switched off; fresh: alerts not seen yet; list once loaded.
-    alerts: { on: true, fresh: 0, list: null, err: '' }, linkBusy: false };
+    alerts: { on: true, fresh: 0, list: null, err: '', email: { ready: false, on: false, address: '' } }, linkBusy: false };
 
   root.innerHTML = `
   <div class="ppq">
@@ -558,14 +560,34 @@
     const note = a.on ? 'We check your saved pieces every day.' : 'Price alerts are off.';
     const alerts = !rows.length && !list.length ? '' : `<h3 class="ppq-dsub">Price alerts</h3>${list.map(alertRow).join('')}
       ${a.on && a.list && !list.length ? '<p class="ppq-hint">No price drops yet.</p>' : ''}${a.err ? `<p class="ppq-hint">${esc(a.err)}</p>` : ''}
-      <p class="ppq-alerts__note"><span>${esc(note)}</span><button type="button" class="ppq-link" data-act="alerts-switch">${a.on ? 'Turn off' : 'Turn on'}</button></p>`;
+      <p class="ppq-alerts__note"><span>${esc(note)}</span><button type="button" class="ppq-link" data-act="alerts-switch">${a.on ? 'Turn off' : 'Turn on'}</button></p>${emailRow()}`;
     $('ppqSavedList').innerHTML = alerts + (rows.length ? `<h3 class="ppq-dsub">Saved pieces <span>${rows.length}</span></h3>${rows.map(savedRow).join('')}`
       : '<p class="ppq-hint">Nothing saved yet. Tap the heart on any listing to keep it here. If it gets cheaper, we tell you here.</p>');
+  }
+  // Price alert emails: offered once the email service is set up, to the shop account's own address.
+  function emailRow() {
+    const a = st.alerts, m = a.email || {}, address = m.address || EMAIL;
+    if (!a.on || !m.ready || (!m.on && !address)) return '';
+    return `<p class="ppq-alerts__note ppq-alerts__mail"><span>${m.on ? `Emails go to <b>${esc(address)}</b>, at most once a day.` : 'Get them by email too, at most once a day.'}</span>
+      <button type="button" class="ppq-link" data-act="alerts-email">${m.on ? 'Stop emails' : 'Email me'}</button></p>`;
+  }
+  const alertsFrom = d => ({ on: !!d.on, fresh: 0, list: Array.isArray(d.alerts) ? d.alerts : [], err: '',
+    email: d.email && typeof d.email.ready === 'boolean' ? d.email : st.alerts.email });
+  async function alertsEmail() {
+    const on = !(st.alerts.email && st.alerts.email.on);
+    try {
+      const d = await call('/api/alerts', { action: 'email', on, ...(on && EMAIL ? { email: EMAIL, emailSig: EMAIL_SIG } : {}) });
+      st.alerts = alertsFrom(d);
+      toast(on ? `We'll email ${st.alerts.email.address || 'you'} when a saved piece gets cheaper.` : "Emails stopped. Your alerts still show here.");
+    } catch (e) {
+      toast(['email_needed', 'email_check'].includes(e.message) ? 'Please sign in again to turn on emails.' : message(e));
+    }
+    if (!$('ppqDrawer').hidden && st.drawer === 'saved') renderSaved();
   }
   async function loadAlerts() {
     try {
       const d = await call('/api/alerts', { action: 'list' });
-      st.alerts = { on: !!d.on, fresh: 0, list: Array.isArray(d.alerts) ? d.alerts : [], err: '' };
+      st.alerts = alertsFrom(d);
     } catch (e) { st.alerts.err = st.alerts.list ? '' : message(e); }
     renderBar();
     if (!$('ppqDrawer').hidden && st.drawer === 'saved') renderSaved();
@@ -574,7 +596,7 @@
     const on = !st.alerts.on;
     try {
       const d = await call('/api/alerts', { action: 'switch', on, markSeen: false });
-      st.alerts = { on: !!d.on, fresh: 0, list: Array.isArray(d.alerts) ? d.alerts : [], err: '' };
+      st.alerts = alertsFrom(d);
       toast(on ? "Price alerts are on. We'll tell you when a saved piece gets cheaper." : 'Price alerts are off.');
     } catch (e) { toast(message(e)); }
     renderBar();
@@ -1071,6 +1093,7 @@
     else if (a === 'save' || a === 'unsave') toggleSave(b.dataset.id);
     else if (a === 'saved') openSaved();
     else if (a === 'alerts-switch') alertsSwitch();
+    else if (a === 'alerts-email') alertsEmail();
     else if (a === 'requests') openDrawer('requests');
     else if (a === 'ask') openDrawer('ask');
     else if (a === 'req-close') closeRequest(b.dataset.id);
@@ -1166,7 +1189,11 @@
     render();
     welcomeBack();
     // Saved pieces that got cheaper since the last visit.
-    if (st.alerts.on && st.alerts.fresh > 0) setTimeout(() => toast(`${st.alerts.fresh === 1 ? 'A new price drop' : `${st.alerts.fresh} new price drops`} on your saved pieces. Open Saved to see.`), 900);
+    // The "See your saved pieces" button in a price alert email opens Saved straight away.
+    if (location.hash === '#saved' && data.loggedIn) {
+      history.replaceState(null, '', location.pathname + location.search);
+      openSaved();
+    } else if (st.alerts.on && st.alerts.fresh > 0) setTimeout(() => toast(`${st.alerts.fresh === 1 ? 'A new price drop' : `${st.alerts.fresh} new price drops`} on your saved pieces. Open Saved to see.`), 900);
     // The "For you" row on the page loads when the shopper scrolls near it.
     paintForYou();
     const row = [...document.querySelectorAll('[data-ppq-foryou]')].find(el => !root.contains(el));

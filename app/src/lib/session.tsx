@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { ApiError, call } from './api';
-import { readToken, writeToken } from './storage';
+import { readToken, readValue, writeToken, writeValue } from './storage';
 import { SHOP } from './config';
 import type { AlertsBrief, Deal, Item, Plan, Session, TasteBrief } from './types';
 
@@ -20,7 +20,7 @@ type Ctx = {
   toast: string;
   showToast: (t: string) => void;
   signIn: () => Promise<void>;
-  finishSignIn: (shopToken: string) => Promise<boolean>;
+  finishSignIn: (shopToken: string, mail?: MailProof | null) => Promise<boolean>;
   signOut: () => Promise<void>;
   api: <T>(path: string, body: object) => Promise<T>;
   setPlan: (p: Partial<Plan>) => void;
@@ -41,6 +41,18 @@ export const tokenIn = (url: string | null | undefined) => {
   return m ? decodeURIComponent(m[1]) : '';
 };
 
+/** The shop account's email, signed by the shop, for price alert emails. Kept on the phone only. */
+export type MailProof = { email: string; sig: string };
+const MAIL_KEY = 'ppq_mail';
+export const mailIn = (url: string | null | undefined): MailProof | null => {
+  const e = /[#&?]email=([^&#]+)/.exec(url || ''), s = /[#&?]esig=([0-9a-f]{64})(?:[&#]|$)/.exec(url || '');
+  if (!e || !s) return null;
+  try { return { email: decodeURIComponent(e[1]), sig: s[1] }; } catch { return null; }
+};
+export async function readMail(): Promise<MailProof | null> {
+  try { const v = JSON.parse((await readValue(MAIL_KEY)) || 'null'); return v && typeof v.email === 'string' && typeof v.sig === 'string' ? v : null; } catch { return null; }
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<Session>(SIGNED_OUT);
@@ -58,6 +70,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     token.current = null;
     await writeToken(null);
+    await writeValue(MAIL_KEY, null);
     setSession(SIGNED_OUT);
     setSaved(new Map());
   }, []);
@@ -90,11 +103,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     })();
   }, [load]);
 
-  const finishSignIn = useCallback(async (shopToken: string) => {
+  const finishSignIn = useCallback(async (shopToken: string, mail?: MailProof | null) => {
     try {
       const { token: appToken } = await call<{ token: string }>('/api/app-token', {}, shopToken);
       token.current = appToken;
       await writeToken(appToken);
+      if (mail) await writeValue(MAIL_KEY, JSON.stringify(mail));
       await load();
       showToast("You're signed in");
       return true;
@@ -113,7 +127,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const r = await WebBrowser.openAuthSessionAsync(`${SHOP}/?view=app-login&return=${encodeURIComponent(NATIVE_RETURN)}`, NATIVE_RETURN);
     if (r.type === 'success') {
       const t = tokenIn(r.url);
-      if (t) await finishSignIn(t);
+      if (t) await finishSignIn(t, mailIn(r.url));
     }
   }, [finishSignIn]);
 

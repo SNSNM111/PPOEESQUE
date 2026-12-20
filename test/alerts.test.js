@@ -101,7 +101,7 @@ test('saving a piece watches its price; a lower price shows in the alerts list',
   // Checked again only after 20 hours, and the same price isn't told twice.
   assert.equal((await run()).checked, 0);
   clock += 21 * 3_600_000;
-  assert.deepEqual(await run(), { checked: 1, told: 0, watched: 1, shoppers: 1, alerts: 1 });
+  assert.deepEqual(await run(), { checked: 1, told: 0, watched: 1, shoppers: 1, alerts: 1, emailShoppers: 0, mail: { sent: 0, ready: false } });
 
   // Next day: another shop has it for much less.
   clock += 21 * 3_600_000;

@@ -18,6 +18,13 @@
   if customer
     assign payload = customer.id | append: '.' | append: mem | append: '.' | append: ts
     assign sig = payload | hmac_sha256: section.settings.secret
+    comment
+      The account email, signed, for price alert emails if the shopper turns them on in the app.
+    endcomment
+    if customer.email != blank
+      assign mail_payload = 'mail.' | append: customer.id | append: '.' | append: customer.email
+      assign mail_sig = mail_payload | hmac_sha256: section.settings.secret
+    endif
   endif
   if routes.account_login_url contains 'customer_authentication'
     assign login_base = '/customer_authentication/login?locale=' | append: request.locale.iso_code | append: '&region_country=' | append: localization.country.iso_code | append: '&return_to='
@@ -48,7 +55,8 @@
       return;
     }
     {%- if customer and section.settings.secret != blank %}
-      const to = ret + '#token=' + encodeURIComponent({{ payload | append: '.' | append: sig | json }});
+      const to = ret + '#token=' + encodeURIComponent({{ payload | append: '.' | append: sig | json }})
+        {%- if mail_sig != blank %} + '&email=' + encodeURIComponent({{ customer.email | json }}) + '&esig=' + {{ mail_sig | json }}{% endif %};
       back.href = to;
       back.hidden = false;
       location.replace(to);

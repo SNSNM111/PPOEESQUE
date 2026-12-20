@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { Title } from '../ui/Text';
 import { Logo } from '../ui/Chrome';
 import { GUTTER } from '../ui/theme';
-import { tokenIn, useSession } from '../lib/session';
+import { mailIn, tokenIn, useSession } from '../lib/session';
 
 /** Where the shop's sign-in sends the shopper back to, with the token after "#token=". */
 export default function Login() {
@@ -15,12 +15,12 @@ export default function Login() {
   useEffect(() => {
     if (done.current) return;
     const href = Platform.OS === 'web' ? window.location.href : url;
-    const t = tokenIn(href);
+    const t = tokenIn(href), mail = mailIn(href);
     if (!t && Platform.OS !== 'web' && !url) return; // the address isn't known yet
     done.current = true;
     if (Platform.OS === 'web') window.history.replaceState(null, '', window.location.pathname);
     (async () => {
-      if (t) await finishSignIn(t);
+      if (t) await finishSignIn(t, mail);
       router.replace('/');
     })();
   }, [url, finishSignIn]);

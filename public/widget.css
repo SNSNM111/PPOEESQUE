@@ -372,3 +372,5 @@
 .ppq-alerts__note{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:8px 0 0;color:var(--ppq-mut);font-size:13px}
 .ppq-alerts__note .ppq-link{flex:none;color:var(--ppq-ink)}
 .ppq-panel .ppq-dsub+.ppq-hint{padding-top:14px;margin:0}
+.ppq-alerts__mail{padding-top:6px}
+.ppq-alerts__mail b{font-weight:500;color:var(--ppq-ink);word-break:break-all}

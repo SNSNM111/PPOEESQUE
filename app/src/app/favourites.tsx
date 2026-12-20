@@ -10,7 +10,8 @@ import { useCardWidth } from '../ui/Results';
 import { Appear, Press, web } from '../ui/Motion';
 import { HeartIcon } from '../ui/Icons';
 import { C, F, GUTTER, em } from '../ui/theme';
-import { useSession } from '../lib/session';
+import { readMail, useSession, type MailProof } from '../lib/session';
+import { ApiError } from '../lib/api';
 import { useMarket } from '../lib/market';
 import { money } from '../lib/money';
 import { openPage } from '../lib/open';
@@ -19,11 +20,13 @@ import type { Alert } from '../lib/types';
 const KIND: Record<Alert['kind'], string> = { drop: 'Price drop', cheaper: 'Cheaper elsewhere', preloved: 'Now pre-loved' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const when = (at: number) => {
-  const d = new Date(at * 1000), days = Math.floor((Date.now() - d.getTime()) / 86400000);
-  return days < 1 ? 'Today' : days < 2 ? 'Yesterday' : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  // at: milliseconds, as the server stores it. Today and Yesterday go by the calendar, not by 24 hours.
+  const d = new Date(at), start = new Date(); start.setHours(0, 0, 0, 0);
+  const days = Math.ceil((start.getTime() - d.getTime()) / 86400000);
+  return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 };
 
-type AlertList = { on: boolean; watching: number; fresh: number; alerts: Alert[] };
+type AlertList = { on: boolean; watching: number; fresh: number; alerts: Alert[]; email?: { ready: boolean; on: boolean; address: string } };
 
 /** One alert: what changed, the price now with the old one struck, where and when. Tapping opens the listing. */
 function AlertRow({ a }: { a: Alert }) {
@@ -52,9 +55,10 @@ function AlertRow({ a }: { a: Alert }) {
 
 /** Favourites: every piece the shopper hearted, on the website or in the app, and pre-loved pieces they want. */
 export default function Favourites() {
-  const { session, saved, toggleSave, noteOpen, signIn, ready, api, setAlerts } = useSession();
+  const { session, saved, toggleSave, noteOpen, signIn, ready, api, setAlerts, showToast } = useSession();
   const [alerts, setList] = useState<AlertList | null>(null);
   const [busy, setBusy] = useState(false);
+  const [proof, setProof] = useState<MailProof | null>(null);
   const loadAlerts = useCallback(async (body: object = {}) => {
     try {
       const d = await api<AlertList>('/api/alerts', { action: 'list', ...body });
@@ -66,7 +70,23 @@ export default function Favourites() {
   const show = session.currency || 'EUR';
   const rows = [...saved.values()];
   const { wanted, loadWanted } = useMarket();
-  useFocusEffect(useCallback(() => { if (session.loggedIn) { loadWanted(); loadAlerts(); } }, [session.loggedIn, loadWanted, loadAlerts]));
+  useFocusEffect(useCallback(() => { if (session.loggedIn) { loadWanted(); loadAlerts(); readMail().then(setProof); } }, [session.loggedIn, loadWanted, loadAlerts]));
+  // Price alert emails: offered once the email service is set up, to the shop account's own address.
+  const mail = alerts?.email;
+  const emailFlip = async () => {
+    if (!mail || busy) return;
+    const turnOn = !mail.on;
+    if (turnOn && !mail.address && !proof) { showToast('Sign in once more to confirm your email.'); setTimeout(() => { signIn(); }, 1200); return; }
+    setBusy(true);
+    try {
+      const d = await api<AlertList>('/api/alerts', { action: 'email', on: turnOn, ...(turnOn && proof ? { email: proof.email, emailSig: proof.sig } : {}) });
+      setList(d);
+      showToast(turnOn ? `We'll email ${d.email?.address || 'you'} when a saved piece gets cheaper.` : 'Emails stopped. Your alerts still show here.');
+    } catch (e) {
+      showToast(e instanceof ApiError && ['email_needed', 'email_check'].includes(e.message) ? 'Sign in once more to confirm your email.' : "Couldn't change that. Try again.");
+    }
+    setBusy(false);
+  };
   const flip = async () => {
     if (!alerts || busy) return;
     setBusy(true);
@@ -106,6 +126,16 @@ export default function Favourites() {
                     <Text style={[s.switchB, (!alerts || busy) && { opacity: 0.4 }]}>{on ? 'Turn off' : 'Turn on'}</Text>
                   </Pressable>
                 </View>
+                {on && mail?.ready ? (
+                  <View style={[s.switchRow, { marginTop: 10 }]}>
+                    <Text style={s.switchT}>
+                      {mail.on ? <>Emails go to <Text style={s.mailTo}>{mail.address}</Text>, at most once a day.</> : 'Get them by email too, at most once a day.'}
+                    </Text>
+                    <Pressable onPress={emailFlip} disabled={busy} hitSlop={8} style={web({ cursor: 'pointer' })} accessibilityRole="button">
+                      <Text style={[s.switchB, busy && { opacity: 0.4 }]}>{mail.on ? 'Stop emails' : 'Email me'}</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
               </>
             ) : null}
             {wanted.length ? (
@@ -155,6 +185,7 @@ const s = StyleSheet.create({
   none: { marginTop: 10, fontFamily: F.regular, fontSize: 13, color: C.mut },
   switchRow: { marginTop: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   switchT: { flex: 1, fontFamily: F.regular, fontSize: 12, lineHeight: 17, color: C.mut },
+  mailTo: { fontFamily: F.medium, color: C.ink },
   switchB: { fontFamily: F.medium, fontSize: 12, color: C.ink, textDecorationLine: 'underline' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   empty: { alignItems: 'center', gap: 14, paddingTop: 56, paddingHorizontal: 10 },

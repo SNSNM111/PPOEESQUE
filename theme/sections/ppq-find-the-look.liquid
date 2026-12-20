@@ -59,6 +59,14 @@
   assign login_url = login_url | strip
   assign payload = cid | append: '.' | append: mem | append: '.' | append: ts
   assign sig = payload | hmac_sha256: section.settings.secret
+  comment
+    The shopper's account email, signed the same way, so price alert emails can only go to the
+    address of the account that turns them on (the server checks it). Only used if they do.
+  endcomment
+  if customer and customer.email != blank
+    assign mail_payload = 'mail.' | append: customer.id | append: '.' | append: customer.email
+    assign mail_sig = mail_payload | hmac_sha256: section.settings.secret
+  endif
 -%}
 {%- if section.settings.hero_image_on and part != 'rest' -%}
   {%- comment -%}
@@ -175,7 +183,7 @@
       <div
         id="ppq-finder"
         data-api="{{ api | escape }}"
-        data-token="{{ payload }}.{{ sig }}"
+        data-token="{{ payload }}.{{ sig }}"{% if mail_sig != blank %} data-email="{{ customer.email | escape }}" data-email-sig="{{ mail_sig }}"{% endif %}
         data-login="{{ login_url | escape }}"
         data-register="{{ login_url | escape }}"
         data-membership="{{ membership_url | escape }}"

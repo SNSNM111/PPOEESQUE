@@ -218,7 +218,12 @@ A signed-in shopper can let PPOEESQUE learn what they like and pick pieces for t
 - **Where shoppers see it:** the Saved drawer on the website ("Saved · 2 price drops", plus a short message when they come back) and Favourites in the app (with a dot on the Profile screen). The switch is under the alerts: "Turn off" / "Turn on".
 - **Cost:** nothing. It uses Shopify's free catalogue only: no Claude and no SerpApi. Pieces found through Google Shopping are re-checked against Shopify's catalogue by their words.
 - **Owner check:** `GET /alerts/run?key=<the ratings key>` runs one batch at once and shows how many pieces are watched.
-- **Email alerts** are not built yet: they need an email service (for example Resend) and records on the shop's domain.
+- **Email alerts:** shoppers can also get alerts by email ("Email me" under the alerts in Saved, and in the app's Favourites). Off until they turn it on; at most one email a day, only with alerts they haven't already seen; always to their own shop account's address (the theme signs it, so nobody can sign up someone else); every email has a "Stop these emails" link and the one-click unsubscribe header. Nothing is offered or sent until `RESEND_API_KEY` is set. To set it up:
+  1. Make a free account at resend.com. Under Domains, add `ppoeesque.com` (region: Ireland, eu-west-1).
+  2. Resend shows a few DNS records (a TXT record for `resend._domainkey`, and an MX and a TXT record for `send`). Add each in Shopify: Settings → Domains → ppoeesque.com → Domain settings → Edit DNS settings → Add custom record. Wait until Resend says Verified (minutes to a few hours).
+  3. In Resend, API Keys → Create API key, with Sending access for ppoeesque.com only.
+  4. In Cloudflare: Workers & Pages → ppoeesque → Settings → Variables and Secrets → Add → type Secret, name `RESEND_API_KEY`, paste the key → Deploy. `/health` then says `"emailAlerts": "on"`.
+  - Optional variables: `EMAIL_FROM` (default `PPOEESQUE <alerts@ppoeesque.com>`), `EMAIL_REPLY_TO`, `EMAIL_DAILY_MAX` (default 90, under Resend's free 100 a day) and `EMAIL_ADDRESS` (a postal address for the bottom of each email, once the business has one).
 
 **Paste a link.** Under the upload button (website) and on the Snapshot screen (app), shoppers can paste a link from TikTok, Pinterest, a shop page or a picture. The server fetches the page's share picture (TikTok's public oEmbed, or the page's `og:image`) and the normal photo search runs on it; it counts as one search. It only reads what a page shares publicly for link previews, as `PPOEESQUE-LinkPreview/1.0`, and never signs in. Instagram usually asks for a sign-in first: shoppers are then asked to use a screenshot instead. 40 links per hour per shopper.
 

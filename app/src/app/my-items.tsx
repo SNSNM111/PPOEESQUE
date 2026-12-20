@@ -10,11 +10,12 @@ import { useSession } from '../lib/session';
 import { STATUS, useMarket } from '../lib/market';
 import { money } from '../lib/money';
 import type { Listing } from '../lib/types';
+import { SellingAs } from '../ui/Seller';
 
 /** Your items: what the member is selling, its status, and how many people want each piece. */
 export default function MyItems() {
   const { session, signIn, ready } = useSession();
-  const { mine, loadMine, change } = useMarket();
+  const { mine, loadMine, change, profile } = useMarket();
   useFocusEffect(useCallback(() => { loadMine(); }, [loadMine]));
   const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
 
@@ -44,11 +45,12 @@ export default function MyItems() {
           <Sum n={mine.filter(l => l.status === 'pending').length} t="Waiting" />
           <Sum n={wants} t="Want them" />
         </View>
+        {profile ? <SellingAs profile={profile} /> : null}
         <Button title="Sell another piece" onPress={() => router.push('/sell-item')} style={{ marginTop: 18 }} />
         <View style={{ marginTop: 22, borderTopWidth: 1, borderTopColor: C.ink }}>
           {mine.map(l => <Row key={l.id} l={l} change={change} />)}
         </View>
-        <Small muted style={{ marginTop: 16 }}>Buying opens soon. Shoppers never see your name or email.</Small>
+        <Small muted style={{ marginTop: 16 }}>Buying opens soon. Shoppers see your seller name, never your email.</Small>
       </>
     );
   }

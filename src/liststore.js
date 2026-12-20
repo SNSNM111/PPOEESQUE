@@ -13,10 +13,14 @@ export const LIST_SCHEMA = [
   // One row per photo, as base64 JPEG: n is its place, 0 first.
   'CREATE TABLE IF NOT EXISTS listing_photos (listing TEXT NOT NULL, n INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (listing, n))',
   'CREATE TABLE IF NOT EXISTS wants (listing TEXT NOT NULL, customer TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (listing, customer))',
-  'CREATE INDEX IF NOT EXISTS wants_customer ON wants (customer, created)'
+  'CREATE INDEX IF NOT EXISTS wants_customer ON wants (customer, created)',
+  // Seller profiles: made before a member's first piece. handle: the public name shoppers see, one
+  // per seller (lowercase). data: city, country and a short line about them. Never the email.
+  'CREATE TABLE IF NOT EXISTS sellers (customer TEXT PRIMARY KEY, handle TEXT NOT NULL UNIQUE, created INTEGER NOT NULL, updated INTEGER NOT NULL, data TEXT NOT NULL)'
 ];
 
 const COLS = 'id, customer, status, created, updated, data, photos, pk, wants';
+const seller = r => (r ? { customer: r.customer, handle: r.handle, created: Number(r.created), updated: Number(r.updated), ...JSON.parse(r.data) } : null);
 const shape = r => ({ id: r.id, customer: r.customer, status: r.status, created: Number(r.created), updated: Number(r.updated), photos: Number(r.photos), pk: r.pk, wants: Number(r.wants), ...JSON.parse(r.data) });
 
 export function createListingStore(sql) {
@@ -62,6 +66,21 @@ export function createListingStore(sql) {
     wantedBy: (customer, limit = 100) => sql.all('SELECT listing FROM wants WHERE customer = ? ORDER BY created DESC LIMIT ?', customer, limit).map(r => r.listing),
     /** Live items, newest first, for matching against a photo search. */
     liveListings: (limit = 2000) => sql.all(`SELECT ${COLS} FROM listings WHERE status = 'live' ORDER BY updated DESC LIMIT ?`, limit).map(shape),
+    /** A member's seller profile, or null. */
+    seller: customer => seller(sql.get('SELECT customer, handle, created, updated, data FROM sellers WHERE customer = ?', String(customer))),
+    /** The seller with a handle, or null. */
+    sellerByHandle: handle => seller(sql.get('SELECT customer, handle, created, updated, data FROM sellers WHERE handle = ?', String(handle))),
+    /** The profiles of several sellers at once (for a page of items). */
+    sellersOf: customers => {
+      const ids = [...new Set(customers.map(String))].slice(0, 200);
+      return ids.length ? sql.all(`SELECT customer, handle, created, updated, data FROM sellers WHERE customer IN (${ids.map(() => '?').join(', ')})`, ...ids).map(seller) : [];
+    },
+    /** Makes or changes a seller's profile. The handle must not belong to another seller (checked first). */
+    putSeller: (customer, handle, data) => {
+      const t = Date.now();
+      sql.run('INSERT INTO sellers (customer, handle, created, updated, data) VALUES (?, ?, ?, ?, ?) ON CONFLICT (customer) DO UPDATE SET handle = excluded.handle, updated = excluded.updated, data = excluded.data',
+        String(customer), handle, t, t, JSON.stringify(data));
+    },
     /** Sold items marked sold before a time (milliseconds) stop being shown: their photos go. */
     retireSold: before => {
       for (const r of sql.all('SELECT id FROM listings WHERE status = \'sold\' AND updated < ?', before)) {
@@ -73,4 +92,4 @@ export function createListingStore(sql) {
 }
 
 export const LIST_METHODS = ['addListing', 'listing', 'listingsOf', 'listingsByStatus', 'listingCount', 'openListingCount', 'listingsSince', 'setListingStatus', 'setListingData',
-  'removeListing', 'listingPhoto', 'want', 'wantedBy', 'liveListings', 'retireSold'];
+  'removeListing', 'listingPhoto', 'want', 'wantedBy', 'liveListings', 'retireSold', 'seller', 'sellerByHandle', 'sellersOf', 'putSeller'];

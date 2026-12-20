@@ -1,19 +1,26 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSession } from './session';
 import { ApiError, message, open } from './api';
-import type { Listing } from './types';
+import type { Listing, SellerPage, SellerProfile } from './types';
 
 // Members' own items for sale: the ones the shopper is selling, and the ones they want. Buying
 // isn't open yet: "I want this" keeps an item in Favourites and shows the seller there's interest.
+// Selling goes account, then seller profile, then the piece: the server refuses a piece without a profile.
 
 export type NewItem = {
   designer: string; title: string; type: string; color: string; who: string; size: string; cond: string;
-  price: string; from: string; note: string; name: string; confirm: boolean; photos: string[];
+  price: string; from: string; note: string; confirm: boolean; photos: string[];
 };
 export type Page = { items: Listing[]; total: number; more: boolean; categories: { key: string; title: string }[] };
 
+export type ProfileInput = { handle: string; country: string; city: string; about: string };
+
 type Ctx = {
   mine: Listing[] | null;
+  /** The member's seller profile: undefined while loading, null when they have none yet. */
+  profile: SellerProfile | null | undefined;
+  loadProfile: () => Promise<void>;
+  saveProfile: (p: ProfileInput) => Promise<SellerProfile>;
   wanted: Listing[];
   wantedIds: Set<string>;
   loadMine: () => Promise<void>;
@@ -37,9 +44,17 @@ const ADD_ERR: Record<string, string> = {
   photo: 'One of the photos could not be read. Try another one.',
   too_many: 'You have 20 items waiting or for sale. Mark one as sold or delete one first.',
   slow_down: 'That is a lot of items at once. Please try again in an hour.',
-  full: 'We have a lot of items to check right now. Please try again tomorrow.'
+  full: 'We have a lot of items to check right now. Please try again tomorrow.',
+  profile: 'Make your seller profile first.',
+  handle: 'Choose a seller name of 3 to 24 letters, numbers, dots or underscores.',
+  reserved: 'That name is kept for PPOEESQUE. Choose another one.',
+  taken: 'That name is taken. Try another one.',
+  country: 'Choose your country.'
 };
 export const addError = (e: unknown) => (e instanceof ApiError && ADD_ERR[e.message]) || message(e);
+/** The same check as the server: 3 to 24 lowercase letters, numbers, dots or underscores, not at either end, never two in a row. */
+export const cleanHandle = (h: string) => h.trim().toLowerCase().replace(/^@+/, '');
+export const handleOk = (h: string) => /^[a-z0-9][a-z0-9._]{1,22}[a-z0-9]$/.test(h) && !/[._]{2}/.test(h);
 
 const MarketContext = createContext<Ctx | null>(null);
 
@@ -47,11 +62,27 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const { session, api, showToast, signIn } = useSession();
   const [mine, setMine] = useState<Listing[] | null>(null);
   const [wanted, setWanted] = useState<Listing[]>([]);
+  const [profile, setProfile] = useState<SellerProfile | null | undefined>(undefined);
 
   const loadMine = useCallback(async () => {
     if (!session.loggedIn) return;
-    try { setMine((await api<{ items: Listing[] }>('/api/listings', { action: 'mine' })).items); } catch (e) { showToast(message(e)); }
+    try {
+      const d = await api<{ items: Listing[]; profile: SellerProfile | null }>('/api/listings', { action: 'mine' });
+      setMine(d.items);
+      setProfile(d.profile || null);
+    } catch (e) { showToast(message(e)); }
   }, [session.loggedIn, api, showToast]);
+
+  const loadProfile = useCallback(async () => {
+    if (!session.loggedIn) return;
+    try { setProfile((await api<{ profile: SellerProfile | null }>('/api/listings', { action: 'profile' })).profile || null); } catch (e) { showToast(message(e)); }
+  }, [session.loggedIn, api, showToast]);
+
+  const saveProfile = useCallback(async (p: ProfileInput) => {
+    const d = await api<{ profile: SellerProfile }>('/api/listings', { action: 'save_profile', ...p });
+    setProfile(d.profile);
+    return d.profile;
+  }, [api]);
 
   const loadWanted = useCallback(async () => {
     if (!session.loggedIn) return;
@@ -60,7 +91,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (session.loggedIn) loadWanted();
-    else { setMine(null); setWanted([]); }
+    else { setMine(null); setWanted([]); setProfile(undefined); }
   }, [session.loggedIn, loadWanted]);
 
   const wantedIds = useMemo(() => new Set(wanted.map(l => l.id)), [wanted]);
@@ -82,9 +113,15 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   }, [session.loggedIn, signIn, wantedIds, api, showToast]);
 
   const add = useCallback(async (item: NewItem) => {
-    const d = await api<{ id: string; items: Listing[] }>('/api/listings', { action: 'add', ...item });
-    setMine(d.items);
-    return d.id;
+    try {
+      const d = await api<{ id: string; items: Listing[] }>('/api/listings', { action: 'add', ...item });
+      setMine(d.items);
+      return d.id;
+    } catch (e) {
+      // The profile is gone or was never made: show the profile step again.
+      if (e instanceof ApiError && e.message === 'profile') setProfile(null);
+      throw e;
+    }
   }, [api]);
 
   const change = useCallback(async (id: string, action: 'price' | 'sold' | 'remove', price?: string) => {
@@ -97,8 +134,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     }
   }, [api, showToast]);
 
-  const value = useMemo(() => ({ mine, wanted, wantedIds, loadMine, loadWanted, toggleWant, add, change }),
-    [mine, wanted, wantedIds, loadMine, loadWanted, toggleWant, add, change]);
+  const value = useMemo(() => ({ mine, profile, loadProfile, saveProfile, wanted, wantedIds, loadMine, loadWanted, toggleWant, add, change }),
+    [mine, profile, loadProfile, saveProfile, wanted, wantedIds, loadMine, loadWanted, toggleWant, add, change]);
   return <MarketContext.Provider value={value}>{children}</MarketContext.Provider>;
 }
 
@@ -110,6 +147,13 @@ export function useMarket() {
 
 /** Live items for the Pre-loved list, newest first. */
 export const browse = (cat: string, offset = 0) => open<Page>(`/api/listings?cat=${encodeURIComponent(cat)}&offset=${offset}`);
+/** A seller's page, or null when there is no seller by that name. */
+export async function sellerPage(handle: string): Promise<SellerPage | null> {
+  try { return await open<SellerPage>(`/api/sellers/${encodeURIComponent(handle)}`); } catch { return null; }
+}
+/** "Amsterdam, Netherlands" */
+export const sellerPlace = (p: { city?: string; country?: string } | null | undefined) =>
+  p ? [p.city, p.country ? countryName(p.country) : ''].filter(Boolean).join(', ') : '';
 /** One item, or null when it is gone. */
 export async function oneItem(id: string): Promise<Listing | null> {
   try { return (await open<{ item: Listing }>(`/api/listings/${encodeURIComponent(id)}`)).item; } catch { return null; }

@@ -92,9 +92,9 @@
   </div>
 
   {%- comment -%}
-    Sell a piece, as easy as the app's + button: anyone can fill it in straight away. Someone who
-    isn't signed in taps "Sign in and send"; the piece is kept in their browser while they sign in
-    with the email code, and it is sent as soon as they are back (assets/ppq-preloved.js).
+    Sell a piece, in three steps, as in the app: 01 an account (sign in or sign up with the email
+    code), 02 a seller profile (the name shoppers see, country, city, a line about them), 03 the
+    piece. #profile opens the same profile form on its own, to change it (assets/ppq-preloved.js).
   {%- endcomment -%}
   <div data-view="sell" hidden>
     <div class="ppq-container ppq-pl__bar">
@@ -107,9 +107,40 @@
         <h1 class="ppq-title ppq-pl__h">{{ s.sell_label | escape }}</h1>
         {%- if s.sell_text != blank -%}<p class="ppq-pl__lede">{{ s.sell_text | escape }}</p>{%- endif -%}
         {%- if s.shops_link -%}<p class="ppq-pl__small"><a href="{{ routes.root_url }}?view=shops">Have a shop? Join as a shop</a></p>{%- endif -%}
+        <ol class="ppq-pl__stepper" data-stepper>
+          <li data-step="account"><span class="ppq-label">01</span><b>Account</b></li>
+          <li data-step="profile"><span class="ppq-label">02</span><b>Profile</b></li>
+          <li data-step="piece"><span class="ppq-label">03</span><b>Your piece</b></li>
+        </ol>
+      </div>
+      <div class="ppq-pl__ghost" data-sell-wait hidden></div>
+
+      {%- comment -%} 01 Account {%- endcomment -%}
+      <div class="ppq-pl__step" data-gate hidden>
+        <h2 class="ppq-pl__step-t">Create your account</h2>
+        <a class="ppq-cta ppq-pl__wide" href="{{ login_url | escape }}">Create account or sign in</a>
+        <p class="ppq-pl__hint ppq-pl__after">We email you a code. The same account works in the app.</p>
       </div>
 
-      <form class="ppq-pl__form" data-form novalidate>
+      {%- comment -%} 02 Profile {%- endcomment -%}
+      <form class="ppq-pl__form ppq-pl__step" data-profile-form novalidate hidden>
+        <h2 class="ppq-pl__step-t" data-profile-title>Make your profile</h2>
+        <div class="ppq-pl__field" data-f="handle">
+          <label class="ppq-label" for="ppq-pl-handle">Seller name</label>
+          <span class="ppq-pl__at"><span aria-hidden="true">@</span><input id="ppq-pl-handle" name="handle" maxlength="25" placeholder="sofia.archive" autocomplete="off" autocapitalize="none" spellcheck="false"></span>
+          <p class="ppq-pl__hint ppq-pl__after">Shoppers see it on your pieces. Letters, numbers, dots and underscores.</p>
+        </div>
+        <label class="ppq-pl__field" data-f="country"><span class="ppq-label">Country</span><select name="country" data-countries></select></label>
+        <label class="ppq-pl__field" data-f="city"><span class="ppq-label">City <em>(optional)</em></span><input name="city" maxlength="40" placeholder="Amsterdam" autocomplete="address-level2"></label>
+        <label class="ppq-pl__field" data-f="about"><span class="ppq-label">About you <em>(optional)</em></span><textarea name="about" maxlength="160" rows="3" placeholder="Vintage Prada and Miu Miu from my wardrobe."></textarea></label>
+        <p class="ppq-pl__soon">Shoppers never see your email or full name.</p>
+        <p class="ppq-pl__msg ppq-pl__msg--err" data-profile-error role="alert" hidden></p>
+        <button type="submit" class="ppq-cta ppq-pl__submit" data-profile-submit>Save and continue</button>
+      </form>
+
+      {%- comment -%} 03 The piece {%- endcomment -%}
+      <p class="ppq-pl__as" data-selling-as hidden></p>
+      <form class="ppq-pl__form" data-form novalidate hidden>
         <fieldset data-f="photos">
           <legend class="ppq-label">Photos &middot; <span data-photo-count>0 of 5</span></legend>
           <p class="ppq-pl__hint">The whole piece, the label and any flaws. Your own photos only, without faces.</p>
@@ -150,19 +181,11 @@
         </div>
         <label class="ppq-pl__field" data-f="from"><span class="ppq-label">Ships from</span><select name="from" data-countries></select></label>
         <label class="ppq-pl__field" data-f="note"><span class="ppq-label">Description <em>(optional)</em></span><textarea name="note" maxlength="1200" rows="4" placeholder="Where you bought it, how often it was worn, measurements, what comes with it."></textarea></label>
-        <div class="ppq-pl__field" data-f="name">
-          <label class="ppq-label" for="ppq-pl-name">Shown as <em>(optional)</em></label>
-          <input id="ppq-pl-name" name="name" maxlength="40" placeholder="Your first name or a nickname" autocomplete="off">
-          <p class="ppq-pl__hint ppq-pl__after">Shoppers never see your email or address.</p>
-        </div>
 
         <label class="ppq-pl__check" data-f="confirm"><input type="checkbox" name="confirm"> <span>This piece is mine, it is authentic, and I took these photos.</span></label>
         <p class="ppq-pl__soon">Buying opens soon. Until then, shoppers tap I want this and you see how many want it.</p>
         <p class="ppq-pl__msg ppq-pl__msg--err" data-form-error role="alert" hidden></p>
-        <div class="ppq-pl__send">
-          <button type="submit" class="ppq-cta ppq-pl__submit" data-submit>Send for our check</button>
-          <p class="ppq-pl__hint ppq-pl__after" data-signin-note hidden>You sign in with a code sent to your email. We keep everything you filled in.</p>
-        </div>
+        <button type="submit" class="ppq-cta ppq-pl__submit" data-submit>Send for our check</button>
       </form>
 
       <div class="ppq-pl__done" data-done hidden>
@@ -175,6 +198,14 @@
         </div>
       </div>
     </div>
+  </div>
+
+  {%- comment -%} A seller's page: their profile and their pieces (#seller=<name>). {%- endcomment -%}
+  <div data-view="seller" hidden>
+    <div class="ppq-container ppq-pl__bar">
+      <a class="ppq-label" href="#" data-back>&larr; All pre-loved pieces</a>
+    </div>
+    <div class="ppq-container ppq-pl__seller" data-seller></div>
   </div>
 
   {%- comment -%} Your items {%- endcomment -%}

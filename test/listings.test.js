@@ -51,6 +51,35 @@ test('prices are read the way people type them', () => {
   assert.equal(cleanListing({ ...ITEM, from: '' }, 'BE').data.from, 'BE');
 });
 
+const profile = (token, p) => post('/api/listings', { action: 'save_profile', ...p }, token);
+
+test('selling needs an account, then a seller profile, then the piece', async () => {
+  // No profile yet: the piece is refused until there is one.
+  assert.equal((await (await add(SARA)).json()).error, 'profile');
+  assert.equal((await mine(SARA)).profile, null);
+  assert.equal((await profile(null, { handle: 'sara', country: 'NL' })).status, 401);
+  // The handle: 3 to 24 letters, digits, dots or underscores; not one that looks official.
+  for (const [handle, error] of [['sa', 'handle'], ['sara!', 'handle'], ['.sara', 'handle'], ['sa..ra', 'handle'], ['x'.repeat(25), 'handle'], ['admin', 'reserved'], ['ppoeesque.official', 'reserved'], ['p.p.o.e.e.s.q.u.e', 'reserved']]) {
+    assert.equal((await (await profile(SARA, { handle, country: 'NL' })).json()).error, error, handle);
+  }
+  assert.equal((await (await profile(SARA, { handle: 'sara.archive', country: 'Holland' })).json()).error, 'country');
+  const r = await profile(SARA, { handle: '@Sara.Archive', country: 'nl', city: 'Amsterdam <b>', about: 'Vintage Prada and Miu Miu from my wardrobe.' });
+  assert.equal(r.status, 200);
+  const p = (await r.json()).profile;
+  assert.equal(p.handle, 'sara.archive');
+  assert.equal(p.country, 'NL');
+  assert.equal(p.city, 'Amsterdam b');
+  assert.equal(p.about, 'Vintage Prada and Miu Miu from my wardrobe.');
+  assert.equal((await mine(SARA)).profile.handle, 'sara.archive');
+  // One handle per seller; a seller can change their own.
+  assert.equal((await profile(TOM, { handle: 'sara.archive', country: 'BE' })).status, 409);
+  assert.equal((await (await profile(TOM, { handle: 'tom_v', country: 'BE' })).json()).profile.handle, 'tom_v');
+  assert.equal((await (await profile(TOM, { handle: 'tom.vintage', country: 'BE', city: 'Antwerp' })).json()).profile.handle, 'tom.vintage');
+  assert.equal((await profile(SARA, { handle: 'tom_v', country: 'NL' })).status, 200);
+  assert.equal((await profile(SARA, { handle: 'sara.archive', country: 'NL', city: 'Amsterdam', about: 'Vintage Prada and Miu Miu from my wardrobe.' })).status, 200);
+  assert.equal((await fetch(`${base}/api/sellers/nobody.here`)).status, 404);
+});
+
 test('uploading needs a sign-in, details, a promise and real photos', async () => {
   assert.equal((await add(null)).status, 401);
   assert.equal((await (await add(SARA, { designer: '' })).json()).error, 'designer');
@@ -97,7 +126,8 @@ test('an uploaded item waits for the owner, then shows, and only the owner can a
   const list = await browse();
   const shown = list.items.find(x => x.id === id);
   assert.ok(shown);
-  assert.equal(shown.name, 'Sara');
+  assert.equal(shown.name, 'sara.archive');
+  assert.deepEqual(shown.seller, { handle: 'sara.archive', city: 'Amsterdam', country: 'NL' });
   assert.equal(shown.condLabel, 'Very good');
   assert.equal(shown.url, `https://ppoeesque.com/?view=preloved#item=${id}`);
   assert.equal(shown.customer, undefined);
@@ -106,6 +136,15 @@ test('an uploaded item waits for the owner, then shows, and only the owner can a
   assert.equal((await browse('?cat=bags')).items.some(x => x.id === id), true);
   assert.equal((await browse('?cat=men')).items.some(x => x.id === id), false);
   assert.equal((await (await fetch(`${base}/api/listings/${id}`)).json()).item.title, 'Black nylon shoulder bag');
+
+  // The seller's own page: their profile and their pieces, never who they are.
+  const sp = await (await fetch(`${base}/api/sellers/sara.archive`)).json();
+  assert.equal(sp.seller.handle, 'sara.archive');
+  assert.equal(sp.seller.about, 'Vintage Prada and Miu Miu from my wardrobe.');
+  assert.equal(sp.seller.live, 1);
+  assert.ok(sp.items.some(x => x.id === id));
+  assert.doesNotMatch(JSON.stringify(sp), /5101|customer/);
+  assert.match(await (await fetch(`${base}/shops/admin?key=${KEY}`)).text(), /Seller @sara\.archive \(Amsterdam, NL\)/);
 });
 
 test('shoppers can want an item, the seller sees how many, and can mark it sold or delete it', async () => {
@@ -157,6 +196,7 @@ test('live items show next to matching pieces in a photo search', async () => {
 
 test('a seller can have only so many items waiting or live', async () => {
   const BIG = makeToken(5199, false, SECRET);
+  await profile(BIG, { handle: 'big.wardrobe', country: 'DE' });
   let last;
   for (let i = 0; i < 7; i++) last = await add(BIG, { title: `Piece ${i}` });
   // Six an hour.

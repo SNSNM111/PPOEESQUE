@@ -97,8 +97,10 @@ export type Listing = {
   currency: string;
   from: string;
   note: string;
-  /** The name the seller chose to show. */
+  /** The seller's name on PPOEESQUE, like sara.archive. */
   name: string;
+  /** The seller's public profile, or null for items from before profiles. */
+  seller: { handle: string; city: string; country: string } | null;
   /** pending: waits for PPOEESQUE's check; live: shown; hidden: not approved; sold. */
   status: 'pending' | 'live' | 'hidden' | 'sold';
   wants: number;
@@ -106,3 +108,8 @@ export type Listing = {
   photos: string[];
   url: string;
 };
+
+/** A seller's public profile: the name shoppers see, where they are, and a line about them. */
+export type SellerProfile = { handle: string; city: string; country: string; about: string; since: number };
+/** A seller's page: the profile, how much they have for sale and sold, and their pieces. */
+export type SellerPage = { seller: SellerProfile & { live: number; sold: number }; items: Listing[] };

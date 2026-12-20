@@ -7021,3 +7021,34 @@ a.ppq-banner {
 .ppq-pl__done { margin-top: 0; }
 .ppq-pl__done .ppq-pl__h { margin: 0 0 12px; }
 .ppq-pl__done .ppq-pl__actions { margin-top: 26px; }
+
+/* ---------- Sell in three steps: account, profile, piece; a seller's page ---------- */
+.ppq-pl__stepper { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 28px 0 0; padding: 0; list-style: none; }
+.ppq-pl__stepper li { display: grid; gap: 4px; padding-top: 10px; border-top: 2px solid var(--ppq-line); color: #a3a3a3; }
+.ppq-pl__stepper li.is-done { border-top-color: var(--ppq-ink); color: var(--ppq-mut); }
+.ppq-pl__stepper li[aria-current] { border-top-color: var(--ppq-ink); color: var(--ppq-ink); }
+.ppq-pl__stepper .ppq-label { color: inherit; }
+.ppq-pl__stepper b { font-weight: 400; font-size: 14px; }
+.ppq-pl__step { margin-top: 34px; }
+.ppq-pl__step-t { margin: 0 0 18px; font-family: var(--font-heading--family); font-weight: 400; font-size: clamp(26px, 3vw, 34px); line-height: 1.05; letter-spacing: -0.03em; color: var(--ppq-ink); text-transform: none; }
+.ppq-pl__form.ppq-pl__step .ppq-pl__step-t { margin-bottom: -6px; }
+.ppq-pl__at { position: relative; display: block; }
+.ppq-pl__at > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--ppq-mut); }
+.ppq-pl__at input { padding-left: 32px !important; text-transform: lowercase; }
+.ppq-pl__as { display: flex; align-items: center; gap: 12px; margin: 30px 0 0; padding: 12px 14px; border: 1px solid var(--ppq-line); font-size: 14px; }
+.ppq-pl__as > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ppq-pl__as a { color: inherit; text-underline-offset: 3px; }
+.ppq-pl__as-edit { font-size: 13px; color: var(--ppq-mut) !important; white-space: nowrap; }
+.ppq-pl__mono { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--ppq-ink); color: #fff; font-size: 14px; line-height: 1; }
+.ppq-pl__mono--big { width: 68px; height: 68px; font-size: 28px; }
+.ppq-pl__sell .ppq-pl__ghost[data-sell-wait] { display: block; height: 160px; margin-top: 30px; }
+.ppq-pl__seller { padding-top: clamp(28px, 4vw, 56px); padding-bottom: clamp(56px, 7vw, 112px); }
+.ppq-pl__seller-head { display: flex; align-items: center; gap: 18px; }
+.ppq-pl__seller-head .ppq-kicker { margin: 0 0 6px; }
+.ppq-pl__seller-t { margin: 0; font-size: clamp(30px, 4.4vw, 60px); overflow-wrap: anywhere; }
+.ppq-pl__seller-head .ppq-pl__meta { margin: 8px 0 0; }
+.ppq-pl__seller-about { max-width: 46ch; margin: 22px 0 0; font-size: 16px; line-height: 1.5; }
+.ppq-pl__seller .ppq-pl__stats { max-width: 360px; }
+.ppq-pl__seller .ppq-pl__grid { margin-top: clamp(28px, 4vw, 48px); }
+.ppq-pl__dl dd a { color: inherit; text-underline-offset: 3px; }
+.ppq-pl__seller .ppq-pl__stats { grid-template-columns: repeat(2, 1fr); }

@@ -15,7 +15,7 @@ import { LINKS } from '../../lib/config';
 /** Profile: the shopper's plan, favourites, taste and selling, and the links that used to be the website's footer. */
 export default function Profile() {
   const { session, saved, signIn, signOut, ready } = useSession();
-  const { mine, loadMine, wanted } = useMarket();
+  const { mine, loadMine, wanted, profile } = useMarket();
   useEffect(() => { loadMine(); }, [loadMine]);
   const taste = session.taste;
   const tasteV = !taste?.on ? 'Off' : taste.ready ? 'On' : `Learning · ${taste.points || 0} of ${taste.need || 5}`;
@@ -28,7 +28,7 @@ export default function Profile() {
             <View style={s.avatar}><ProfileIcon size={24} on color={C.white} /></View>
             <View style={{ flex: 1 }}>
               <Text style={s.who}>{session.loggedIn ? (session.member ? 'Member' : 'Free account') : 'Welcome'}</Text>
-              <Text style={s.whoX}>{session.loggedIn ? 'Signed in to PPOEESQUE' : 'Sign in to search, save and sell.'}</Text>
+              <Text style={s.whoX}>{!session.loggedIn ? 'Sign in to search, save and sell.' : profile ? `@${profile.handle}` : 'Signed in to PPOEESQUE'}</Text>
             </View>
           </View>
           {session.loggedIn && !session.member ? (
@@ -63,6 +63,10 @@ export default function Profile() {
 
         <Group title="Sell">
           <Row k="Sell a piece" onPress={() => router.push('/sell-item')} />
+          {session.loggedIn ? (
+            <Row k="Seller profile" v={profile ? `@${profile.handle}` : 'Not made yet'}
+              onPress={() => router.push(profile ? `/seller?handle=${encodeURIComponent(profile.handle)}` : '/seller-profile')} />
+          ) : null}
           <Row k="Join as a shop" onPress={() => router.push('/sell-shop')} />
         </Group>
 

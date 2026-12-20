@@ -9,6 +9,10 @@ import { CATEGORY_LIST, COLOR_NAMES, cleanAttrs, score } from './match.js';
 // Buying isn't open yet: PPOEESQUE doesn't take payments until it is registered and has a payment
 // provider. Until then shoppers tap "I want this", the seller sees how many want an item, and no
 // one learns who the other person is. Nobody's money passes through here.
+//
+// Before their first piece, a member makes a seller profile: a public name (a unique handle), their
+// country, and optionally their city and a line about them. Shoppers see the profile on each piece and
+// on the seller's own page (GET /api/sellers/<handle>); never the seller's email or real name.
 
 const JPEG_B64 = /^\/9j\/[A-Za-z0-9+/]+=*$/;
 const MAX_PHOTO_CHARS = 450_000;   // about 330 KB: the app and the site make photos small first
@@ -63,6 +67,19 @@ export function cleanPrice(v) {
   return Number.isFinite(n) && n >= MIN_PRICE && n <= MAX_PRICE ? Math.round(n * 100) / 100 : null;
 }
 
+// Handles that would look official, or like someone else.
+const RESERVED = /^(admin|administrator|support|help|official|staff|team|shop|shops|store|stores|seller|sellers|preloved|pre-loved|null|undefined|me|you|moderator|mod)$/;
+
+/** A seller profile as filled in, checked: { handle, data } or { error }. */
+export function cleanProfile(body) {
+  const handle = String(body.handle || '').trim().replace(/^@/, '').toLowerCase();
+  if (!/^[a-z0-9][a-z0-9._]{1,22}[a-z0-9]$/.test(handle) || /[._]{2}/.test(handle)) return { error: 'handle' };
+  if (RESERVED.test(handle) || handle.replace(/[._]/g, '').includes('ppoeesque')) return { error: 'reserved' };
+  const country = String(body.country || '').toUpperCase();
+  if (!/^[A-Z]{2}$/.test(country)) return { error: 'country' };
+  return { handle, data: { city: oneLine(body.city, 40), country, about: oneLine(body.about, 160) } };
+}
+
 /** What a seller filled in, checked: { data } or { error }. */
 export function cleanListing(body, country) {
   const designer = oneLine(body.designer, 60), title = oneLine(body.title, 80);
@@ -93,14 +110,19 @@ export function createListings({ config, db, now = () => Date.now() }) {
   /** The item's page on the website. */
   const pageOf = l => `${site}/?view=preloved#item=${l.id}`;
 
-  // What anyone sees of an item: never who the seller is, only the name they chose to show.
-  const out = (origin, l) => ({
+  // A seller's public profile: their handle, where they are, a line about them. Never who they are.
+  const profile = s => (s ? { handle: s.handle, city: s.city || '', country: s.country || '', about: s.about || '', since: s.created } : null);
+  // What anyone sees of an item: never who the seller is, only their seller profile.
+  const out = (origin, l, s) => ({
     id: l.id, designer: l.designer, title: l.title, type: l.type, typeLabel: TYPE[l.type] || '', color: l.color, who: l.who, size: l.size || '',
     cond: l.cond, condLabel: COND[l.cond] || '', price: l.price, currency: l.currency || 'EUR', from: l.from || '', note: l.note || '',
-    name: l.name || 'A PPOEESQUE member', status: l.status, wants: l.wants, created: l.created, photos: photos(origin, l, false), url: pageOf(l)
+    name: s?.handle || l.name || 'A PPOEESQUE member', seller: s ? { handle: s.handle, city: s.city || '', country: s.country || '' } : null,
+    status: l.status, wants: l.wants, created: l.created, photos: photos(origin, l, false), url: pageOf(l)
   });
   // What the seller sees of their own item: the same, plus its status and how many want it.
-  const own = (origin, l) => ({ ...out(origin, l), photos: photos(origin, l, true), updated: l.updated });
+  const own = (origin, l, s) => ({ ...out(origin, l, s), photos: photos(origin, l, true), updated: l.updated });
+  /** The profiles of the sellers of some items, by customer. */
+  const sellersFor = async list => new Map((list.length ? await db.sellersOf(list.map(l => l.customer)) : []).map(s => [s.customer, s]));
 
   async function tidy() {
     if (now() - tidied < 3_600_000) return;
@@ -130,13 +152,32 @@ export function createListings({ config, db, now = () => Date.now() }) {
     async member(user, body, { origin, country }) {
       const cid = user.customerId;
       const action = body.action || 'mine';
-      const mine = async (extra = {}) => json(200, { ...extra, items: (await db.listingsOf(cid)).filter(l => l.status !== 'gone').map(l => own(origin, l)), max: MAX_OPEN });
+      const mine = async (extra = {}) => {
+        const me = await db.seller(cid);
+        return json(200, { ...extra, profile: profile(me), items: (await db.listingsOf(cid)).filter(l => l.status !== 'gone').map(l => own(origin, l, me)), max: MAX_OPEN });
+      };
       if (action === 'mine') return mine();
+
+      // The seller profile: needed before the first piece.
+      if (action === 'profile') return json(200, { profile: profile(await db.seller(cid)) });
+      if (action === 'save_profile') {
+        const c = cleanProfile(body);
+        if (c.error) return json(400, { error: c.error });
+        if (!allowEdit(cid)) return json(429, { error: 'slow_down' });
+        const other = await db.sellerByHandle(c.handle);
+        if (other && other.customer !== String(cid)) return json(409, { error: 'taken' });
+        const had = await db.seller(cid);
+        try { await db.putSeller(cid, c.handle, c.data); } catch { return json(409, { error: 'taken' }); }
+        live = null;
+        console.log(`[sellers] ${c.handle}: profile ${had ? 'changed' : 'made'}`);
+        return json(200, { profile: profile(await db.seller(cid)) });
+      }
 
       if (action === 'wanted') {
         const ids = await db.wantedBy(cid);
-        const items = (await Promise.all(ids.map(id => db.listing(id)))).filter(l => l && shown(l)).map(l => out(origin, l));
-        return json(200, { items });
+        const list = (await Promise.all(ids.map(id => db.listing(id)))).filter(l => l && shown(l));
+        const who = await sellersFor(list);
+        return json(200, { items: list.map(l => out(origin, l, who.get(l.customer))) });
       }
 
       if (action === 'want') {
@@ -149,7 +190,10 @@ export function createListings({ config, db, now = () => Date.now() }) {
       }
 
       if (action === 'add') {
-        const c = cleanListing(body, country);
+        // An account, then a seller profile, then the piece.
+        const me = await db.seller(cid);
+        if (!me) return json(409, { error: 'profile' });
+        const c = cleanListing(body, me.country || country);
         if (c.error) return json(400, { error: c.error });
         const list = Array.isArray(body.photos) ? body.photos : [];
         if (!list.length || list.length > MAX_PHOTOS) return json(400, { error: 'photos' });
@@ -159,7 +203,7 @@ export function createListings({ config, db, now = () => Date.now() }) {
         if (await db.listingsSince(cid, now() - 86_400_000) >= PER_DAY) return json(429, { error: 'slow_down' });
         if (await db.listingCount('pending') >= MAX_PENDING) return json(429, { error: 'full' });
         const id = 'itm_' + crypto.randomBytes(6).toString('hex');
-        await db.addListing({ id, customer: cid, pk: crypto.randomBytes(12).toString('hex'), data: c.data }, list);
+        await db.addListing({ id, customer: cid, pk: crypto.randomBytes(12).toString('hex'), data: { ...c.data, name: me.handle } }, list);
         console.log(`[listings] ${id}: ${c.data.designer} ${c.data.title}, €${c.data.price}, ${list.length} photo(s), waiting for the owner`);
         return mine({ id });
       }
@@ -200,14 +244,27 @@ export function createListings({ config, db, now = () => Date.now() }) {
       // The pilot holds a few hundred items at most: filter here rather than in SQL.
       const all = (await db.listingsByStatus('live', 2000)).filter(fits);
       const page = all.slice(offset, offset + PAGE);
-      return json(200, { items: page.map(l => out(origin, l)), total: all.length, more: offset + PAGE < all.length, categories: LISTING_CATEGORIES.map(([key, title]) => ({ key, title })) });
+      const who = await sellersFor(page);
+      return json(200, { items: page.map(l => out(origin, l, who.get(l.customer))), total: all.length, more: offset + PAGE < all.length, categories: LISTING_CATEGORIES.map(([key, title]) => ({ key, title })) });
     },
 
     /** GET /api/listings/<id>[?k=]: one item. Waiting and hidden items only with their key. */
     async one(origin, id, k) {
       const l = /^itm_[a-f0-9]{12}$/.test(id) ? await db.listing(id) : null;
       if (!l || l.status === 'gone' || (!shown(l) && !(k && k === l.pk))) return json(404, { error: 'not_found' });
-      return json(200, { item: out(origin, l) });
+      return json(200, { item: out(origin, l, await db.seller(l.customer)) });
+    },
+
+    /** GET /api/sellers/<handle>: a seller's public page: their profile and the pieces they have for sale (and recently sold). */
+    async sellerPage(origin, handle) {
+      const h = String(handle || '').toLowerCase();
+      const s = /^[a-z0-9._]{3,24}$/.test(h) ? await db.sellerByHandle(h) : null;
+      if (!s) return json(404, { error: 'not_found' });
+      const list = (await db.listingsOf(s.customer)).filter(shown).sort((a, b) => (a.status === 'live' ? 0 : 1) - (b.status === 'live' ? 0 : 1) || b.updated - a.updated);
+      return json(200, {
+        seller: { ...profile(s), live: list.filter(l => l.status === 'live').length, sold: list.filter(l => l.status === 'sold').length },
+        items: list.map(l => out(origin, l, s))
+      });
     },
 
     /** GET /api/listings/photo/<id>/<n>[?k=]: a photo of an item. */
@@ -234,6 +291,8 @@ export function createListings({ config, db, now = () => Date.now() }) {
     /** The members' items part of the owner's shops page. */
     async adminHtml({ key, origin, note }) {
       const [pending, liveNow, hidden] = await Promise.all([db.listingsByStatus('pending', 100), db.listingsByStatus('live', 60), db.listingsByStatus('hidden', 30)]);
+      const who = await sellersFor([...pending, ...liveNow, ...hidden]);
+      const shownAs = l => { const s = who.get(l.customer); return s ? `@${s.handle}${s.city || s.country ? ` (${[s.city, s.country].filter(Boolean).join(', ')})` : ''}` : (l.name || 'A PPOEESQUE member'); };
       const k = esc(encodeURIComponent(key || ''));
       const date = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
       const money = v => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(v);
@@ -243,7 +302,7 @@ export function createListings({ config, db, now = () => Date.now() }) {
       const pics = l => photos(origin, l, true).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img class="it-pic" src="${esc(u)}" alt="" loading="lazy"></a>`).join('');
       const row = (l, acts) => `<tr><td>${esc(date(l.created))}</td><td><div class="it-pics">${pics(l)}</div><b>${esc(l.designer)}</b> · ${esc(l.title)}<br>
 <span class="m">${esc([TYPE[l.type], l.color, l.who, l.size && `Size ${l.size}`, COND[l.cond], l.from && `Ships from ${l.from}`].filter(Boolean).join(' · '))}</span>
-${l.note ? `<br><span class="it-note">“${esc(l.note)}”</span>` : ''}<br><span class="m">Shown as “${esc(l.name || 'A PPOEESQUE member')}” · ${seller(l)}${l.wants ? ` · ${l.wants} want it` : ''}</span></td>
+${l.note ? `<br><span class="it-note">“${esc(l.note)}”</span>` : ''}<br><span class="m">Seller ${esc(shownAs(l))} · ${seller(l)}${l.wants ? ` · ${l.wants} want it` : ''}</span></td>
 <td><b>${esc(money(l.price))}</b></td><td class="acts">${acts}</td></tr>`;
       return `<style>.it-pics{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.it-pic{width:96px;height:120px;object-fit:cover;background:#f2f2f2;display:block}.it-note{white-space:pre-line;font-size:13px}.it-n{border:1px solid #000;padding:12px 14px;margin:18px 0 0;font-size:14px}</style>
 <h2 id="items">Items from members (${pending.length} waiting)</h2>

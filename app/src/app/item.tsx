@@ -8,7 +8,8 @@ import { Button } from '../ui/Button';
 import { HeartIcon } from '../ui/Icons';
 import { C, F, GUTTER, MAX, em, useWidth } from '../ui/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { countryName, oneItem, useMarket } from '../lib/market';
+import { countryName, oneItem, sellerPlace, useMarket } from '../lib/market';
+import { Mono } from '../ui/Seller';
 import { money } from '../lib/money';
 import { openPage } from '../lib/open';
 import { LINKS } from '../lib/config';
@@ -65,8 +66,9 @@ export default function Item() {
     ['Kind', item.typeLabel],
     ['For', item.who === 'unisex' ? 'Everyone' : item.who === 'men' ? 'Men' : 'Women'],
     ['Ships from', item.from ? countryName(item.from) : ''],
-    ['Seller', item.name]
+    ['Seller', item.seller ? '' : item.name]
   ] as [string, string][]).filter(([, v]) => v);
+  const seller = item.seller;
 
   return (
     <View style={s.page}>
@@ -88,7 +90,7 @@ export default function Item() {
         </View>
 
         <View style={s.wrap}>
-          <Text style={s.meta}>{['Pre-loved', 'From a PPOEESQUE member'].join(' · ')}</Text>
+          <Text style={s.meta}>{['Pre-loved', seller ? `@${seller.handle}` : 'From a PPOEESQUE member'].join(' · ')}</Text>
           <Text style={s.designer}>{item.designer}</Text>
           <Text style={s.title}>{item.title}</Text>
           <Text style={s.price}>{money(item.price, item.currency)}</Text>
@@ -105,6 +107,17 @@ export default function Item() {
               <View key={k} style={s.row}><Text style={s.rowK}>{k}</Text><Text style={s.rowV}>{v}</Text></View>
             ))}
           </View>
+          {seller ? (
+            <Pressable onPress={() => router.push(`/seller?handle=${encodeURIComponent(seller.handle)}`)} style={s.seller} accessibilityRole="link" accessibilityLabel={`Seller @${seller.handle}`}>
+              <Mono handle={seller.handle} size={40} />
+              <View style={{ flex: 1 }}>
+                <Text style={s.sellerK}>Seller</Text>
+                <Text style={s.sellerV} numberOfLines={1}>@{seller.handle}</Text>
+                {sellerPlace(seller) ? <Text style={s.sellerP} numberOfLines={1}>{sellerPlace(seller)}</Text> : null}
+              </View>
+              <Text style={s.sellerA}>›</Text>
+            </Pressable>
+          ) : null}
           {item.note ? (
             <>
               <Label muted style={{ marginTop: 24 }}>From the seller</Label>
@@ -155,6 +168,11 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
   rowK: { width: 100, paddingTop: 2, fontFamily: F.medium, fontSize: 10, letterSpacing: em(10, 0.14), textTransform: 'uppercase', color: C.mut },
   rowV: { flex: 1, fontFamily: F.regular, fontSize: 15, lineHeight: 20, color: C.ink },
+  seller: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.line },
+  sellerK: { fontFamily: F.medium, fontSize: 10, letterSpacing: em(10, 0.14), textTransform: 'uppercase', color: C.mut },
+  sellerV: { marginTop: 2, fontFamily: F.regular, fontSize: 16, color: C.ink },
+  sellerP: { marginTop: 1, fontFamily: F.regular, fontSize: 13, color: C.mut },
+  sellerA: { fontFamily: F.regular, fontSize: 22, color: C.ink },
   how: { marginTop: 28, borderWidth: 1, borderColor: C.line, padding: 14 },
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: GUTTER, paddingVertical: 12, backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.line },
   barPrice: { fontFamily: F.medium, fontSize: 18, color: C.ink },

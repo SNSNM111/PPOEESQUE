@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -10,13 +10,15 @@ import { C, F, GUTTER, MAX, em } from '../ui/theme';
 import { useSession } from '../lib/session';
 import { listingPhoto, type Photo } from '../lib/photo';
 import { addError, COLORS, CONDITIONS, COUNTRIES, TYPES, useMarket, WHO } from '../lib/market';
+import { ProfileForm, SellingAs, Stepper } from '../ui/Seller';
 
 const MAX_PHOTOS = 5;
 
-/** Sell an item: a member uploads a piece they own. It waits for PPOEESQUE's check before it shows. */
+/** Sell an item in three steps: account (done before any screen opens), seller profile, then the piece.
+ *  The piece waits for PPOEESQUE's check before it shows. */
 export default function SellItem() {
-  const { session, signIn, ready, showToast } = useSession();
-  const { add } = useMarket();
+  const { session, showToast } = useSession();
+  const { add, profile, loadProfile } = useMarket();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [adding, setAdding] = useState(false);
   const [designer, setDesigner] = useState('');
@@ -29,12 +31,18 @@ export default function SellItem() {
   const [price, setPrice] = useState('');
   const [from, setFrom] = useState(COUNTRIES.some(c => c[0] === session.country) ? session.country! : 'NL');
   const [note, setNote] = useState('');
-  const [name, setName] = useState('');
   const [confirm, setConfirm] = useState(false);
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
+  const fromSet = useRef(false);
+
+  useEffect(() => { if (profile === undefined) loadProfile(); }, [profile, loadProfile]);
+  // Ships from starts as the seller's own country, once.
+  useEffect(() => {
+    if (profile && !fromSet.current && COUNTRIES.some(c => c[0] === profile.country)) { setFrom(profile.country); fromSet.current = true; }
+  }, [profile]);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -73,7 +81,7 @@ export default function SellItem() {
     if (missing) { setErr(missing); return; }
     setSending(true);
     try {
-      await add({ designer: designer.trim(), title: title.trim(), type, color, who, size: size.trim(), cond, price, from, note: note.trim(), name: name.trim(), confirm, photos: photos.map(p => p.base64) });
+      await add({ designer: designer.trim(), title: title.trim(), type, color, who, size: size.trim(), cond, price, from, note: note.trim(), confirm, photos: photos.map(p => p.base64) });
       setDone(true);
       scroll.current?.scrollTo({ y: 0, animated: false });
     } catch (e) {
@@ -86,14 +94,23 @@ export default function SellItem() {
     setPhotos([]); setDesigner(''); setTitle(''); setType(''); setColor(''); setWho(''); setSize(''); setCond(''); setPrice(''); setNote(''); setConfirm(false); setDone(false);
   };
 
+  const head = (at: 2 | 3) => (
+    <View style={{ paddingTop: 24 }}>
+      <Label muted>Free to list</Label>
+      <Title size={36} style={{ marginTop: 8 }}>{at === 2 ? 'Make your profile' : 'Sell a piece'}</Title>
+      <Stepper at={at} />
+    </View>
+  );
+
   let body: React.ReactNode;
-  if (!session.loggedIn) {
+  if (profile === undefined) {
+    body = <ActivityIndicator color={C.ink} style={{ marginTop: 60 }} />;
+  } else if (!profile) {
     body = (
-      <View style={{ paddingTop: 28 }}>
-        <Title size={32}>Sell your pieces.</Title>
-        <Body muted style={{ marginTop: 10 }}>Sign in to upload a piece you own.</Body>
-        <Button title="Sign in" onPress={signIn} disabled={!ready} style={{ marginTop: 20 }} />
-      </View>
+      <>
+        {head(2)}
+        <ProfileForm country={session.country} submit="Save and continue" onSaved={() => scroll.current?.scrollTo({ y: 0, animated: false })} />
+      </>
     );
   } else if (done) {
     body = (
@@ -108,13 +125,11 @@ export default function SellItem() {
   } else {
     body = (
       <>
-        <View style={{ paddingTop: 24 }}>
-          <Label muted>Free to list</Label>
-          <Title size={36} style={{ marginTop: 8 }}>Sell a piece</Title>
-          <Pressable onPress={() => router.push('/sell-shop')} style={{ marginTop: 10, alignSelf: 'flex-start' }} accessibilityRole="link">
-            <Small style={{ textDecorationLine: 'underline' }}>Have a shop? Join as a shop</Small>
-          </Pressable>
-        </View>
+        {head(3)}
+        <SellingAs profile={profile} />
+        <Pressable onPress={() => router.push('/sell-shop')} style={{ marginTop: 12, alignSelf: 'flex-start' }} accessibilityRole="link">
+          <Small style={{ textDecorationLine: 'underline' }}>Have a shop? Join as a shop</Small>
+        </Pressable>
 
         <Field label={`Photos · ${photos.length} of ${MAX_PHOTOS}`}>
           <Small muted>The whole piece on a plain background, the label, and any flaws. Your own photos only, without faces.</Small>
@@ -193,10 +208,6 @@ export default function SellItem() {
         </Field>
         <Field label="Description (optional)">
           <Input value={note} onChangeText={setNote} placeholder="Where you bought it, how often it was worn, measurements, what comes with it." multiline />
-        </Field>
-        <Field label="Shown as (optional)">
-          <Input value={name} onChangeText={setName} placeholder="Your first name or a nickname" />
-          <Small muted style={{ marginTop: 8 }}>Shoppers see this name, never your email or address. Leave it empty to show "A PPOEESQUE member".</Small>
         </Field>
 
         <Pressable onPress={() => setConfirm(c => !c)} style={s.confirm} accessibilityRole="checkbox" accessibilityState={{ checked: confirm }}>

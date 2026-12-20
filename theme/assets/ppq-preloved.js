@@ -26,7 +26,8 @@
     color: 'Choose its main colour.', who: 'Choose who it is for.', cond: 'Choose its condition.', price: 'Add a price between €5 and €100,000.',
     confirm: 'Tick the box to confirm the piece is yours and authentic.', photos: 'Add between 1 and 5 photos.', photo: 'One of the photos could not be read. Try another one.',
     too_many: 'You have 20 pieces for sale or waiting. Mark one as sold or delete one first.', slow_down: 'You have added a lot of pieces today. Please try again tomorrow.',
-    full: 'We have a lot of pieces to check right now. Please try again tomorrow.', login: 'Please sign in again.', own: 'This is your own piece.'
+    full: 'We have a lot of pieces to check right now. Please try again tomorrow.', login: 'Please sign in again.', own: 'This is your own piece.',
+    handle: 'Choose a seller name of 3 to 24 letters, numbers, dots or underscores.', reserved: 'That name is kept for PPOEESQUE. Choose another one.', taken: 'That name is taken. Try another one.', country: 'Choose your country.'
   };
 
   async function call(body) {
@@ -44,8 +45,11 @@
 
   // What the member has: their own pieces, and the pieces they want.
   let mine = null;
+  // The member's seller profile: undefined until known, null when there is none yet.
+  let me;
+  const where = p => [p.city, COUNTRY[p.country] || p.country].filter(Boolean).join(', ');
   let wanted = new Set();
-  const loadMine = async () => { if (!SIGNED) return []; try { mine = (await call({ action: 'mine' })).items || []; } catch { mine = mine || []; } return mine; };
+  const loadMine = async () => { if (!SIGNED) return []; try { const d = await call({ action: 'mine' }); mine = d.items || []; me = d.profile || null; } catch { mine = mine || []; } return mine; };
   const loadWanted = async () => { if (!SIGNED) return; try { wanted = new Set(((await call({ action: 'wanted' })).items || []).map(l => l.id)); } catch { /* keep */ } };
 
   /* ---------- The pieces ---------- */
@@ -113,7 +117,7 @@
       return;
     }
     const own = !!mine?.some(x => x.id === l.id);
-    const rows = [['Condition', `${l.condLabel}${condText(l.cond) ? `<small>${esc(condText(l.cond))}</small>` : ''}`], ['Size', esc(l.size)], ['Colour', esc(cap(l.color))], ['Kind', esc(l.typeLabel)], ['For', esc(WHO_LABEL[l.who] || '')], ['Ships from', esc(COUNTRY[l.from] || l.from)], ['Seller', esc(l.name)]].filter(r => r[1]);
+    const rows = [['Condition', `${l.condLabel}${condText(l.cond) ? `<small>${esc(condText(l.cond))}</small>` : ''}`], ['Size', esc(l.size)], ['Colour', esc(cap(l.color))], ['Kind', esc(l.typeLabel)], ['For', esc(WHO_LABEL[l.who] || '')], ['Ships from', esc(COUNTRY[l.from] || l.from)], ['Seller', l.seller ? `<a href="#seller=${esc(l.seller.handle)}">@${esc(l.seller.handle)}</a>${l.seller.city || l.seller.country ? `<small>${esc(where(l.seller))}</small>` : ''}` : esc(l.name)]].filter(r => r[1]);
     box.innerHTML = `
       <div class="ppq-pl__item">
         <div class="ppq-pl__gallery">
@@ -183,16 +187,15 @@
   });
 
   /* ---------- Sell a piece ----------
-     As easy as the app's + button: the form opens for everyone. Someone who isn't signed in taps
-     "Sign in and send"; the piece (fields and photos) is kept in this browser while they sign in with
-     the email code, and it is sent as soon as they are back on ?ppq=sell. */
+     Three steps, as in the app: 01 an account, 02 a seller profile, 03 the piece. */
   const form = $('[data-form]');
+  const pform = $('[data-profile-form]');
   const photos = [];   // { url, data }
   const pills = (key, list, label = x => x[1]) => {
     $(`[data-pills="${key}"]`).innerHTML = list.map(x => `<label class="${key === 'cond' ? 'ppq-pl__cond' : 'ppq-pl__pill'}"><input type="radio" name="${key}" value="${esc(x[0])}"><span>${key === 'color' ? `<i style="background:${x[1]}"></i>${esc(cap(x[0]))}` : key === 'cond' ? `<b>${esc(x[1])}</b><small>${esc(x[2])}</small>` : esc(label(x))}</span></label>`).join('');
   };
   pills('type', TYPES); pills('color', COLORS); pills('who', WHO); pills('cond', CONDS);
-  $('[data-countries]').innerHTML = COUNTRIES.map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+  $$('[data-countries]').forEach(el => { el.innerHTML = COUNTRIES.map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join(''); });
 
   function drawPhotos() {
     const box = $('[data-photos]');
@@ -202,7 +205,7 @@
     $('.ppq-pl__drag').hidden = photos.length >= 5;
     $('[data-photo-count]').textContent = `${photos.length} of 5`;
     $('[data-cover-hint]').hidden = photos.length < 2;
-    if (photos.length) clearField('photos');
+    if (photos.length) clearField(form, 'photos');
   }
   // A photo made small enough to send: a JPEG of at most 440,000 characters.
   async function shrink(file) {
@@ -228,7 +231,7 @@
     }
     add.textContent = 'Add';
     drawPhotos();
-    if (bad) showError(ERR.photo, 'photos');
+    if (bad) showError(form, ERR.photo, 'photos');
   }
   $('[data-file]').addEventListener('change', e => { const files = [...e.target.files]; e.target.value = ''; addFiles(files); });
   // On a computer, photos can be dragged onto the photo area.
@@ -243,126 +246,172 @@
   });
 
   // What's missing is shown at the field itself, which scrolls into view, as in the app.
-  function clearField(key) {
-    const f = $(`[data-f="${key}"]`, form);
-    if (!f) return;
-    f.classList.remove('is-missing');
-    $$('.ppq-pl__ferr', f).forEach(x => x.remove());
+  function clearField(f, key) {
+    const el = $(`[data-f="${key}"]`, f);
+    if (!el) return;
+    el.classList.remove('is-missing');
+    $$('.ppq-pl__ferr', el).forEach(x => x.remove());
   }
-  function showError(msg, key, link) {
-    $$('[data-f].is-missing', form).forEach(f => clearField(f.dataset.f));
-    const el = $('[data-form-error]');
-    const f = key && $(`[data-f="${key}"]`, form);
-    if (msg && f) {
-      el.hidden = true;
-      f.classList.add('is-missing');
-      f.insertAdjacentHTML('beforeend', `<span class="ppq-pl__ferr" role="alert">${esc(msg)}</span>`);
-      f.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      if (['designer', 'title', 'price'].includes(key)) $('input', f)?.focus({ preventScroll: true });
+  function showError(f, msg, key) {
+    $$('[data-f].is-missing', f).forEach(el => clearField(f, el.dataset.f));
+    const box = $('[data-form-error], [data-profile-error]', f);
+    const el = key && $(`[data-f="${key}"]`, f);
+    if (msg && el) {
+      box.hidden = true;
+      el.classList.add('is-missing');
+      el.insertAdjacentHTML('beforeend', `<span class="ppq-pl__ferr" role="alert">${esc(msg)}</span>`);
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (['designer', 'title', 'price', 'handle'].includes(key)) $('input', el)?.focus({ preventScroll: true });
       return;
     }
-    el.innerHTML = esc(msg) + (link ? ` <a href="${esc(link)}">Sign in</a>` : '');
-    el.hidden = !msg;
-    if (msg) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    box.textContent = msg;
+    box.hidden = !msg;
+    if (msg) box.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
-  form.addEventListener('input', e => { const f = e.target.closest('[data-f]'); if (f?.classList.contains('is-missing')) clearField(f.dataset.f); });
-  form.addEventListener('change', e => { const f = e.target.closest('[data-f]'); if (f?.classList.contains('is-missing')) clearField(f.dataset.f); });
+  for (const f of [form, pform]) {
+    const clear = e => { const el = e.target.closest('[data-f]'); if (el?.classList.contains('is-missing')) clearField(f, el.dataset.f); };
+    f.addEventListener('input', clear);
+    f.addEventListener('change', clear);
+  }
 
-  const TEXT = ['designer', 'title', 'size', 'price', 'from', 'note', 'name'];
-  const CHOICE = ['type', 'color', 'who', 'cond'];
+  /* 02 The seller profile (me, at the top). */
+  async function loadProfile() {
+    if (!SIGNED) { me = null; return me; }
+    try { me = (await call({ action: 'profile' })).profile || null; } catch { me = me ?? null; }
+    return me;
+  }
+  function fillProfile() {
+    pform.elements.namedItem('handle').value = me?.handle || '';
+    pform.elements.namedItem('country').value = me?.country || guess() || 'NL';
+    pform.elements.namedItem('city').value = me?.city || '';
+    pform.elements.namedItem('about').value = me?.about || '';
+  }
+  pform.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(pform);
+    const v = k => String(f.get(k) || '').trim();
+    const body = { action: 'save_profile', handle: v('handle').replace(/^@/, '').toLowerCase(), country: v('country'), city: v('city'), about: v('about') };
+    if (!/^[a-z0-9][a-z0-9._]{1,22}[a-z0-9]$/.test(body.handle) || /[._]{2}/.test(body.handle)) return showError(pform, ERR.handle, 'handle');
+    showError(pform, '');
+    const btn = $('[data-profile-submit]');
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      me = (await call(body)).profile;
+      if (editing) { if (steps > 0) history.back(); else location.hash = 'mine'; }
+      else { showStep(); window.scrollTo({ top: 0 }); }
+    } catch (err) {
+      showError(pform, ERR[err.code] || 'That didn\'t work. Check your connection and try again.', ['handle', 'reserved', 'taken'].includes(err.code) ? 'handle' : err.code === 'country' ? 'country' : '');
+    }
+    btn.disabled = false; btn.textContent = label;
+  });
+
+  /* Which step shows: the account, the profile, or the piece (or the thank-you after sending). */
+  let editing = false;
+  function showStep() {
+    const done = !$('[data-done]').hidden;
+    const step = !SIGNED ? 'account' : !me || editing ? 'profile' : 'piece';
+    $('[data-sell-head]').hidden = done || editing;
+    $('[data-sell-wait]').hidden = true;
+    $('[data-gate]').hidden = step !== 'account';
+    pform.hidden = step !== 'profile' || done;
+    form.hidden = step !== 'piece' || done;
+    $('[data-selling-as]').hidden = step !== 'piece' || done;
+    $$('[data-step]').forEach(li => {
+      const order = ['account', 'profile', 'piece'];
+      li.toggleAttribute('aria-current', li.dataset.step === step);
+      li.classList.toggle('is-done', order.indexOf(li.dataset.step) < order.indexOf(step));
+    });
+    if (step === 'profile') {
+      $('[data-profile-title]').textContent = editing ? 'Your seller profile' : 'Make your profile';
+      $('[data-profile-submit]').textContent = editing ? 'Save' : 'Save and continue';
+      if (!pform.dataset.filled || editing) { fillProfile(); pform.dataset.filled = '1'; }
+    }
+    if (step === 'piece') {
+      $('[data-selling-as]').innerHTML = `<span class="ppq-pl__mono" aria-hidden="true">${esc(me.handle[0].toUpperCase())}</span><span>Selling as <a href="#seller=${esc(me.handle)}">@${esc(me.handle)}</a></span><a class="ppq-pl__as-edit" href="#profile">Edit profile</a>`;
+      const from = form.elements.namedItem('from');
+      if (!form.dataset.from && COUNTRY[me.country]) { from.value = me.country; form.dataset.from = '1'; }
+    }
+  }
+  async function openSell(edit) {
+    editing = edit && SIGNED;
+    if (SIGNED && me === undefined) {
+      $$('[data-gate], [data-profile-form], [data-form], [data-selling-as]').forEach(el => { el.hidden = true; });
+      $('[data-sell-wait]').hidden = false;
+      await loadProfile();
+    }
+    if (edit && !SIGNED) editing = false;
+    showStep();
+  }
+
+  /* 03 The piece. */
+  const TEXT = ['designer', 'title', 'size', 'price', 'from', 'note'];
   function fields() {
     const f = new FormData(form);
     const v = k => String(f.get(k) || '').trim();
-    return { designer: v('designer'), title: v('title'), type: v('type'), color: v('color'), who: v('who'), size: v('size'), cond: v('cond'), price: v('price'), from: v('from'), note: String(f.get('note') || '').trim(), name: v('name'), confirm: f.get('confirm') === 'on' };
-  }
-  function fill(b) {
-    for (const k of TEXT) { const el = form.elements.namedItem(k); if (el && b[k] != null) el.value = b[k]; }
-    for (const k of CHOICE) $$(`input[name="${k}"]`, form).forEach(r => { r.checked = r.value === b[k]; });
-    form.elements.namedItem('confirm').checked = !!b.confirm;
+    return { designer: v('designer'), title: v('title'), type: v('type'), color: v('color'), who: v('who'), size: v('size'), cond: v('cond'), price: v('price'), from: v('from'), note: String(f.get('note') || '').trim(), confirm: f.get('confirm') === 'on' };
   }
   const missing = b => !photos.length ? 'photos' : b.designer.length < 2 ? 'designer' : b.title.length < 2 ? 'title' : !b.type ? 'type' : !b.color ? 'color' : !b.who ? 'who' : !b.cond ? 'cond' : !/^\d[\d.,]*$/.test(b.price) ? 'price' : !b.confirm ? 'confirm' : '';
   const FIELD = { photo: 'photos', photos: 'photos', designer: 'designer', title: 'title', type: 'type', color: 'color', who: 'who', cond: 'cond', price: 'price', confirm: 'confirm' };
   const submit = $('[data-submit]', form);
-  const label = () => { submit.textContent = SIGNED ? 'Send for our check' : 'Sign in and send'; $('[data-signin-note]').hidden = SIGNED; };
-  label();
-
-  // The piece kept in this browser while its seller signs in (IndexedDB: photos are too big for localStorage).
-  const store = (mode, fn) => new Promise((res, rej) => {
-    let r;
-    try { r = indexedDB.open('ppq-sell', 1); } catch (e) { rej(e); return; }
-    r.onupgradeneeded = () => r.result.createObjectStore('d');
-    r.onerror = () => rej(r.error);
-    r.onsuccess = () => {
-      const db = r.result;
-      try {
-        const t = db.transaction('d', mode);
-        const q = fn(t.objectStore('d'));
-        t.oncomplete = () => { db.close(); res(q?.result); };
-        t.onerror = t.onabort = () => { db.close(); rej(t.error); };
-      } catch (e) { db.close(); rej(e); }
-    };
-  });
-  const keep = d => store('readwrite', s => s.put(d, 'draft'));
-  const kept = () => store('readonly', s => s.get('draft')).catch(() => null);
-  const forget = () => store('readwrite', s => s.delete('draft')).catch(() => {});
-
-  async function send(b) {
-    submit.disabled = true; submit.textContent = 'Sending…';
-    try {
-      const d = await call({ action: 'add', ...b, photos: photos.map(p => p.data) });
-      mine = d.items || mine;
-      forget();
-      form.hidden = true;
-      $('[data-sell-head]').hidden = true;
-      $('[data-done]').hidden = false;
-      window.scrollTo({ top: root.getBoundingClientRect().top + scrollY - 80 });
-    } catch (err) {
-      showError(ERR[err.code] || 'That didn\'t work. Check your connection and try again.', FIELD[err.code]);
-    }
-    submit.disabled = false; label();
-  }
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const b = fields();
     const miss = missing(b);
-    if (miss) return showError(ERR[miss], miss);
-    showError('');
-    if (SIGNED) return send(b);
-    submit.disabled = true; submit.textContent = 'One moment…';
+    if (miss) return showError(form, ERR[miss], miss);
+    showError(form, '');
+    submit.disabled = true; submit.textContent = 'Sending…';
     try {
-      await keep({ at: Date.now(), send: true, b, photos: photos.map(p => p.data) });
-      location.href = LOGIN;
-    } catch {
-      submit.disabled = false; label();
-      showError('This browser can\'t keep your piece while you sign in. Sign in first, then add it.', '', LOGIN);
+      const d = await call({ action: 'add', ...b, photos: photos.map(p => p.data) });
+      mine = d.items || mine;
+      if (d.profile) me = d.profile;
+      $('[data-done]').hidden = false;
+      showStep();
+      window.scrollTo({ top: root.getBoundingClientRect().top + scrollY - 80 });
+    } catch (err) {
+      if (err.code === 'profile') { me = null; showStep(); window.scrollTo({ top: 0 }); }
+      else showError(form, ERR[err.code] || 'That didn\'t work. Check your connection and try again.', FIELD[err.code]);
     }
+    submit.disabled = false; submit.textContent = 'Send for our check';
   });
-  // Back on the form: what was filled in comes back, and after signing in it is sent straight away.
-  let restored = false;
-  async function restore() {
-    if (restored) return;
-    restored = true;
-    const d = await kept();
-    if (!d?.b) return;
-    if (Date.now() - d.at > 3 * 864e5) { forget(); return; }
-    photos.length = 0;
-    for (const data of (d.photos || []).slice(0, 5)) photos.push({ url: 'data:image/jpeg;base64,' + data, data });
-    drawPhotos();
-    fill(d.b);
-    if (SIGNED && d.send && !missing(d.b)) {
-      await keep({ ...d, send: false }).catch(() => {});
-      submit.scrollIntoView({ block: 'center' });
-      send(d.b);
-    }
-  }
   $('[data-again]').addEventListener('click', () => {
-    form.reset(); photos.length = 0; drawPhotos(); forget();
-    form.hidden = false; $('[data-sell-head]').hidden = false; $('[data-done]').hidden = true;
+    form.reset(); photos.length = 0; drawPhotos(); delete form.dataset.from;
+    $('[data-done]').hidden = true;
+    showStep();
     window.scrollTo({ top: 0 });
   });
-  // Ships from: the shopper's country when it is in the list.
-  const guess = (document.documentElement.lang || '').split('-')[1]?.toUpperCase();
-  if (guess && COUNTRY[guess]) $('[data-countries]').value = guess;
+  // The shopper's country, when it is in the list.
+  const guess = () => { const g = (document.documentElement.lang || '').split('-')[1]?.toUpperCase(); return g && COUNTRY[g] ? g : ''; };
+  if (guess()) $$('[data-countries]').forEach(el => { el.value = guess(); });
+
+  /* ---------- A seller's page ---------- */
+  async function showSeller(handle) {
+    const box = $('[data-seller]');
+    box.innerHTML = '<div class="ppq-pl__ghost ppq-pl__ghost--big"></div>';
+    let d = null;
+    try { d = await get('/api/sellers/' + encodeURIComponent(handle)); } catch { d = null; }
+    if (location.hash !== '#seller=' + handle) return;
+    if (!d?.seller) {
+      box.innerHTML = `<div class="ppq-pl__narrow ppq-pl__gone"><h1 class="ppq-pl__done-t">This seller isn't here.</h1><p>The name may have changed.</p><a class="ppq-cta ppq-cta--ghost" href="#">See all pre-loved pieces</a></div>`;
+      return;
+    }
+    const sl = d.seller;
+    const since = new Date(sl.since).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    const isMe = me?.handle === sl.handle;
+    box.innerHTML = `
+      <div class="ppq-pl__seller-head">
+        <span class="ppq-pl__mono ppq-pl__mono--big" aria-hidden="true">${esc(sl.handle[0].toUpperCase())}</span>
+        <div>
+          <p class="ppq-label ppq-kicker">Seller</p>
+          <h1 class="ppq-title ppq-pl__seller-t">@${esc(sl.handle)}</h1>
+          <p class="ppq-label ppq-pl__meta">${esc([where(sl), 'Since ' + since].filter(Boolean).join(' · '))}</p>
+        </div>
+      </div>
+      ${sl.about ? `<p class="ppq-pl__seller-about">${esc(sl.about)}</p>` : ''}
+      <div class="ppq-pl__stats"><div><b>${sl.live}</b><span class="ppq-label">For sale</span></div><div><b>${sl.sold}</b><span class="ppq-label">Sold</span></div></div>
+      ${isMe ? '<p class="ppq-pl__small"><a href="#profile">Edit your profile</a></p>' : ''}
+      ${d.items.length ? `<div class="ppq-pl__grid">${d.items.map(card).join('')}</div>` : '<p class="ppq-pl__small">Nothing for sale right now.</p>'}`;
+  }
 
   /* ---------- Your items ---------- */
   async function showMine() {
@@ -375,6 +424,7 @@
     const n = st => mine.filter(l => l.status === st).length;
     const wants = mine.reduce((a, l) => a + (l.status === 'live' ? l.wants || 0 : 0), 0);
     box.innerHTML = `
+      ${me ? `<p class="ppq-pl__as"><span class="ppq-pl__mono" aria-hidden="true">${esc(me.handle[0].toUpperCase())}</span><span>Selling as <a href="#seller=${esc(me.handle)}">@${esc(me.handle)}</a></span><a class="ppq-pl__as-edit" href="#profile">Edit profile</a></p>` : '<p class="ppq-pl__small"><a href="#sell">Make your seller profile</a></p>'}
       <div class="ppq-pl__stats"><div><b>${n('live')}</b><span class="ppq-label">For sale</span></div><div><b>${n('pending')}</b><span class="ppq-label">Waiting</span></div><div><b>${wants}</b><span class="ppq-label">Want them</span></div></div>
       <a class="ppq-cta ppq-pl__wide" href="#sell">Sell another piece</a>
       ${mine.length ? mine.map(l => `
@@ -427,12 +477,13 @@
   let browsed = false;
   async function route() {
     const h = location.hash;
-    const view = h.startsWith('#item=') ? 'item' : h === '#sell' ? 'sell' : h === '#mine' ? 'mine' : 'browse';
+    const view = h.startsWith('#item=') ? 'item' : h === '#sell' || h === '#profile' ? 'sell' : h === '#mine' ? 'mine' : h.startsWith('#seller=') ? 'seller' : 'browse';
     $$('[data-view]').forEach(v => { v.hidden = v.dataset.view !== view; });
     if (view !== 'browse') window.scrollTo({ top: 0 });
     if (view === 'browse') { if (!browsed) { browsed = true; await loadWanted(); loadPage(0); } else drawGrid(); }
     if (view === 'item') { if (SIGNED && !wanted.size) await loadWanted(); showItem(decodeURIComponent(h.slice(6))); }
-    if (view === 'sell') { form.hidden = !$('[data-done]').hidden; restore(); }
+    if (view === 'sell') openSell(h === '#profile');
+    if (view === 'seller') { if (SIGNED && me === undefined) loadProfile(); showSeller(decodeURIComponent(h.slice(8)).toLowerCase()); }
     if (view === 'mine') showMine();
   }
   // Back to the pieces: a step back when the shopper came from them, else straight to them.

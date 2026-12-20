@@ -90,3 +90,15 @@ export function PhotosIcon({ color = C.white, size = 24 }: P) {
 }
 
 const s = StyleSheet.create({ glyph: { textAlign: 'center', includeFontPadding: false } });
+
+/** A map pin, for where a seller is. */
+export function PinIcon({ color = C.ink, size = 14 }: P) {
+  const d = size * 0.68;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', paddingTop: size * 0.04 }}>
+      <View style={{ width: d, height: d, borderWidth: 1.3, borderColor: color, borderTopLeftRadius: d / 2, borderTopRightRadius: d / 2, borderBottomLeftRadius: d / 2, borderBottomRightRadius: 0, transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: d * 0.3, height: d * 0.3, borderRadius: d, backgroundColor: color }} />
+      </View>
+    </View>
+  );
+}

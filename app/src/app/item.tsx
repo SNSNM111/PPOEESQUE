@@ -109,11 +109,11 @@ export default function Item() {
           </View>
           {seller ? (
             <Pressable onPress={() => router.push(`/seller?handle=${encodeURIComponent(seller.handle)}`)} style={s.seller} accessibilityRole="link" accessibilityLabel={`Seller @${seller.handle}`}>
-              <Mono handle={seller.handle} size={40} />
+              <Mono handle={seller.handle} name={seller.name} photo={seller.photo} size={40} />
               <View style={{ flex: 1 }}>
                 <Text style={s.sellerK}>Seller</Text>
-                <Text style={s.sellerV} numberOfLines={1}>@{seller.handle}</Text>
-                {sellerPlace(seller) ? <Text style={s.sellerP} numberOfLines={1}>{sellerPlace(seller)}</Text> : null}
+                <Text style={s.sellerV} numberOfLines={1}>{seller.name || `@${seller.handle}`}</Text>
+                {[seller.name ? `@${seller.handle}` : '', sellerPlace(seller)].filter(Boolean).length ? <Text style={s.sellerP} numberOfLines={1}>{[seller.name ? `@${seller.handle}` : '', sellerPlace(seller)].filter(Boolean).join(' · ')}</Text> : null}
               </View>
               <Text style={s.sellerA}>›</Text>
             </Pressable>

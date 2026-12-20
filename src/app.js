@@ -401,6 +401,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
           // Members' items for sale: the list, one item and its photos. No sign-in needed to look.
           else if (pathname === '/api/listings' && req.method === 'GET') { res = await listings.browse(url.origin, searchParams); res.headers.set('Cache-Control', 'public, max-age=30'); }
           else if (pathname.startsWith('/api/listings/photo/') && req.method === 'GET') res = await listings.photo(pathname, searchParams.get('k'));
+          else if (pathname.startsWith('/api/sellers/') && pathname.endsWith('/photo') && req.method === 'GET') res = await listings.sellerPhoto(decodeURIComponent(pathname.slice('/api/sellers/'.length, -'/photo'.length)));
           else if (pathname.startsWith('/api/sellers/') && req.method === 'GET') { res = await listings.sellerPage(url.origin, decodeURIComponent(pathname.slice('/api/sellers/'.length))); res.headers.set('Cache-Control', 'public, max-age=30'); }
           else if (pathname.startsWith('/api/listings/') && req.method === 'GET') res = await listings.one(url.origin, pathname.slice('/api/listings/'.length), searchParams.get('k'));
           // The picture of a requested piece, for the shopper, the shops and the owner.

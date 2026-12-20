@@ -16,7 +16,14 @@ export const LIST_SCHEMA = [
   'CREATE INDEX IF NOT EXISTS wants_customer ON wants (customer, created)',
   // Seller profiles: made before a member's first piece. handle: the public name shoppers see, one
   // per seller (lowercase). data: city, country and a short line about them. Never the email.
-  'CREATE TABLE IF NOT EXISTS sellers (customer TEXT PRIMARY KEY, handle TEXT NOT NULL UNIQUE, created INTEGER NOT NULL, updated INTEGER NOT NULL, data TEXT NOT NULL)'
+  'CREATE TABLE IF NOT EXISTS sellers (customer TEXT PRIMARY KEY, handle TEXT NOT NULL UNIQUE, created INTEGER NOT NULL, updated INTEGER NOT NULL, data TEXT NOT NULL)',
+  // A seller's profile photo (base64 JPEG, small and square). Public; the owner can remove it.
+  'CREATE TABLE IF NOT EXISTS seller_photos (customer TEXT PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL)',
+  // Who follows which seller (both are customer ids).
+  'CREATE TABLE IF NOT EXISTS follows (follower TEXT NOT NULL, seller TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (follower, seller))',
+  'CREATE INDEX IF NOT EXISTS follows_seller ON follows (seller)',
+  // When a member last used their items, favourites or profile: shown as "Active today" and so on.
+  'CREATE TABLE IF NOT EXISTS seller_seen (customer TEXT PRIMARY KEY, at INTEGER NOT NULL)'
 ];
 
 const COLS = 'id, customer, status, created, updated, data, photos, pk, wants';
@@ -81,6 +88,43 @@ export function createListingStore(sql) {
       sql.run('INSERT INTO sellers (customer, handle, created, updated, data) VALUES (?, ?, ?, ?, ?) ON CONFLICT (customer) DO UPDATE SET handle = excluded.handle, updated = excluded.updated, data = excluded.data',
         String(customer), handle, t, t, JSON.stringify(data));
     },
+    /** How many items a seller has sold, ever (sold ones stop showing after a while but still count). */
+    soldCount: customer => count('SELECT COUNT(*) AS n FROM listings WHERE customer = ? AND status IN (\'sold\', \'gone\')', String(customer)),
+    /** How many live items each of several sellers has, by customer. */
+    liveCounts: customers => {
+      const ids = [...new Set(customers.map(String))].slice(0, 200);
+      if (!ids.length) return {};
+      return Object.fromEntries(sql.all(`SELECT customer, COUNT(*) AS n FROM listings WHERE status = 'live' AND customer IN (${ids.map(() => '?').join(', ')}) GROUP BY customer`, ...ids).map(r => [r.customer, Number(r.n)]));
+    },
+    /** A seller's profile photo as base64, or ''. */
+    sellerPhoto: customer => sql.get('SELECT data FROM seller_photos WHERE customer = ?', String(customer))?.data || '',
+    /** Sets (base64 JPEG) or removes (null) a seller's profile photo. */
+    setSellerPhoto: (customer, data) => {
+      if (data) sql.run('INSERT INTO seller_photos (customer, data, updated) VALUES (?, ?, ?) ON CONFLICT (customer) DO UPDATE SET data = excluded.data, updated = excluded.updated', String(customer), data, Date.now());
+      else sql.run('DELETE FROM seller_photos WHERE customer = ?', String(customer));
+    },
+    /** The sellers with a profile photo, newest photo first, for the owner's check. */
+    sellersWithPhotos: (limit = 60) => sql.all('SELECT s.customer, s.handle, p.updated FROM seller_photos p JOIN sellers s ON s.customer = p.customer ORDER BY p.updated DESC LIMIT ?', limit)
+      .map(r => ({ customer: r.customer, handle: r.handle, updated: Number(r.updated) })),
+    /** A member follows a seller (on) or stops. Returns the seller's number of followers. */
+    follow: (follower, seller, on) => {
+      if (on) sql.run('INSERT OR IGNORE INTO follows (follower, seller, created) VALUES (?, ?, ?)', String(follower), String(seller), Date.now());
+      else sql.run('DELETE FROM follows WHERE follower = ? AND seller = ?', String(follower), String(seller));
+      return count('SELECT COUNT(*) AS n FROM follows WHERE seller = ?', String(seller));
+    },
+    /** Whether a member follows a seller. */
+    follows: (follower, seller) => !!sql.get('SELECT 1 AS y FROM follows WHERE follower = ? AND seller = ?', String(follower), String(seller)),
+    /** How many follow a member, and how many they follow. */
+    followCounts: customer => ({
+      followers: count('SELECT COUNT(*) AS n FROM follows WHERE seller = ?', String(customer)),
+      following: count('SELECT COUNT(*) AS n FROM follows WHERE follower = ?', String(customer))
+    }),
+    /** The sellers a member follows (customer ids), newest first. */
+    followingOf: (follower, limit = 200) => sql.all('SELECT seller FROM follows WHERE follower = ? ORDER BY created DESC LIMIT ?', String(follower), limit).map(r => r.seller),
+    /** Remembers that a member was here just now. */
+    seen: customer => { sql.run('INSERT INTO seller_seen (customer, at) VALUES (?, ?) ON CONFLICT (customer) DO UPDATE SET at = excluded.at', String(customer), Date.now()); },
+    /** When a member was last here (milliseconds), or 0. */
+    seenAt: customer => Number(sql.get('SELECT at FROM seller_seen WHERE customer = ?', String(customer))?.at || 0),
     /** Sold items marked sold before a time (milliseconds) stop being shown: their photos go. */
     retireSold: before => {
       for (const r of sql.all('SELECT id FROM listings WHERE status = \'sold\' AND updated < ?', before)) {
@@ -92,4 +136,5 @@ export function createListingStore(sql) {
 }
 
 export const LIST_METHODS = ['addListing', 'listing', 'listingsOf', 'listingsByStatus', 'listingCount', 'openListingCount', 'listingsSince', 'setListingStatus', 'setListingData',
-  'removeListing', 'listingPhoto', 'want', 'wantedBy', 'liveListings', 'retireSold', 'seller', 'sellerByHandle', 'sellersOf', 'putSeller'];
+  'removeListing', 'listingPhoto', 'want', 'wantedBy', 'liveListings', 'retireSold', 'seller', 'sellerByHandle', 'sellersOf', 'putSeller',
+  'soldCount', 'liveCounts', 'sellerPhoto', 'setSellerPhoto', 'sellersWithPhotos', 'follow', 'follows', 'followCounts', 'followingOf', 'seen', 'seenAt'];

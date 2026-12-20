@@ -2,10 +2,13 @@
   Pre-loved (/?view=preloved, templates/index.preloved.json): designer and vintage pieces that
   PPOEESQUE members sell from their own wardrobe, like a small Vestiaire Collective.
 
-  Four views on one page, chosen by the address's ending:
+  Views on one page, chosen by the address's ending:
     (nothing)        the pieces, by category
     #item=itm_...    one piece: photos, details, "I want this"
-    #sell            the form to sell a piece (signed-in members)
+    #sell            sell a piece: account, seller profile, then the piece
+    #profile         change the seller profile
+    #seller=<name>   a seller's own page: photo, name, followers, for sale and sold, Follow and Share
+    #following       the sellers the member follows, and their newest pieces
     #mine            the member's own pieces: waiting, for sale, sold; change the price, mark sold, delete
 
   Everything is kept by the app (App address): GET /api/listings for the pieces, and, for signed-in
@@ -52,6 +55,7 @@
       </a>
       <div class="ppq-pl__actions">
         <a class="ppq-pl__link ppq-label" href="#mine" data-signed-only hidden>{{ s.mine_label | escape }}</a>
+        <a class="ppq-pl__link ppq-label" href="#following" data-signed-only hidden>Following</a>
       </div>
     </div>
     <div class="ppq-pl__tabs-wrap">
@@ -125,15 +129,25 @@
       {%- comment -%} 02 Profile {%- endcomment -%}
       <form class="ppq-pl__form ppq-pl__step" data-profile-form novalidate hidden>
         <h2 class="ppq-pl__step-t" data-profile-title>Make your profile</h2>
+        <div class="ppq-pl__field" data-f="photo">
+          <span class="ppq-label">Profile photo <em>(optional)</em></span>
+          <div class="ppq-pl__face-row">
+            <span class="ppq-pl__face ppq-pl__face--md" data-face aria-hidden="true"></span>
+            <label class="ppq-cta ppq-cta--ghost ppq-pl__face-pick"><input type="file" accept="image/*" data-face-file aria-label="Choose a profile photo"><span data-face-label>Add a photo</span></label>
+            <button type="button" class="ppq-pl__textbtn" data-face-remove hidden>Remove</button>
+          </div>
+        </div>
         <div class="ppq-pl__field" data-f="handle">
           <label class="ppq-label" for="ppq-pl-handle">Seller name</label>
           <span class="ppq-pl__at"><span aria-hidden="true">@</span><input id="ppq-pl-handle" name="handle" maxlength="25" placeholder="sofia.archive" autocomplete="off" autocapitalize="none" spellcheck="false"></span>
           <p class="ppq-pl__hint ppq-pl__after">Shoppers see it on your pieces. Letters, numbers, dots and underscores.</p>
         </div>
+        <label class="ppq-pl__field" data-f="name"><span class="ppq-label">Shown name <em>(optional)</em></span><input name="name" maxlength="40" placeholder="Sofia, or your shop's name" autocomplete="off"></label>
         <label class="ppq-pl__field" data-f="country"><span class="ppq-label">Country</span><select name="country" data-countries></select></label>
         <label class="ppq-pl__field" data-f="city"><span class="ppq-label">City <em>(optional)</em></span><input name="city" maxlength="40" placeholder="Amsterdam" autocomplete="address-level2"></label>
         <label class="ppq-pl__field" data-f="about"><span class="ppq-label">About you <em>(optional)</em></span><textarea name="about" maxlength="160" rows="3" placeholder="Vintage Prada and Miu Miu from my wardrobe."></textarea></label>
-        <p class="ppq-pl__soon">Shoppers never see your email or full name.</p>
+        <label class="ppq-pl__field" data-f="ships"><span class="ppq-label">Usually ships in <em>(optional)</em></span><select name="ships"><option value="">Choose</option><option value="1-2">1–2 days</option><option value="3-5">3–5 days</option><option value="6-10">1–2 weeks</option></select></label>
+        <p class="ppq-pl__soon">Shoppers never see your email.</p>
         <p class="ppq-pl__msg ppq-pl__msg--err" data-profile-error role="alert" hidden></p>
         <button type="submit" class="ppq-cta ppq-pl__submit" data-profile-submit>Save and continue</button>
       </form>
@@ -200,12 +214,28 @@
     </div>
   </div>
 
-  {%- comment -%} A seller's page: their profile and their pieces (#seller=<name>). {%- endcomment -%}
+  {%- comment -%} A seller's own page (#seller=<name>): photo, name, numbers, Follow, Share, their pieces. {%- endcomment -%}
   <div data-view="seller" hidden>
     <div class="ppq-container ppq-pl__bar">
       <a class="ppq-label" href="#" data-back>&larr; All pre-loved pieces</a>
+      <button type="button" class="ppq-label ppq-pl__textbtn" data-share-seller>Share</button>
     </div>
     <div class="ppq-container ppq-pl__seller" data-seller></div>
+  </div>
+
+  {%- comment -%} The sellers a member follows, and their newest pieces (#following). {%- endcomment -%}
+  <div data-view="following" hidden>
+    <div class="ppq-container ppq-pl__bar">
+      <a class="ppq-label" href="#" data-back>&larr; All pre-loved pieces</a>
+    </div>
+    <div class="ppq-container ppq-pl__narrow">
+      <p class="ppq-label ppq-kicker">Pre-loved</p>
+      <h1 class="ppq-title ppq-pl__h">Following</h1>
+      <div class="ppq-pl__gate" data-following-gate hidden>
+        <a class="ppq-cta" href="{{ login_url | escape }}">Sign in</a>
+      </div>
+    </div>
+    <div class="ppq-container" data-following></div>
   </div>
 
   {%- comment -%} Your items {%- endcomment -%}

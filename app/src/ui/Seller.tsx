@@ -1,21 +1,25 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { Body, Label, Small } from './Text';
 import { Button } from './Button';
 import { C, F, em } from './theme';
-import { addError, cleanHandle, COUNTRIES, handleOk, sellerPlace, useMarket } from '../lib/market';
+import { addError, cleanHandle, COUNTRIES, handleOk, sellerPlace, SHIPS, useMarket } from '../lib/market';
 import { ApiError } from '../lib/api';
+import { facePhoto } from '../lib/photo';
 import type { SellerProfile } from '../lib/types';
 
 // Seller profiles in the app: the three-step bar on Sell, the profile form, and the small
 // "Selling as" row. Shoppers see the seller name, the place and the line about them, never the email.
 
-/** A black circle with the seller name's first letter. */
-export function Mono({ handle, size = 32 }: { handle: string; size?: number }) {
+/** The seller's photo in a circle, or a black circle with the first letter of their name. */
+export function Mono({ handle, name, photo, size = 32 }: { handle: string; name?: string; photo?: string | null; size?: number }) {
   return (
     <View style={[s.mono, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Text style={[s.monoT, { fontSize: size * 0.42 }]}>{(handle || '?').charAt(0).toUpperCase()}</Text>
+      {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+        : <Text style={[s.monoT, { fontSize: size * 0.42 }]}>{(name || handle || '?').charAt(0).toUpperCase()}</Text>}
     </View>
   );
 }
@@ -43,7 +47,7 @@ export function SellingAs({ profile }: { profile: SellerProfile }) {
   const place = sellerPlace(profile);
   return (
     <View style={s.as}>
-      <Mono handle={profile.handle} />
+      <Mono handle={profile.handle} name={profile.name} photo={profile.photo} />
       <Pressable style={{ flex: 1 }} onPress={() => router.push(`/seller?handle=${encodeURIComponent(profile.handle)}`)} accessibilityRole="link">
         <Text style={s.asK}>Selling as</Text>
         <Text style={s.asV} numberOfLines={1}>@{profile.handle}{place ? <Text style={s.asP}>{`  ·  ${place}`}</Text> : null}</Text>
@@ -55,15 +59,37 @@ export function SellingAs({ profile }: { profile: SellerProfile }) {
   );
 }
 
-/** Seller name, country, city and a line about you. Saves to the server, which checks the name is free. */
+/** Photo, seller name, shown name, country, city, a line about you and how fast you ship.
+ *  Saves to the server, which checks the name is free; the photo goes after the profile. */
 export function ProfileForm({ initial, country, submit, onSaved }: { initial?: SellerProfile | null; country?: string; submit: string; onSaved: (p: SellerProfile) => void }) {
-  const { saveProfile } = useMarket();
+  const { saveProfile, savePhoto } = useMarket();
+  // undefined: unchanged; a photo: chosen; null: to be removed.
+  const [face, setFace] = useState<{ uri: string; base64: string } | null | undefined>(undefined);
+  const [picking, setPicking] = useState(false);
+  const [name, setName] = useState(initial?.name || '');
+  const [ships, setShips] = useState<string>(initial?.ships || '');
   const [handle, setHandle] = useState(initial?.handle || '');
   const [where, setWhere] = useState(initial?.country || (COUNTRIES.some(c => c[0] === country) ? country! : ''));
   const [city, setCity] = useState(initial?.city || '');
   const [about, setAbout] = useState(initial?.about || '');
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<{ field?: 'handle' | 'country'; text: string } | null>(null);
+  const [err, setErr] = useState<{ field?: 'handle' | 'country' | 'photo'; text: string } | null>(null);
+  const shown = face === undefined ? initial?.photo || null : face ? face.uri : null;
+
+  async function pickFace() {
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+      if (r.canceled || !r.assets?.[0]) return;
+      setPicking(true);
+      const p = await facePhoto(r.assets[0].uri);
+      setFace({ uri: p.uri, base64: p.base64 });
+      setErr(e => (e?.field === 'photo' ? null : e));
+    } catch {
+      setErr({ field: 'photo', text: 'That photo could not be read. Try another one.' });
+    } finally {
+      setPicking(false);
+    }
+  }
 
   async function save() {
     const h = cleanHandle(handle);
@@ -72,17 +98,30 @@ export function ProfileForm({ initial, country, submit, onSaved }: { initial?: S
     setErr(null);
     setBusy(true);
     try {
-      onSaved(await saveProfile({ handle: h, country: where, city: city.trim(), about: about.trim() }));
+      let p = await saveProfile({ handle: h, name: name.trim(), country: where, city: city.trim(), about: about.trim(), ships });
+      if (face !== undefined) { p = await savePhoto(face ? face.base64 : null); setFace(undefined); }
+      onSaved(p);
     } catch (e) {
-      const text = addError(e);
       const code = e instanceof ApiError ? e.message : '';
-      setErr({ field: code === 'country' ? 'country' : ['handle', 'reserved', 'taken'].includes(code) ? 'handle' : undefined, text });
+      const text = code === 'photo' ? 'That photo could not be read. Try another one.' : addError(e);
+      setErr({ field: code === 'country' ? 'country' : ['handle', 'reserved', 'taken'].includes(code) ? 'handle' : code === 'photo' ? 'photo' : undefined, text });
     }
     setBusy(false);
   }
 
   return (
     <View>
+      <Field label="Profile photo (optional)" error={err?.field === 'photo' ? err.text : ''}>
+        <View style={s.faceRow}>
+          <Mono handle={handle || '+'} name={name} photo={shown} size={72} />
+          <Button title={picking ? 'Adding…' : shown ? 'Change photo' : 'Add a photo'} kind="ghost" busy={picking} onPress={pickFace} style={{ flex: 1 }} />
+          {shown ? (
+            <Pressable onPress={() => setFace(null)} hitSlop={10} accessibilityRole="button">
+              <Text style={s.edit}>Remove</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </Field>
       <Field label="Seller name" error={err?.field === 'handle' ? err.text : ''}>
         <View style={[s.atRow, err?.field === 'handle' && s.bad]}>
           <Text style={s.at}>@</Text>
@@ -90,6 +129,9 @@ export function ProfileForm({ initial, country, submit, onSaved }: { initial?: S
             autoCapitalize="none" autoCorrect={false} maxLength={25} style={s.atInput} accessibilityLabel="Seller name" />
         </View>
         <Small muted style={{ marginTop: 8 }}>Shoppers see it on your pieces. Letters, numbers, dots and underscores.</Small>
+      </Field>
+      <Field label="Shown name (optional)">
+        <TextInput value={name} onChangeText={setName} placeholder="Sofia, or your shop's name" placeholderTextColor={C.mut} maxLength={40} style={s.input} accessibilityLabel="Shown name" />
       </Field>
       <Field label="Country" error={err?.field === 'country' ? err.text : ''}>
         <View style={s.pills}>
@@ -107,7 +149,16 @@ export function ProfileForm({ initial, country, submit, onSaved }: { initial?: S
         <TextInput value={about} onChangeText={setAbout} placeholder="What you collect, or why you're selling." placeholderTextColor={C.mut} maxLength={160} multiline
           style={[s.input, { minHeight: 90, textAlignVertical: 'top' }]} accessibilityLabel="About you" />
       </Field>
-      <View style={s.note}><Small>Shoppers never see your email or full name.</Small></View>
+      <Field label="Usually ships in (optional)">
+        <View style={s.pills}>
+          {SHIPS.map(([k, t]) => (
+            <Pressable key={k} onPress={() => setShips(v => (v === k ? '' : k))} style={[s.pill, ships === k && s.pillOn]} accessibilityRole="button" accessibilityState={{ selected: ships === k }}>
+              <Text style={[s.pillT, ships === k && { color: C.white }]}>{t}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </Field>
+      <View style={s.note}><Small>Shoppers never see your email.</Small></View>
       {err && !err.field ? <Body style={s.err}>{err.text}</Body> : null}
       <Button title={submit} busy={busy} onPress={save} style={{ marginTop: 18 }} />
     </View>
@@ -130,7 +181,8 @@ function Field({ label, error, children }: { label: string; error?: string; chil
 }
 
 const s = StyleSheet.create({
-  mono: { backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
+  mono: { backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  faceRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   monoT: { fontFamily: F.medium, color: C.white, letterSpacing: -0.2 },
   steps: { flexDirection: 'row', gap: 8, marginTop: 18 },
   step: { flex: 1, borderTopWidth: 2, borderTopColor: C.line, paddingTop: 8 },

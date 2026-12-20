@@ -45,6 +45,23 @@ export async function cropPiece(photo: Photo, box: Box | null | undefined, maxEd
   return { uri: out.uri, base64: out.base64 ? stripPrefix(out.base64) : '' };
 }
 
+/** A profile photo: a square from the middle of the picture, small enough to upload (at most 200,000 characters). */
+export async function facePhoto(uri: string): Promise<Photo> {
+  const full = await ImageManipulator.manipulate(uri).renderAsync();
+  const side = Math.min(full.width, full.height);
+  for (const [edge, q] of [[480, 0.85], [400, 0.75], [320, 0.7]] as const) {
+    const ref = await ImageManipulator.manipulate(full)
+      .crop({ originX: Math.round((full.width - side) / 2), originY: Math.round((full.height - side) / 2), width: side, height: side })
+      .resize({ width: Math.min(edge, side), height: Math.min(edge, side) })
+      .renderAsync();
+    const out = await ref.saveAsync({ format: SaveFormat.JPEG, compress: q, base64: true });
+    if (!out.base64) throw new Error('image');
+    const b64 = stripPrefix(out.base64);
+    if (b64.length <= 200_000 || edge === 320) return { uri: out.uri, width: out.width, height: out.height, base64: b64 };
+  }
+  throw new Error('image');
+}
+
 /** A photo of an item for sale: upright, at most 1200 pixels, small enough to upload (about 330 KB). */
 export async function listingPhoto(uri: string): Promise<Photo> {
   const full = await ImageManipulator.manipulate(uri).renderAsync();

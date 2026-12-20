@@ -11,6 +11,7 @@ import { useSession } from '../../lib/session';
 import { useMarket } from '../../lib/market';
 import { openPage } from '../../lib/open';
 import { LINKS } from '../../lib/config';
+import { Mono } from '../../ui/Seller';
 
 /** Profile: the shopper's plan, favourites, taste and selling, and the links that used to be the website's footer. */
 export default function Profile() {
@@ -25,9 +26,9 @@ export default function Profile() {
       <View style={s.wrap}>
         <View style={s.card}>
           <View style={s.cardTop}>
-            <View style={s.avatar}><ProfileIcon size={24} on color={C.white} /></View>
+            {profile ? <Mono handle={profile.handle} name={profile.name} photo={profile.photo} size={52} /> : <View style={s.avatar}><ProfileIcon size={24} on color={C.white} /></View>}
             <View style={{ flex: 1 }}>
-              <Text style={s.who}>{session.loggedIn ? (session.member ? 'Member' : 'Free account') : 'Welcome'}</Text>
+              <Text style={s.who} numberOfLines={1}>{!session.loggedIn ? 'Welcome' : profile?.name || (session.member ? 'Member' : 'Free account')}</Text>
               <Text style={s.whoX}>{!session.loggedIn ? 'Sign in to search, save and sell.' : profile ? `@${profile.handle}` : 'Signed in to PPOEESQUE'}</Text>
             </View>
           </View>
@@ -53,6 +54,7 @@ export default function Profile() {
           <Group title="Yours">
             <Row k="Favourites" v={String(saved.size + wanted.length)} onPress={() => router.push('/favourites')} />
             <Row k="Your items" v={mine?.length ? String(mine.length) : ''} onPress={() => router.push('/my-items')} />
+            <Row k="Following" onPress={() => router.push('/following')} />
             <Row k="Your taste" v={tasteV} onPress={() => router.push('/taste')} />
           </Group>
         ) : (

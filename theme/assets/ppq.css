@@ -6974,3 +6974,50 @@ a.ppq-banner {
 .ppq-shops__pitch .ppq-title + .ppq-cta {
   margin-top: clamp(24px, 3vw, 40px);
 }
+
+/* ---------- + Sell, on every page (sections/ppq-header.liquid), like the + in the app ---------- */
+.ppq-header a.ppq-header__sell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin-right: 26px;
+  padding: 0 15px 0 13px;
+  background: var(--ppq-ink);
+  color: #fff;
+  font-size: var(--ppq-label);
+  font-weight: 500;
+  letter-spacing: var(--ppq-track);
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+}
+.ppq-header a.ppq-header__sell:hover { opacity: 0.8; }
+.ppq-header__sell svg { width: 10px; height: 10px; flex: none; }
+@media screen and (max-width: 749px) {
+  .ppq-header a.ppq-header__sell { min-height: 32px; margin-right: 6px; padding: 0 11px 0 10px; gap: 6px; font-size: 10px; letter-spacing: 0.12em; }
+  .ppq-header__sell svg { width: 9px; height: 9px; }
+}
+
+/* ---------- Sell a piece: as easy as the app ---------- */
+.ppq-pl__sell .ppq-pl__h { margin-top: 6px; }
+.ppq-pl__sell .ppq-pl__form { margin-top: 30px; }
+.ppq-pl__add { border: 1px dashed var(--ppq-ink); background: #fff; cursor: pointer; }
+.ppq-pl__add:hover { background: #f3f3f1; }
+.ppq-pl__drag { margin: 10px 0 0; }
+@media (hover: none) { .ppq-pl__drag { display: none; } }
+[data-f="photos"].is-over .ppq-pl__photos { outline: 1px dashed var(--ppq-ink); outline-offset: 8px; background: #f3f3f1; }
+.ppq-pl__hint.ppq-pl__after { margin: 8px 0 0; }
+.ppq-pl__soon { margin: 0; padding: 14px 16px; background: #f3f3f1; font-size: 13px; line-height: 1.5; }
+.ppq-pl__send { display: grid; }
+.ppq-pl__check { flex-wrap: wrap; }
+.ppq-pl__ferr { display: flex; align-items: center; gap: 8px; flex-basis: 100%; margin-top: 10px; font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--ppq-ink); text-transform: none; letter-spacing: 0; }
+.ppq-pl__ferr::before { content: '!'; display: inline-grid; place-items: center; flex: none; width: 17px; height: 17px; border-radius: 50%; background: var(--ppq-ink); color: #fff; font-size: 11px; font-weight: 600; }
+.ppq-pl__form .is-missing input:not([type=radio]):not([type=checkbox]):not([type=file]), .ppq-pl__form .is-missing select { box-shadow: inset 0 0 0 1px var(--ppq-ink); }
+.ppq-pl__form .is-missing .ppq-pl__add, .ppq-pl__form .is-missing .ppq-pl__pill span, .ppq-pl__form .is-missing .ppq-pl__cond span { border-color: var(--ppq-ink); }
+.ppq-pl__msg--err a { color: inherit; text-underline-offset: 3px; }
+.ppq-pl__done .ppq-kicker { margin-bottom: 10px; }
+.ppq-pl__conds .ppq-pl__cond { display: block; }
+.ppq-pl__done { margin-top: 0; }
+.ppq-pl__done .ppq-pl__h { margin: 0 0 12px; }
+.ppq-pl__done .ppq-pl__actions { margin-top: 26px; }

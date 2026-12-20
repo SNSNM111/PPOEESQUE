@@ -38,6 +38,10 @@
   endcomment
   assign preloved_url = routes.root_url | append: '?view=preloved'
   assign preloved_label = section.settings.preloved_label
+  comment
+    + Sell: on every page, like the + in the app's tab bar. It opens the form to sell a piece.
+  endcomment
+  assign sell_label = section.settings.sell_label
 -%}
 <div class="ppq-header">
   <div class="ppq-container ppq-header__row">
@@ -85,6 +89,9 @@
     </nav>
     <a class="ppq-wordmark" href="{{ routes.root_url }}" aria-label="{{ shop.name | escape }}, home">{% render 'ppq-logo' %}</a>
     <div class="ppq-header__actions">
+      {%- if sell_label != blank and preloved_label != blank -%}
+        <a class="ppq-header__sell" href="{{ preloved_url }}#sell"><svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M5 0v10M0 5h10" stroke="currentColor" stroke-width="1.4" fill="none"/></svg><span>{{ sell_label | escape }}</span></a>
+      {%- endif -%}
       {% render 'header-actions', section: section, display_style: 'text' %}
     </div>
   </div>
@@ -98,6 +105,7 @@
     { "type": "text", "id": "home_label", "label": "Homepage link", "default": "Find the look" },
     { "type": "text", "id": "trending_label", "label": "Trending items link", "default": "Trending items", "info": "Leave empty to hide it." },
     { "type": "text", "id": "preloved_label", "label": "Pre-loved link", "default": "Pre-loved", "info": "Pieces our members sell. Leave empty to hide it." },
+    { "type": "text", "id": "sell_label", "label": "Sell button", "default": "Sell", "info": "Next to the account and cart, on every page. Opens the form to sell a piece. Leave empty to hide it." },
     { "type": "text", "id": "drops_label", "label": "Drops link", "default": "Drops", "info": "Leave empty to hide it." },
     { "type": "page", "id": "about_page", "label": "About page" },
     { "type": "text", "id": "about_label", "label": "About link", "default": "About" },

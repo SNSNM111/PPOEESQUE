@@ -182,7 +182,10 @@
     } catch { /* closed */ }
   });
 
-  /* ---------- Sell a piece ---------- */
+  /* ---------- Sell a piece ----------
+     As easy as the app's + button: the form opens for everyone. Someone who isn't signed in taps
+     "Sign in and send"; the piece (fields and photos) is kept in this browser while they sign in with
+     the email code, and it is sent as soon as they are back on ?ppq=sell. */
   const form = $('[data-form]');
   const photos = [];   // { url, data }
   const pills = (key, list, label = x => x[1]) => {
@@ -196,8 +199,10 @@
     $$('.ppq-pl__ph', box).forEach(x => x.remove());
     box.insertAdjacentHTML('afterbegin', photos.map((p, i) => `<div class="ppq-pl__ph"><button type="button" class="ppq-pl__ph-img" data-cover="${i}" aria-label="${i ? `Make photo ${i + 1} the cover` : 'Cover photo'}"><img src="${p.url}" alt="">${i ? '' : '<span class="ppq-label">Cover</span>'}</button><button type="button" class="ppq-pl__ph-x" data-drop="${i}" aria-label="Remove photo ${i + 1}">×</button></div>`).join(''));
     $('.ppq-pl__add', box).hidden = photos.length >= 5;
+    $('.ppq-pl__drag').hidden = photos.length >= 5;
     $('[data-photo-count]').textContent = `${photos.length} of 5`;
     $('[data-cover-hint]').hidden = photos.length < 2;
+    if (photos.length) clearField('photos');
   }
   // A photo made small enough to send: a JPEG of at most 440,000 characters.
   async function shrink(file) {
@@ -213,48 +218,146 @@
     }
     throw new Error('photo');
   }
-  $('[data-file]').addEventListener('change', async e => {
-    const files = [...e.target.files].slice(0, 5 - photos.length);
-    e.target.value = '';
+  async function addFiles(list) {
+    const files = [...list].filter(f => !f.type || f.type.startsWith('image/')).slice(0, 5 - photos.length);
+    const add = $('.ppq-pl__add .ppq-label');
+    if (files.length) add.textContent = 'Adding…';
+    let bad = false;
     for (const f of files) {
-      try { photos.push(await shrink(f)); } catch { showError(ERR.photo); }
+      try { photos.push(await shrink(f)); } catch { bad = true; }
     }
+    add.textContent = 'Add';
     drawPhotos();
-  });
+    if (bad) showError(ERR.photo, 'photos');
+  }
+  $('[data-file]').addEventListener('change', e => { const files = [...e.target.files]; e.target.value = ''; addFiles(files); });
+  // On a computer, photos can be dragged onto the photo area.
+  const zone = $('[data-f="photos"]');
+  zone.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); zone.classList.add('is-over'); } });
+  zone.addEventListener('dragleave', e => { if (!zone.contains(e.relatedTarget)) zone.classList.remove('is-over'); });
+  zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('is-over'); if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
   $('[data-photos]').addEventListener('click', e => {
     const drop = e.target.closest('[data-drop]'), cover = e.target.closest('[data-cover]');
     if (drop) { photos.splice(Number(drop.dataset.drop), 1); drawPhotos(); }
     else if (cover && Number(cover.dataset.cover) > 0) { photos.unshift(...photos.splice(Number(cover.dataset.cover), 1)); drawPhotos(); }
   });
-  function showError(msg) {
+
+  // What's missing is shown at the field itself, which scrolls into view, as in the app.
+  function clearField(key) {
+    const f = $(`[data-f="${key}"]`, form);
+    if (!f) return;
+    f.classList.remove('is-missing');
+    $$('.ppq-pl__ferr', f).forEach(x => x.remove());
+  }
+  function showError(msg, key, link) {
+    $$('[data-f].is-missing', form).forEach(f => clearField(f.dataset.f));
     const el = $('[data-form-error]');
-    el.textContent = msg; el.hidden = !msg;
+    const f = key && $(`[data-f="${key}"]`, form);
+    if (msg && f) {
+      el.hidden = true;
+      f.classList.add('is-missing');
+      f.insertAdjacentHTML('beforeend', `<span class="ppq-pl__ferr" role="alert">${esc(msg)}</span>`);
+      f.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (['designer', 'title', 'price'].includes(key)) $('input', f)?.focus({ preventScroll: true });
+      return;
+    }
+    el.innerHTML = esc(msg) + (link ? ` <a href="${esc(link)}">Sign in</a>` : '');
+    el.hidden = !msg;
     if (msg) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
+  form.addEventListener('input', e => { const f = e.target.closest('[data-f]'); if (f?.classList.contains('is-missing')) clearField(f.dataset.f); });
+  form.addEventListener('change', e => { const f = e.target.closest('[data-f]'); if (f?.classList.contains('is-missing')) clearField(f.dataset.f); });
+
+  const TEXT = ['designer', 'title', 'size', 'price', 'from', 'note', 'name'];
+  const CHOICE = ['type', 'color', 'who', 'cond'];
+  function fields() {
     const f = new FormData(form);
     const v = k => String(f.get(k) || '').trim();
-    const body = { action: 'add', designer: v('designer'), title: v('title'), type: v('type'), color: v('color'), who: v('who'), size: v('size'), cond: v('cond'), price: v('price'), from: v('from'), note: String(f.get('note') || '').trim(), name: v('name'), confirm: f.get('confirm') === 'on', photos: photos.map(p => p.data) };
-    const miss = !photos.length ? 'photos' : body.designer.length < 2 ? 'designer' : body.title.length < 2 ? 'title' : !body.type ? 'type' : !body.color ? 'color' : !body.who ? 'who' : !body.cond ? 'cond' : !/^\d[\d.,]*$/.test(body.price) ? 'price' : !body.confirm ? 'confirm' : '';
-    if (miss) return showError(ERR[miss]);
-    showError('');
-    const btn = $('.ppq-pl__submit', form);
-    btn.disabled = true; btn.textContent = 'Sending…';
+    return { designer: v('designer'), title: v('title'), type: v('type'), color: v('color'), who: v('who'), size: v('size'), cond: v('cond'), price: v('price'), from: v('from'), note: String(f.get('note') || '').trim(), name: v('name'), confirm: f.get('confirm') === 'on' };
+  }
+  function fill(b) {
+    for (const k of TEXT) { const el = form.elements.namedItem(k); if (el && b[k] != null) el.value = b[k]; }
+    for (const k of CHOICE) $$(`input[name="${k}"]`, form).forEach(r => { r.checked = r.value === b[k]; });
+    form.elements.namedItem('confirm').checked = !!b.confirm;
+  }
+  const missing = b => !photos.length ? 'photos' : b.designer.length < 2 ? 'designer' : b.title.length < 2 ? 'title' : !b.type ? 'type' : !b.color ? 'color' : !b.who ? 'who' : !b.cond ? 'cond' : !/^\d[\d.,]*$/.test(b.price) ? 'price' : !b.confirm ? 'confirm' : '';
+  const FIELD = { photo: 'photos', photos: 'photos', designer: 'designer', title: 'title', type: 'type', color: 'color', who: 'who', cond: 'cond', price: 'price', confirm: 'confirm' };
+  const submit = $('[data-submit]', form);
+  const label = () => { submit.textContent = SIGNED ? 'Send for our check' : 'Sign in and send'; $('[data-signin-note]').hidden = SIGNED; };
+  label();
+
+  // The piece kept in this browser while its seller signs in (IndexedDB: photos are too big for localStorage).
+  const store = (mode, fn) => new Promise((res, rej) => {
+    let r;
+    try { r = indexedDB.open('ppq-sell', 1); } catch (e) { rej(e); return; }
+    r.onupgradeneeded = () => r.result.createObjectStore('d');
+    r.onerror = () => rej(r.error);
+    r.onsuccess = () => {
+      const db = r.result;
+      try {
+        const t = db.transaction('d', mode);
+        const q = fn(t.objectStore('d'));
+        t.oncomplete = () => { db.close(); res(q?.result); };
+        t.onerror = t.onabort = () => { db.close(); rej(t.error); };
+      } catch (e) { db.close(); rej(e); }
+    };
+  });
+  const keep = d => store('readwrite', s => s.put(d, 'draft'));
+  const kept = () => store('readonly', s => s.get('draft')).catch(() => null);
+  const forget = () => store('readwrite', s => s.delete('draft')).catch(() => {});
+
+  async function send(b) {
+    submit.disabled = true; submit.textContent = 'Sending…';
     try {
-      const d = await call(body);
+      const d = await call({ action: 'add', ...b, photos: photos.map(p => p.data) });
       mine = d.items || mine;
+      forget();
       form.hidden = true;
+      $('[data-sell-head]').hidden = true;
       $('[data-done]').hidden = false;
       window.scrollTo({ top: root.getBoundingClientRect().top + scrollY - 80 });
     } catch (err) {
-      showError(ERR[err.code] || 'That didn\'t work. Check your connection and try again.');
+      showError(ERR[err.code] || 'That didn\'t work. Check your connection and try again.', FIELD[err.code]);
     }
-    btn.disabled = false; btn.textContent = 'Send for our check';
+    submit.disabled = false; label();
+  }
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = fields();
+    const miss = missing(b);
+    if (miss) return showError(ERR[miss], miss);
+    showError('');
+    if (SIGNED) return send(b);
+    submit.disabled = true; submit.textContent = 'One moment…';
+    try {
+      await keep({ at: Date.now(), send: true, b, photos: photos.map(p => p.data) });
+      location.href = LOGIN;
+    } catch {
+      submit.disabled = false; label();
+      showError('This browser can\'t keep your piece while you sign in. Sign in first, then add it.', '', LOGIN);
+    }
   });
+  // Back on the form: what was filled in comes back, and after signing in it is sent straight away.
+  let restored = false;
+  async function restore() {
+    if (restored) return;
+    restored = true;
+    const d = await kept();
+    if (!d?.b) return;
+    if (Date.now() - d.at > 3 * 864e5) { forget(); return; }
+    photos.length = 0;
+    for (const data of (d.photos || []).slice(0, 5)) photos.push({ url: 'data:image/jpeg;base64,' + data, data });
+    drawPhotos();
+    fill(d.b);
+    if (SIGNED && d.send && !missing(d.b)) {
+      await keep({ ...d, send: false }).catch(() => {});
+      submit.scrollIntoView({ block: 'center' });
+      send(d.b);
+    }
+  }
   $('[data-again]').addEventListener('click', () => {
-    form.reset(); photos.length = 0; drawPhotos();
-    form.hidden = false; $('[data-done]').hidden = true;
+    form.reset(); photos.length = 0; drawPhotos(); forget();
+    form.hidden = false; $('[data-sell-head]').hidden = false; $('[data-done]').hidden = true;
     window.scrollTo({ top: 0 });
   });
   // Ships from: the shopper's country when it is in the list.
@@ -329,7 +432,7 @@
     if (view !== 'browse') window.scrollTo({ top: 0 });
     if (view === 'browse') { if (!browsed) { browsed = true; await loadWanted(); loadPage(0); } else drawGrid(); }
     if (view === 'item') { if (SIGNED && !wanted.size) await loadWanted(); showItem(decodeURIComponent(h.slice(6))); }
-    if (view === 'sell') { $('[data-gate]').hidden = SIGNED; form.hidden = !SIGNED || !$('[data-done]').hidden; }
+    if (view === 'sell') { form.hidden = !$('[data-done]').hidden; restore(); }
     if (view === 'mine') showMine();
   }
   // Back to the pieces: a step back when the shopper came from them, else straight to them.

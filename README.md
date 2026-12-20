@@ -255,6 +255,8 @@ To update the web preview after changing the app, run `npm run build:app` in the
 
 Like a small Vestiaire Collective. Anyone with a free PPOEESQUE account can sell designer and vintage pieces from their own wardrobe, on the website (`ppoeesque.com/?view=preloved`, menu link *Pre-loved*) and in the app (the **＋** button, and *Pre-loved* in Items).
 
+**Selling on the website is as easy as in the app.** A black **＋ Sell** button sits next to the account and cart on every page (header setting *Sell button*; empty hides it) and opens the form straight away (`?view=preloved#sell`). Anyone can fill it in, signed in or not. Someone who isn't signed in taps **Sign in and send**: the piece, photos included, is kept in their browser while they sign in with the email code, and it is sent by itself as soon as they're back. What's missing is shown at the field itself. On a computer, photos can be dragged onto the form.
+
 1. **The seller lists a piece:** 1 to 5 photos, designer, what it is, kind, colour, for women or men, size, condition, price (€5 to €100,000), where it ships from, a description and the name to show. They tick that the piece is theirs, authentic, and their own photos.
 2. **You check it.** Nothing shows until you approve it. Open your private shops page (the `/shops/admin?key=…` link you use for shops and ratings) and go to **Items from members**: *Waiting* shows each new piece with its photos. Tap **Approve**, **Hide** or **Delete**. *Seller in Shopify* opens the seller's customer page.
 3. **Shoppers find it** on the Pre-loved page, in the app, and in photo-search results when it matches a piece in their photo.

@@ -91,73 +91,84 @@
     <div class="ppq-container" data-item></div>
   </div>
 
-  {%- comment -%} Sell a piece {%- endcomment -%}
+  {%- comment -%}
+    Sell a piece, as easy as the app's + button: anyone can fill it in straight away. Someone who
+    isn't signed in taps "Sign in and send"; the piece is kept in their browser while they sign in
+    with the email code, and it is sent as soon as they are back (assets/ppq-preloved.js).
+  {%- endcomment -%}
   <div data-view="sell" hidden>
     <div class="ppq-container ppq-pl__bar">
       <a class="ppq-label" href="#" data-back>&larr; All pre-loved pieces</a>
+      <a class="ppq-label" href="#mine" data-signed-only hidden>{{ s.mine_label | escape }}</a>
     </div>
-    <div class="ppq-container ppq-pl__narrow">
-      <p class="ppq-label ppq-kicker">Sell on PPOEESQUE</p>
-      <h1 class="ppq-title ppq-pl__h">Sell a piece.</h1>
-      <p class="ppq-pl__lede">{{ s.sell_text | escape }}</p>
-      {%- if s.shops_link -%}<p class="ppq-pl__small"><a href="{{ routes.root_url }}?view=shops">Have a shop? Join as a shop instead.</a></p>{%- endif -%}
-
-      <div class="ppq-pl__gate" data-gate hidden>
-        <p>Sign in or create a free account to sell. It takes a minute, with a code sent to your email.</p>
-        <a class="ppq-cta" href="{{ login_url | escape }}">Sign in to sell</a>
+    <div class="ppq-container ppq-pl__narrow ppq-pl__sell">
+      <div data-sell-head>
+        <p class="ppq-label ppq-kicker">Free to list</p>
+        <h1 class="ppq-title ppq-pl__h">{{ s.sell_label | escape }}</h1>
+        {%- if s.sell_text != blank -%}<p class="ppq-pl__lede">{{ s.sell_text | escape }}</p>{%- endif -%}
+        {%- if s.shops_link -%}<p class="ppq-pl__small"><a href="{{ routes.root_url }}?view=shops">Have a shop? Join as a shop</a></p>{%- endif -%}
       </div>
 
-      <form class="ppq-pl__form" data-form novalidate hidden>
-        <fieldset>
-          <legend class="ppq-label">Photos <span data-photo-count>0 of 5</span></legend>
-          <p class="ppq-pl__hint">The whole piece on a plain background, the label, and any flaws. Your own photos only, without faces.</p>
+      <form class="ppq-pl__form" data-form novalidate>
+        <fieldset data-f="photos">
+          <legend class="ppq-label">Photos &middot; <span data-photo-count>0 of 5</span></legend>
+          <p class="ppq-pl__hint">The whole piece, the label and any flaws. Your own photos only, without faces.</p>
           <div class="ppq-pl__photos" data-photos>
             <label class="ppq-pl__add">
-              <input type="file" accept="image/*" multiple data-file>
-              <span aria-hidden="true">+</span><span class="ppq-label">Add photos</span>
+              <input type="file" accept="image/*" multiple data-file aria-label="Add photos">
+              <span aria-hidden="true">+</span><span class="ppq-label">Add</span>
             </label>
           </div>
-          <p class="ppq-pl__hint" data-cover-hint hidden>The first photo is the cover. Tap a photo to make it the cover.</p>
+          <p class="ppq-pl__hint ppq-pl__drag">Or drag photos here.</p>
+          <p class="ppq-pl__hint" data-cover-hint hidden>Tap a photo to make it the cover.</p>
         </fieldset>
 
-        <label class="ppq-pl__field"><span class="ppq-label">Designer or brand</span><input name="designer" maxlength="60" placeholder="Prada" autocomplete="off" required></label>
-        <label class="ppq-pl__field"><span class="ppq-label">What is it?</span><input name="title" maxlength="80" placeholder="Black nylon shoulder bag" autocomplete="off" required></label>
+        <label class="ppq-pl__field" data-f="designer"><span class="ppq-label">Designer or brand</span><input name="designer" maxlength="60" placeholder="Prada" autocomplete="off" autocapitalize="words" required></label>
+        <label class="ppq-pl__field" data-f="title"><span class="ppq-label">What is it?</span><input name="title" maxlength="80" placeholder="Black nylon shoulder bag" autocomplete="off" required></label>
 
-        <fieldset>
+        <fieldset data-f="type">
           <legend class="ppq-label">Kind of piece</legend>
           <div class="ppq-pl__pills" data-pills="type"></div>
         </fieldset>
-        <fieldset>
+        <fieldset data-f="color">
           <legend class="ppq-label">Main colour</legend>
           <div class="ppq-pl__pills" data-pills="color"></div>
         </fieldset>
-        <fieldset>
+        <fieldset data-f="who">
           <legend class="ppq-label">For</legend>
           <div class="ppq-pl__pills" data-pills="who"></div>
         </fieldset>
-        <label class="ppq-pl__field"><span class="ppq-label">Size <em>(if it has one)</em></span><input name="size" maxlength="24" placeholder="IT 40, M, EU 38, One size" autocomplete="off"></label>
-        <fieldset>
+        <label class="ppq-pl__field" data-f="size"><span class="ppq-label">Size <em>(optional)</em></span><input name="size" maxlength="24" placeholder="38, M, or One size" autocomplete="off"></label>
+        <fieldset data-f="cond">
           <legend class="ppq-label">Condition</legend>
           <div class="ppq-pl__conds" data-pills="cond"></div>
         </fieldset>
-        <label class="ppq-pl__field ppq-pl__price"><span class="ppq-label">Price</span><span class="ppq-pl__euro"><span aria-hidden="true">&euro;</span><input name="price" inputmode="decimal" maxlength="9" placeholder="250" autocomplete="off" required></span></label>
-        <label class="ppq-pl__field"><span class="ppq-label">Ships from</span><select name="from" data-countries></select></label>
-        <label class="ppq-pl__field"><span class="ppq-label">Description <em>(optional)</em></span><textarea name="note" maxlength="1200" rows="4" placeholder="How often it was worn, any marks, what comes with it."></textarea></label>
-        <label class="ppq-pl__field"><span class="ppq-label">Shown as <em>(optional)</em></span><input name="name" maxlength="40" placeholder="Your first name or a nickname" autocomplete="off"></label>
-        <p class="ppq-pl__hint">Shoppers never see your email or your full name.</p>
-
-        <label class="ppq-pl__check"><input type="checkbox" name="confirm"> <span>This piece is mine, it is authentic, and I took these photos.</span></label>
-        <div class="ppq-pl__box">
-          <p class="ppq-label">How selling works</p>
-          <p>We check every piece before it shows. Buying through PPOEESQUE opens soon, with payment held safely until the piece arrives. Until then, shoppers can tap "I want this", and you see how many want your piece.</p>
+        <div class="ppq-pl__field" data-f="price">
+          <label class="ppq-label" for="ppq-pl-price">Price in euros</label>
+          <span class="ppq-pl__euro"><span aria-hidden="true">&euro;</span><input id="ppq-pl-price" name="price" inputmode="decimal" maxlength="9" placeholder="450" autocomplete="off" required></span>
+          <p class="ppq-pl__hint ppq-pl__after">Listing is free. When buying opens, we'll tell you our fee before anything is sold.</p>
         </div>
+        <label class="ppq-pl__field" data-f="from"><span class="ppq-label">Ships from</span><select name="from" data-countries></select></label>
+        <label class="ppq-pl__field" data-f="note"><span class="ppq-label">Description <em>(optional)</em></span><textarea name="note" maxlength="1200" rows="4" placeholder="Where you bought it, how often it was worn, measurements, what comes with it."></textarea></label>
+        <div class="ppq-pl__field" data-f="name">
+          <label class="ppq-label" for="ppq-pl-name">Shown as <em>(optional)</em></label>
+          <input id="ppq-pl-name" name="name" maxlength="40" placeholder="Your first name or a nickname" autocomplete="off">
+          <p class="ppq-pl__hint ppq-pl__after">Shoppers never see your email or address.</p>
+        </div>
+
+        <label class="ppq-pl__check" data-f="confirm"><input type="checkbox" name="confirm"> <span>This piece is mine, it is authentic, and I took these photos.</span></label>
+        <p class="ppq-pl__soon">Buying opens soon. Until then, shoppers tap I want this and you see how many want it.</p>
         <p class="ppq-pl__msg ppq-pl__msg--err" data-form-error role="alert" hidden></p>
-        <button type="submit" class="ppq-cta ppq-pl__submit">Send for our check</button>
+        <div class="ppq-pl__send">
+          <button type="submit" class="ppq-cta ppq-pl__submit" data-submit>Send for our check</button>
+          <p class="ppq-pl__hint ppq-pl__after" data-signin-note hidden>You sign in with a code sent to your email. We keep everything you filled in.</p>
+        </div>
       </form>
 
       <div class="ppq-pl__done" data-done hidden>
-        <h2 class="ppq-pl__done-t">Thank you. We'll check it.</h2>
-        <p>Your piece is waiting for our check. Once it is approved it shows on this page and in the app. You can follow it under Your items.</p>
+        <p class="ppq-label ppq-kicker">Sent</p>
+        <h1 class="ppq-title ppq-pl__h">Thank you. We'll check it.</h1>
+        <p>Follow it under Your items.</p>
         <div class="ppq-pl__actions">
           <a class="ppq-cta" href="#mine">See your items</a>
           <button type="button" class="ppq-cta ppq-cta--ghost" data-again>Sell another piece</button>
@@ -201,7 +212,7 @@
     { "type": "textarea", "id": "text", "label": "Text" },
     { "type": "text", "id": "sell_label", "label": "Sell button", "default": "Sell a piece" },
     { "type": "text", "id": "mine_label", "label": "Your items link", "default": "Your items" },
-    { "type": "textarea", "id": "sell_text", "label": "Text above the sell form", "default": "Designer and vintage pieces you own. Free to list. We check every piece before it shows." },
+    { "type": "textarea", "id": "sell_text", "label": "Text above the sell form", "info": "Leave empty for the clean look, like the app." },
     { "type": "checkbox", "id": "shops_link", "label": "Show \"Have a shop?\" link on the sell form", "default": true },
     { "type": "text", "id": "empty_title", "label": "No pieces yet: heading", "default": "The first pieces are on their way." },
     { "type": "text", "id": "empty_text", "label": "No pieces yet: text" },

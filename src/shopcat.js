@@ -40,16 +40,16 @@ export function createShopCatalog({ clientId = '', clientSecret = '', catalogId 
     return token;
   }
 
-  async function call(catalog, retry = true) {
+  async function call(catalog, retry = true, tool = 'search_catalog') {
     const auth = await getToken(false);
     const r = await fetchImpl(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
-      body: JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', id: 1, params: { name: 'search_catalog', arguments: { meta: { 'ucp-agent': { profile: PROFILE } }, catalog } } })
+      body: JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', id: 1, params: { name: tool, arguments: { meta: { 'ucp-agent': { profile: PROFILE } }, catalog } } })
     });
-    if (r.status === 401 && auth && retry) { await getToken(true); return call(catalog, false); }
+    if (r.status === 401 && auth && retry) { await getToken(true); return call(catalog, false, tool); }
     // Too many searches at once: Shopify says how long to wait (a second or so); one more try.
-    if (r.status === 429 && retry) { await sleep(Math.min(Math.max(Number(r.headers.get('retry-after')) || 1, 1), 3) * 1000); return call(catalog, false); }
+    if (r.status === 429 && retry) { await sleep(Math.min(Math.max(Number(r.headers.get('retry-after')) || 1, 1), 3) * 1000); return call(catalog, false, tool); }
     if (!r.ok) throw Object.assign(new Error(`Shopify Catalog returned ${r.status}`), { detail: (await r.text()).slice(0, 300) });
     const data = await r.json();
     if (data.error) throw Object.assign(new Error('Shopify Catalog error'), { detail: JSON.stringify(data.error).slice(0, 300) });
@@ -92,8 +92,46 @@ export function createShopCatalog({ clientId = '', clientSecret = '', catalogId 
     return list.map(p => mapProduct(p, condition)).filter(d => d && !excluded.has(d.domain));
   }
 
+  /**
+   * Today's price of listings found earlier (price alerts), up to 50 at once: ids are the ones
+   * mapProduct gives ('shop:ProductVariant/123'). Returns a Map of id to
+   * { price, currency, was, available } for the listings Shopify still knows; sold-out ones included.
+   */
+  async function lookup(ids, { country = 'NL', currency = 'EUR' } = {}) {
+    const gids = new Map();
+    for (const id of ids.slice(0, 50)) {
+      const rest = String(id).replace(/^shop:/, '');
+      if (/^(ProductVariant|Product|p)\/[\w-]+$/.test(rest)) gids.set(`gid://shopify/${rest}`, id);
+    }
+    const found = new Map();
+    if (!gids.size) return found;
+    const list = await call({
+      ids: [...gids.keys()],
+      view: 'compact',
+      context: { address_country: country, currency, language: 'en' },
+      filters: { ships_to: { country }, available: false }
+    }, true, 'lookup_catalog');
+    const ofIds = x => (Array.isArray(x) ? x : []).map(i => i?.id).filter(i => gids.has(i));
+    const put = (id, v) => {
+      const price = Number(v?.price?.amount) / 100;
+      if (!Number.isFinite(price) || price <= 0) return;
+      const list = Number(v.list_price?.amount) / 100;
+      const next = { price, currency: String(v.price.currency || currency), was: Number.isFinite(list) && list > price ? list : null, available: v.availability?.available !== false };
+      // A product saved as a whole: its cheapest variant for sale.
+      const old = found.get(id);
+      if (!old || (next.available && !old.available) || (next.available === old.available && next.price < old.price)) found.set(id, next);
+    };
+    for (const p of list) {
+      const variants = p?.variants || [];
+      // Shopify says which variant answers which id we asked for.
+      for (const v of variants) for (const g of ofIds(v?.inputs)) put(gids.get(g), v);
+      for (const g of ofIds(p?.inputs)) for (const v of variants) put(gids.get(g), v);
+    }
+    return found;
+  }
+
   // Results are filtered to listings that ship to the shopper's country.
-  return { searchByImage, searchByText, keyed: !!(clientId && clientSecret), shipsTo: true, affiliate: !!catalogId };
+  return { searchByImage, searchByText, lookup, keyed: !!(clientId && clientSecret), shipsTo: true, affiliate: !!catalogId };
 }
 
 export function mapProduct(p, condition) {

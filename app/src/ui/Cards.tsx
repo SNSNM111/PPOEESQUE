@@ -53,8 +53,13 @@ export function DealCard({ d, width, saved, onSave, show, onOpen }: { d: Deal; w
         <Text style={[s.title, !brand && { marginTop: 12 }]} numberOfLines={2}>{name}</Text>
       </Pressable>
       <Text style={s.price}>
-        <Text style={s.priceNow}>{money(d.price, d.currency)}</Text>
-        {d.was ? <Text style={s.was}>  {money(d.was, d.currency)}</Text> : null}
+        {d.sold ? <Text style={s.priceNow}>Sold out</Text> : d.now != null && d.now < d.price ? (
+          <>
+            <Text style={s.priceNow}>{money(d.now, d.currency)}</Text>
+            {'  '}<Text style={s.was}>{money(d.price, d.currency)}</Text>
+          </>
+        ) : <Text style={s.priceNow}>{money(d.price, d.currency)}</Text>}
+        {!d.sold && d.now == null && d.was ? <>{'  '}<Text style={s.was}>{money(d.was, d.currency)}</Text></> : null}
         {d.currency && d.currency !== show && d.approx ? <Text style={s.approx}>  ≈ {money0(d.approx, show)}</Text> : null}
       </Text>
       {meta ? <Text style={s.meta} numberOfLines={1}>{meta}</Text> : null}

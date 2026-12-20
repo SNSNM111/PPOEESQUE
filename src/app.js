@@ -12,6 +12,8 @@ import { createRequests } from './requests.js';
 import { createListings } from './listings.js';
 import { createEdit } from './edit.js';
 import { createTaste, prefer as tasteOrder } from './taste.js';
+import { createAlerts } from './alerts.js';
+import { createLinkImage } from './linkimage.js';
 
 // The Find the look API as one fetch handler, so the same code runs on Cloudflare Workers and on Node.
 // The widget's files (public/) are served next to it: by Cloudflare's static assets, or by server.js.
@@ -36,7 +38,15 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
   // PPOEESQUE for shops: other shops' own finders, and their pieces in the results here.
   // "Ask our shops": shoppers ask for a piece, shops and PPOEESQUE answer with a link.
   const requests = createRequests({ config, db, ...(fetchImpl ? { fetchImpl } : {}) });
-  const listings = createListings({ config, db, now: () => now().getTime() });
+  // Price alerts on saved pieces (alerts.js): checked hourly, a few at a time, and at once when a
+  // pre-loved piece goes live or gets cheaper. This server's address, for links made outside a request.
+  let apiBase = config.apiUrl || '';
+  const alerts = createAlerts({ db, catalog: sources.find(s => typeof s.lookup === 'function'),
+    toEur: (p, c) => approx(p, c, 'EUR') ?? NaN, site: `https://${config.shopDomain}`, api: () => apiBase, now: () => now().getTime() });
+  const listings = createListings({ config, db, now: () => now().getTime(),
+    onLive: l => alerts.onListing(l).catch(err => console.error(`[alerts] new pre-loved piece: ${err.message}`)) });
+  // Paste a link: the picture behind a post or a shop page, for the photo search (linkimage.js).
+  const linkImage = createLinkImage(fetchImpl ? { fetchImpl } : {});
   const shops = createShops({ config, db, vision, requests, listings, now, ...(fetchImpl ? { fetchImpl } : {}) });
   const month = () => { const d = now(); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
   // A shop token (from the theme, short-lived) or an app token (from the phone app, longer).
@@ -88,6 +98,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
   const allowRating = hourlyLimit(30);
   const allowForYou = hourlyLimit(40);
   const allowOpen = hourlyLimit(200);
+  const allowLink = hourlyLimit(40);
   const cache = new Map();
   // The public average, kept 5 minutes so every page view doesn't ask the store.
   let summary = null;
@@ -194,8 +205,9 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
   const routes = {
     async '/api/session'(user, body, ctx, req) {
       const { country, currency, rate } = shopperOf(req, body);
-      return json(200, { ...await plan(user), saved: user.customerId ? await db.saved(user.customerId) : [], requests: user.customerId ? await requests.news(user.customerId) : { all: 0, open: 0, fresh: 0 },
+      return json(200, { ...await plan(user), saved: user.customerId ? await alerts.withState(user.customerId, await db.saved(user.customerId)) : [], requests: user.customerId ? await requests.news(user.customerId) : { all: 0, open: 0, fresh: 0 },
         taste: user.customerId ? await taste.brief(user.customerId) : { on: false, ready: false },
+        alerts: await alerts.brief(user.customerId),
         affiliate: sources.some(s => s.affiliate), country, currency, rate });
     },
 
@@ -335,18 +347,41 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
       return json(r.status, r.data);
     },
 
-    async '/api/saved'(user, body) {
+    async '/api/saved'(user, body, ctx, req) {
       const { action, deal, id } = body;
       if (action === 'add') {
         const d = cleanDeal(deal);
         if (!d) return json(400, { error: 'deal' });
         if (await db.savedCount(user.customerId) >= 200) return json(400, { error: 'too_many' });
         await db.save(user.customerId, d);
-        await taste.noteSave(user.customerId, { ...d, group: deal?.group, designer: typeof deal?.designer === 'string' ? deal.designer : '' }, body.item);
+        // Every saved piece is watched for a lower price (alerts.js), unless alerts are off.
+        await alerts.noteSave(user.customerId, d, shopperOf(req, body).country);
+        await taste.noteSave(user.customerId, { ...d, group: deal?.group }, body.item);
       } else if (action === 'remove' && typeof id === 'string') {
         await db.unsave(user.customerId, id.slice(0, 120));
+        await alerts.noteUnsave(user.customerId, id.slice(0, 120));
       } else return json(400, { error: 'action' });
-      return json(200, { saved: await db.saved(user.customerId) });
+      return json(200, { saved: await alerts.withState(user.customerId, await db.saved(user.customerId)) });
+    },
+
+    // Price alerts: the list (opening it marks them seen), the switch, removing one.
+    async '/api/alerts'(user, body) {
+      const r = await alerts.api(user, body);
+      return json(r.status, r.data);
+    },
+
+    // Paste a link: the picture of an Instagram, TikTok or Pinterest post, or of a shop's page, which
+    // the finder then searches like an uploaded photo. Signed-in shoppers only, so it isn't a free proxy.
+    async '/api/from-link'(user, body) {
+      if (!allowLink(user.customerId)) return json(429, { error: 'slow_down' });
+      try {
+        const got = await linkImage.resolve(String(body.url || '').trim().slice(0, 2000));
+        return json(200, { image: `data:${got.type};base64,${got.data}`, title: got.title, site: got.site, from: got.from });
+      } catch (err) {
+        const code = ['link', 'no_image', 'blocked', 'too_big', 'not_found'].includes(err.code) ? err.code : 'fetch';
+        if (code === 'fetch') console.error(`[from-link] ${err.message}`);
+        return json(code === 'link' ? 400 : 422, { error: code, site: err.site || '' });
+      }
     }
   };
 
@@ -369,6 +404,7 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
   return {
     async fetch(req, ctx) {
       const url = new URL(req.url), { pathname, searchParams } = url;
+      if (!apiBase) apiBase = url.origin;
       // Shops' own finders (any website may ask; shops.js decides per shop) and the owner's shops page.
       if (pathname.startsWith('/api/embed/') || pathname.startsWith('/shops/admin')) {
         const res = await shops.handle(req, url, ctx);
@@ -431,6 +467,12 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         if (['approved', 'hidden', 'pending'].includes(status) && customer) { await db.setReview(customer, status); reviewList = null; }
         return new Response(null, { status: 303, headers: { Location: `/ratings?key=${encodeURIComponent(key)}#reviews`, 'Cache-Control': 'no-store' } });
       }
+      // The owner's check of price alerts: runs one round of checks now and says what it found.
+      if (pathname === '/alerts/run') {
+        if (!checkRatingsKey(searchParams.get('key'), config.tokenSecret)) return json(404, { error: 'not_found' });
+        const ran = await alerts.run({ batch: Math.min(25, Math.max(1, Number(searchParams.get('n')) || 12)) });
+        return json(200, { ...ran, ...await db.alertTotals() });
+      }
       if (pathname === '/health') {
         const photoSearch = budget && await budget.paused() ? 'paused for this month' : 'on';
         // Loads the shop's products in the background if they are missing or old.
@@ -455,6 +497,11 @@ export function createHandler({ config, db, vision, sources = [], catalog, budge
         return new Response(null, { status: 303, headers: { Location: back.pathname + back.search + '#ppq-source-form' } });
       }
       return json(404, { error: 'not_found' });
+    },
+
+    /** The hourly schedule (Cloudflare Cron Trigger; server.js on Node): one round of price checks. */
+    async scheduled() {
+      try { return await alerts.run(); } catch (err) { console.error(`[alerts] ${err.message}`); return null; }
     }
   };
 }
@@ -497,6 +544,7 @@ export function cleanDeal(d) {
   return {
     id: d.id, source: String(d.source || '').slice(0, 40), title: String(d.title || '').slice(0, 160), price,
     currency: String(d.currency || '').slice(0, 3), was: Number.isFinite(was) && was > price ? was : null,
+    designer: typeof d.designer === 'string' ? d.designer.slice(0, 40) : '',
     off: Math.max(0, Math.min(99, Math.round(Number(d.off) || 0))), condition: String(d.condition || '').slice(0, 60),
     image: https(d.image), url: https(d.url)
   };

@@ -20,7 +20,7 @@ export { mix, cleanDeal } from './app.js';
 /** The handler with a Node listen(), as Express had. */
 export function createApp(options) {
   const app = createHandler(options);
-  return { fetch: app.fetch, listen: (port, cb) => listen(app, port, cb) };
+  return { fetch: app.fetch, scheduled: app.scheduled, listen: (port, cb) => listen(app, port, cb) };
 }
 
 // Like Cloudflare's static assets: /app/about serves app/about.html, /app/ serves app/index.html.
@@ -66,7 +66,10 @@ async function main() {
   if (missing.length) console.warn(`[setup] Missing settings: ${missing.join(', ')}. Searches won't work until they are set.`);
   const db = openDb(config.dbPath);
   const services = createServices({ config, db, fixture: path.join(here, '..', 'test', 'fixtures', 'products.json') });
-  createApp({ config, db, ...services }).listen(config.port, () => console.log(`Find the look is running on port ${config.port}${config.mock ? ' (mock mode)' : ''}`));
+  const app = createApp({ config, db, ...services });
+  app.listen(config.port, () => console.log(`Find the look is running on port ${config.port}${config.mock ? ' (mock mode)' : ''}`));
+  // As the Worker's hourly schedule: a round of price-alert checks.
+  setInterval(() => app.scheduled(), 3_600_000).unref();
   services.catalog.refresh();
 }
 

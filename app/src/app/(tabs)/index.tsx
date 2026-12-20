@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
@@ -9,7 +9,7 @@ import { Body, Label, Small, Title } from '../../ui/Text';
 import { Button } from '../../ui/Button';
 import { BarButton, Logo, TopBar, Toast } from '../../ui/Chrome';
 import { NATIVE, Press } from '../../ui/Motion';
-import { PhotosIcon } from '../../ui/Icons';
+import { LinkIcon, PhotosIcon } from '../../ui/Icons';
 import { PieceResults, type Result } from '../../ui/Results';
 import { useSession } from '../../lib/session';
 import { ApiError, message } from '../../lib/api';
@@ -65,12 +65,36 @@ export default function Find() {
     return () => setStatusBarStyle('dark');
   }, [view]));
 
+  const canSearch = async () => {
+    if (!session.loggedIn) { await signIn(); return false; }
+    if (session.left <= 0) { showToast(`No searches left this month. You can search again on ${resetDay()}.`); if (view !== 'results') setView('start'); return false; }
+    return true;
+  };
   async function start(camera: boolean) {
-    if (!session.loggedIn) { await signIn(); return; }
-    if (session.left <= 0) { showToast(`No searches left this month. You can search again on ${resetDay()}.`); if (view !== 'results') setView('start'); return; }
+    if (!await canSearch()) return;
     let uri: string | null;
     try { uri = await pickPhoto(camera); } catch { showToast('Allow camera access in Settings to take a photo.'); return; }
     if (!uri) return;
+    await read(uri);
+  }
+  // Paste a link: the server gets the picture behind an Instagram, TikTok or Pinterest post or a
+  // shop page, and it is searched like a photo. Returns what to tell the shopper when it fails.
+  const [linkOpen, setLinkOpen] = useState(false);
+  async function openLink() {
+    if (await canSearch()) setLinkOpen(true);
+  }
+  async function fromLink(url: string): Promise<string> {
+    try {
+      const d = await api<{ image: string }>('/api/from-link', { url });
+      setLinkOpen(false);
+      await read(d.image);
+      return '';
+    } catch (e) {
+      return linkError(e);
+    }
+  }
+
+  async function read(uri: string) {
     let p: Photo;
     try { p = await preparePhoto(uri); } catch { showToast("This photo can't be opened. Try another one."); return; }
     setPhoto(p); setItems([]); put(0, null); setActive(0); setErr(''); setSearchId(''); setView('reading');
@@ -173,9 +197,14 @@ export default function Find() {
             <Text style={s.sideT}>How</Text>
           </Press>
         </View>
-        <Small style={[s.center, { color: 'rgba(255,255,255,0.45)', marginTop: 14, marginBottom: 12, paddingHorizontal: GUTTER }]}>We use your photo only for this search and don't keep it.</Small>
+        <Press onPress={openLink} disabled={!ready || out} scale={0.97} style={[s.linkBtn, (!ready || out) && s.dim]} accessibilityRole="button" accessibilityLabel="Paste a link from Instagram, TikTok or a shop">
+          <LinkIcon />
+          <Text style={s.linkBtnT}>Paste a link</Text>
+        </Press>
+        <Small style={[s.center, { color: 'rgba(255,255,255,0.45)', marginTop: 12, marginBottom: 12, paddingHorizontal: GUTTER }]}>We use your photo only for this search and don't keep it.</Small>
 
         {how ? <HowSheet onClose={() => setHow(false)} /> : null}
+        {linkOpen ? <LinkSheet onClose={() => setLinkOpen(false)} onSearch={fromLink} /> : null}
         <Toast />
       </View>
     );
@@ -228,6 +257,60 @@ export default function Find() {
 }
 
 /** How it works: a white sheet that slides up over the camera, and slides away when closed. */
+function linkError(e: unknown): string {
+  const code = e instanceof Error ? e.message : '';
+  const site = e instanceof ApiError ? String((e.data as { site?: string } | undefined)?.site || '') : '';
+  if (code === 'blocked') return `${site || 'This site'} didn't share the picture with us. Take a screenshot and choose it from Photos instead.`;
+  if (code === 'no_image') return "We couldn't find a picture at that link. Take a screenshot and choose it from Photos instead.";
+  if (code === 'not_found') return "That link doesn't open. Check it and try again.";
+  if (code === 'link') return "That doesn't look like a link. Tap Share on the post, then Copy link, and paste it here.";
+  if (code === 'too_big') return 'That picture is too large. Take a screenshot and choose it from Photos instead.';
+  if (code === 'fetch') return "We couldn't open that link right now. Try again, or use a screenshot.";
+  return message(e);
+}
+
+/** Paste a link: a sheet with one box, where the shopper pastes the link from a post's Share button. */
+function LinkSheet({ onClose, onSearch }: { onClose: () => void; onSearch: (url: string) => Promise<string> }) {
+  const v = useRef(new Animated.Value(0)).current;
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    Animated.spring(v, { toValue: 1, useNativeDriver: NATIVE, speed: 14, bounciness: 3 }).start();
+  }, [v]);
+  const close = () => Animated.timing(v, { toValue: 0, duration: 220, easing: Easing.in(Easing.cubic), useNativeDriver: NATIVE }).start(onClose);
+  async function go(text = url) {
+    const u = text.trim();
+    if (!u) { setMsg('Paste a link to a post or a shop page first.'); return; }
+    setBusy(true); setMsg('');
+    const err = await onSearch(u);
+    setBusy(false);
+    if (err) setMsg(err);
+  }
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)', opacity: v }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close" />
+      </Animated.View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.sheetBack} pointerEvents="box-none">
+        <Animated.View style={[s.sheet, { transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [420, 0] }) }] }]}>
+          <View style={s.grab} />
+          <View style={s.sheetHead}>
+            <Label>Paste a link</Label>
+            <BarButton title="Close" onPress={close} />
+          </View>
+          <Small muted style={{ marginTop: 14 }}>From Instagram, TikTok, Pinterest or any shop. On the post, tap Share, then Copy link.</Small>
+          <TextInput value={url} onChangeText={t => { setUrl(t); setMsg(''); }} placeholder="https://" placeholderTextColor={C.mut} autoFocus
+            autoCapitalize="none" autoCorrect={false} keyboardType="url" returnKeyType="search" inputMode="url" onSubmitEditing={() => go()}
+            style={s.linkIn} accessibilityLabel="Link to a post or a shop page" />
+          {msg ? <Small style={{ marginTop: 10, color: C.ink }} accessibilityLiveRegion="polite">{msg}</Small> : null}
+          <Button title={busy ? 'Getting the picture…' : 'Search this look'} busy={busy} onPress={() => go()} style={{ marginTop: 16 }} />
+        </Animated.View>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
 function HowSheet({ onClose }: { onClose: () => void }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -304,6 +387,9 @@ const s = StyleSheet.create({
   dim: { opacity: 0.35 },
   shutter: { width: 78, height: 78, borderRadius: 39, borderWidth: 3, borderColor: C.white, alignItems: 'center', justifyContent: 'center' },
   shutterIn: { width: 62, height: 62, borderRadius: 31, backgroundColor: C.white },
+  linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 22, paddingVertical: 10, paddingHorizontal: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  linkBtnT: { fontFamily: F.medium, fontSize: 10, letterSpacing: em(10, 0.14), color: C.white, textTransform: 'uppercase' },
+  linkIn: { marginTop: 14, borderWidth: 1, borderColor: C.ink, paddingHorizontal: 14, paddingVertical: 13, fontFamily: F.regular, fontSize: 16, color: C.ink },
   q: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: C.white, alignItems: 'center', justifyContent: 'center' },
   qT: { fontFamily: F.medium, fontSize: 13, color: C.white, marginTop: -1 },
   sheetBack: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'flex-end' },

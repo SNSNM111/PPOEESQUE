@@ -17,8 +17,11 @@
     "CLAUDE_MONTHLY_BUDGET_USD": "100",
     "FREE_DEALS_PER_ITEM": "12",
     "LENS_FOR": "all",
-    "ALLOWED_ORIGINS": "https://ppoeesque.com,https://www.ppoeesque.com,https://1smwvb-gh.myshopify.com"
+    "ALLOWED_ORIGINS": "https://ppoeesque.com,https://www.ppoeesque.com,https://1smwvb-gh.myshopify.com",
+    "API_URL": "https://ppoeesque.nullarchive111.workers.dev"
   },
+  // Price alerts: a few saved pieces are checked every hour (src/alerts.js).
+  "triggers": { "crons": ["23 * * * *"] },
   // Keep variables added in the dashboard when a new version deploys (secrets are always kept).
   "keep_vars": true,
   "observability": { "enabled": true }

@@ -347,3 +347,28 @@
 .ppq-card h4{color:#3d3d3d}
 .ppq-card .ppq-price{margin-top:3px}
 .ppq-card>.ppq-meta{margin-top:4px;font-size:9px;letter-spacing:.12em;color:#959595}
+
+/* Paste a link: under the upload box, one line with its own small Search button. */
+.ppq-linkform{display:grid;grid-template-columns:minmax(0,1fr) auto;margin-top:10px;border:1px solid var(--ppq-ink);background:#fff}
+.ppq-linkform[hidden]{display:none}
+.ppq-linkform input{min-width:0;width:100%;border:0;border-radius:0;padding:0 14px;min-height:48px;font:inherit;font-size:16px;background:transparent;color:var(--ppq-ink);text-overflow:ellipsis;-webkit-appearance:none;appearance:none}
+.ppq-linkform input::placeholder{color:var(--ppq-mut);opacity:1}
+.ppq-linkform input:focus{outline:none}
+.ppq-linkform:focus-within{outline:1px solid var(--ppq-ink);outline-offset:2px}
+.ppq .ppq-linkform .ppq-btn{min-height:48px;padding:0 20px;border:0;border-left:1px solid var(--ppq-ink)}
+.ppq .ppq-linkform .ppq-btn:disabled{color:var(--ppq-mut);cursor:wait}
+@media(min-width:900px){.ppq-linkform input{font-size:14px}}
+.ppq-linkmsg{margin:8px 0 0;color:var(--ppq-mut);font-size:13px}
+.ppq-linkmsg[hidden]{display:none}
+
+/* Price alerts in the Saved drawer. */
+.ppq-dsub{display:flex;justify-content:space-between;gap:12px;margin:28px 0 0;padding-bottom:10px;border-bottom:1px solid var(--ppq-line);font-size:var(--ppq-label);font-weight:500;letter-spacing:var(--ppq-track);text-transform:uppercase;line-height:1.4}
+.ppq-dsub span{color:var(--ppq-mut)}
+.ppq-arow__k{margin:0 0 4px;font-size:10px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;line-height:1.3}
+.ppq-arow__k i{font-style:normal;margin-left:8px;padding:2px 5px 1px;background:var(--ppq-ink);color:#fff;letter-spacing:.1em}
+.ppq-arow__m{margin:2px 0 0;color:var(--ppq-mut);font-size:12px}
+.ppq-srow .ppq-price{margin:2px 0 0}
+.ppq-srow .ppq-sold{color:var(--ppq-mut)}
+.ppq-alerts__note{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:8px 0 0;color:var(--ppq-mut);font-size:13px}
+.ppq-alerts__note .ppq-link{flex:none;color:var(--ppq-ink)}
+.ppq-panel .ppq-dsub+.ppq-hint{padding-top:14px;margin:0}

@@ -52,7 +52,7 @@ export default function Profile() {
 
         {session.loggedIn ? (
           <Group title="Yours">
-            <Row k="Favourites" v={String(saved.size + wanted.length)} onPress={() => router.push('/favourites')} />
+            <Row k="Favourites" v={session.alerts?.fresh ? (session.alerts.fresh === 1 ? '1 price drop' : `${session.alerts.fresh} price drops`) : String(saved.size + wanted.length)} dot={!!session.alerts?.fresh} onPress={() => router.push('/favourites')} />
             <Row k="Your items" v={mine?.length ? String(mine.length) : ''} onPress={() => router.push('/my-items')} />
             <Row k="Your taste" v={tasteV} onPress={() => router.push('/taste')} />
           </Group>
@@ -107,12 +107,13 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Row({ k, v, onPress, link }: { k: string; v?: string; onPress?: () => void; link?: boolean }) {
+function Row({ k, v, onPress, link, dot }: { k: string; v?: string; onPress?: () => void; link?: boolean; dot?: boolean }) {
   return (
     <Press onPress={onPress} scale={0.985} style={s.row} accessibilityRole={link ? 'link' : 'button'}>
       <Text style={s.rowK}>{k}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        {v ? <Text style={s.rowV}>{v}</Text> : null}
+        {dot ? <View style={s.dot} /> : null}
+        {v ? <Text style={[s.rowV, dot && { color: C.ink }]}>{v}</Text> : null}
         <Text style={s.arrow}>{link ? '↗' : '›'}</Text>
       </View>
     </Press>
@@ -121,6 +122,7 @@ function Row({ k, v, onPress, link }: { k: string; v?: string; onPress?: () => v
 
 const s = StyleSheet.create({
   wrap: { paddingHorizontal: GUTTER, paddingTop: 18 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.ink },
   card: { backgroundColor: C.soft, padding: 20 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

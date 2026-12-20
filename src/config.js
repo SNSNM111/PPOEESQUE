@@ -18,6 +18,8 @@ export function loadConfig(env = process.env) {
     // How long the phone app stays signed in before it asks the shopper to sign in again.
     appTokenTtl: num(env.APP_TOKEN_DAYS, 60) * 86400,
     shopDomain: (env.SHOP_DOMAIN || 'ppoeesque.com').replace(/^https?:\/\//, '').replace(/\/.*$/, ''),
+    // This server's own address, for links made outside a request (the hourly price-alert check).
+    apiUrl: String(env.API_URL || '').replace(/\/+$/, ''),
     shopCurrency: env.SHOP_CURRENCY || 'EUR',
     allowedOrigins: list(env.ALLOWED_ORIGINS || 'https://ppoeesque.com,https://www.ppoeesque.com,https://1smwvb-gh.myshopify.com'),
     freeSearches: num(env.FREE_SEARCHES_PER_MONTH, 3),

@@ -91,6 +91,18 @@ export function PhotosIcon({ color = C.white, size = 24 }: P) {
 
 const s = StyleSheet.create({ glyph: { textAlign: 'center', includeFontPadding: false } });
 
+/** A chain link: paste a link. */
+export function LinkIcon({ color = C.white, size = 16 }: P) {
+  const w = size * 0.62, h = size * 0.36;
+  const link = { position: 'absolute' as const, top: (size - h) / 2, width: w, height: h, borderRadius: h / 2, borderWidth: 1.5, borderColor: color };
+  return (
+    <View style={{ width: size, height: size, transform: [{ rotate: '-45deg' }] }}>
+      <View style={[link, { left: 0 }]} />
+      <View style={[link, { right: 0 }]} />
+    </View>
+  );
+}
+
 /** A small padlock: something only you see. */
 export function LockIcon({ color = C.ink, size = 14 }: P) {
   const w = size * 0.72, arc = size * 0.46;

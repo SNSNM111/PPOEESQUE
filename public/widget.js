@@ -47,7 +47,9 @@
 
   const st = { session: null, view: 'loading', photo: null, photoUrl: '', items: [], active: 0, results: {}, err: '', saved: new Map(), sort: 'match', saleOnly: false, hideHigh: false, cond: 'all', maxPrice: 0, t0: 0, sourcing: -1, sourced: [], searchId: '', rating: 0, rateNote: '', rateDraft: '', rated: null,
     reqs: null, reqNews: { open: 0, fresh: 0, all: 0 }, askNote: '', askBudget: '', askPic: false, drawer: 'saved',
-    taste: { on: false, ready: false, points: 0, need: 5 }, tasteCard: null, tasteOpts: null, tasteErr: '', tasteAsk: '', fy: { status: 'idle', pieces: [] } };
+    taste: { on: false, ready: false, points: 0, need: 5 }, tasteCard: null, tasteOpts: null, tasteErr: '', tasteAsk: '', fy: { status: 'idle', pieces: [] },
+    // Price alerts on saved pieces: on unless switched off; fresh: alerts not seen yet; list once loaded.
+    alerts: { on: true, fresh: 0, list: null, err: '' }, linkBusy: false };
 
   root.innerHTML = `
   <div class="ppq">
@@ -63,6 +65,12 @@
         <div class="ppq-frame" id="ppqFrame"></div>
         <div class="ppq-up">
           <button type="button" class="ppq-btn" data-act="upload" id="ppqUpBtn">Upload a photo</button>
+          <form class="ppq-linkform" id="ppqLinkForm" novalidate>
+            <label class="ppq-vh" for="ppqLinkIn">Paste a link to a post or a shop page</label>
+            <input id="ppqLinkIn" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Or paste an Instagram, TikTok or shop link">
+            <button type="submit" class="ppq-btn ppq-ghost" id="ppqLinkBtn">Search</button>
+          </form>
+          <p class="ppq-linkmsg" id="ppqLinkMsg" role="status" hidden></p>
           <p class="ppq-out-note" id="ppqOutNote" hidden></p>
           <input type="file" id="ppqFile" accept="image/*" class="ppq-vh" tabindex="-1">
         </div>
@@ -186,6 +194,7 @@
     st.session = { ...(st.session || {}), ...data };
     if (Array.isArray(data.saved)) st.saved = new Map(data.saved.map(d => [d.id, d]));
     if (data.requests && typeof data.requests.open === 'number') st.reqNews = data.requests;
+    if (data.alerts && typeof data.alerts.on === 'boolean') st.alerts = { ...st.alerts, on: data.alerts.on, fresh: Number(data.alerts.fresh) || 0 };
     if (data.taste && typeof data.taste.on === 'boolean') st.taste = { on: data.taste.on, ready: !!data.taste.ready, points: data.taste.points || 0, need: data.taste.need || 5 };
     if (/^[A-Z]{3}$/.test(data.currency || '') && Number(data.rate) > 0) { SHOW = data.currency; RATE = Number(data.rate); }
   }
@@ -239,7 +248,10 @@
       if (el.dataset.ppqLabel === undefined) el.dataset.ppqLabel = el.textContent;
       el.textContent = usedUp() ? 'No searches left this month' : el.dataset.ppqLabel;
     });
-    $('ppqSavedBtn').textContent = `Saved (${st.saved.size})`;
+    // Saved, or how many saved pieces got cheaper since the shopper last looked.
+    const drops = st.alerts.on ? st.alerts.fresh : 0;
+    $('ppqSavedBtn').textContent = drops > 0 ? `Saved · ${drops} price ${drops === 1 ? 'drop' : 'drops'}` : `Saved (${st.saved.size})`;
+    $('ppqSavedBtn').classList.toggle('ppq-link--new', drops > 0);
     $('ppqSavedBtn').hidden = !(s && s.loggedIn);
     $('ppqTasteBtn').hidden = !(s && s.loggedIn);
     // Requests: where a signed-in shopper asks for a piece and sees the offers, with how many are new.
@@ -274,6 +286,8 @@
     // With no photo yet, the box itself is the upload button, so the separate button only appears afterwards.
     $('ppqUpBtn').textContent = 'Try another photo';
     $('ppqUpBtn').hidden = !st.photoUrl || out;
+    $('ppqLinkForm').hidden = out;
+    $('ppqLinkBtn').disabled = st.linkBusy;
     if (st.photoUrl) {
       f.innerHTML = '';
       const img = new Image();
@@ -520,10 +534,51 @@
         + (p.ds.length || end ? `<div class="ppq-grid">${p.ds.map(dealCard).join('')}${end}</div>` : '');
     }).join('');
   }
+  /* Saved, with price alerts on top: what got cheaper (the same listing, another shop, or pre-loved
+     on PPOEESQUE), then the saved pieces with today's price when it dropped. */
+  const ALERT_KIND = { drop: 'Price drop', cheaper: 'Cheaper elsewhere', preloved: 'Now pre-loved' };
+  function alertRow(a) {
+    const img = safeUrl(a.image), url = esc(safeUrl(a.url));
+    const where = a.kind === 'preloved' ? 'On PPOEESQUE' : a.source ? `At ${a.source}` : '';
+    return `<div class="ppq-srow ppq-arow">${img ? `<img src="${esc(img)}" alt="">` : '<span></span>'}<div>
+      <p class="ppq-arow__k">${esc(ALERT_KIND[a.kind] || 'Price alert')}${a.fresh ? '<i>New</i>' : ''}</p>
+      <h4><a href="${url}" target="_blank" rel="noopener sponsored">${esc(a.title)}</a></h4>
+      <p class="ppq-price"><b>${esc(money(a.price, a.currency))}</b>${a.was ? ` <s>${esc(money(a.was, a.savedCurrency || a.currency))}</s>` : ''}</p>
+      <p class="ppq-arow__m">${esc([where, when(a.at)].filter(Boolean).join(' · '))}</p></div>
+      <a class="ppq-link" href="${url}" target="_blank" rel="noopener sponsored">View</a></div>`;
+  }
+  function savedRow(d) {
+    const price = d.sold ? `<b class="ppq-sold">Sold out</b>`
+      : d.now ? `<b>${esc(money(d.now, d.currency))}</b> <s>${esc(money(d.price, d.currency))}</s>`
+      : `<b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}`;
+    return `<div class="ppq-srow">${safeUrl(d.image) ? `<img src="${esc(safeUrl(d.image))}" alt="">` : '<span></span>'}<div><h4><a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener sponsored">${esc(d.title)}</a></h4><p class="ppq-price">${price}</p></div><button type="button" class="ppq-link" data-act="unsave" data-id="${esc(d.id)}">Remove</button></div>`;
+  }
   function renderSaved() {
-    const rows = [...st.saved.values()];
-    $('ppqSavedList').innerHTML = rows.length ? rows.map(d => `<div class="ppq-srow">${safeUrl(d.image) ? `<img src="${esc(safeUrl(d.image))}" alt="">` : '<span></span>'}<div><h4><a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener sponsored">${esc(d.title)}</a></h4><p class="ppq-price"><b>${esc(money(d.price, d.currency))}</b>${d.was ? ` <s>${esc(money(d.was, d.currency))}</s>` : ''}</p></div><button type="button" class="ppq-link" data-act="unsave" data-id="${esc(d.id)}">Remove</button></div>`).join('')
-      : '<p class="ppq-hint">Nothing saved yet. Tap the heart on any listing to keep it here.</p>';
+    const rows = [...st.saved.values()], a = st.alerts, list = a.on && a.list ? a.list : [];
+    const note = a.on ? 'We check your saved pieces every day.' : 'Price alerts are off.';
+    const alerts = !rows.length && !list.length ? '' : `<h3 class="ppq-dsub">Price alerts</h3>${list.map(alertRow).join('')}
+      ${a.on && a.list && !list.length ? '<p class="ppq-hint">No price drops yet.</p>' : ''}${a.err ? `<p class="ppq-hint">${esc(a.err)}</p>` : ''}
+      <p class="ppq-alerts__note"><span>${esc(note)}</span><button type="button" class="ppq-link" data-act="alerts-switch">${a.on ? 'Turn off' : 'Turn on'}</button></p>`;
+    $('ppqSavedList').innerHTML = alerts + (rows.length ? `<h3 class="ppq-dsub">Saved pieces <span>${rows.length}</span></h3>${rows.map(savedRow).join('')}`
+      : '<p class="ppq-hint">Nothing saved yet. Tap the heart on any listing to keep it here. If it gets cheaper, we tell you here.</p>');
+  }
+  async function loadAlerts() {
+    try {
+      const d = await call('/api/alerts', { action: 'list' });
+      st.alerts = { on: !!d.on, fresh: 0, list: Array.isArray(d.alerts) ? d.alerts : [], err: '' };
+    } catch (e) { st.alerts.err = st.alerts.list ? '' : message(e); }
+    renderBar();
+    if (!$('ppqDrawer').hidden && st.drawer === 'saved') renderSaved();
+  }
+  async function alertsSwitch() {
+    const on = !st.alerts.on;
+    try {
+      const d = await call('/api/alerts', { action: 'switch', on, markSeen: false });
+      st.alerts = { on: !!d.on, fresh: 0, list: Array.isArray(d.alerts) ? d.alerts : [], err: '' };
+      toast(on ? "Price alerts are on. We'll tell you when a saved piece gets cheaper." : 'Price alerts are off.');
+    } catch (e) { toast(message(e)); }
+    renderBar();
+    if (!$('ppqDrawer').hidden && st.drawer === 'saved') renderSaved();
   }
   // Your requests: each piece asked for, with the offers that came in.
   const when = t => { try { return new Date(t).toLocaleDateString(LANG, { day: 'numeric', month: 'short' }); } catch { return ''; } };
@@ -647,6 +702,47 @@
     render();
     if (st.items.length) search(0);
   }
+  /* Paste a link: the server gets the picture behind an Instagram, TikTok or Pinterest post or a
+     shop page, and it is searched like an uploaded photo (it uses one search, as a photo does). */
+  function linkMsg(text) { const el = $('ppqLinkMsg'); el.textContent = text; el.hidden = !text; }
+  function linkError(e) {
+    const site = (e.data && e.data.site) || '';
+    if (e.message === 'blocked') return `${site || 'This site'} didn't share the picture with us. Take a screenshot and upload it instead.`;
+    if (e.message === 'no_image') return "We couldn't find a picture at that link. Take a screenshot and upload it instead.";
+    if (e.message === 'not_found') return "That link doesn't open. Check it and try again.";
+    if (e.message === 'link') return "That doesn't look like a link. Tap Share on the post, then Copy link, and paste it here.";
+    if (e.message === 'too_big') return 'That picture is too large. Take a screenshot and upload it instead.';
+    if (e.message === 'fetch') return "We couldn't open that link right now. Try again, or upload a screenshot.";
+    return message(e);
+  }
+  function dataBlob(uri) {
+    const m = /^data:(image\/[\w+.-]+);base64,(.+)$/.exec(uri || '');
+    if (!m) throw new Error('image');
+    const bin = atob(m[2]), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: m[1] });
+  }
+  async function fromLink(raw) {
+    const url = String(raw || '').trim();
+    if (!st.session) { toast('One moment, the finder is still loading.'); return; }
+    if (!st.session.loggedIn) { askToJoin(); return; }
+    if (!url) { linkMsg('Paste a link to a post or a shop page first.'); $('ppqLinkIn').focus(); return; }
+    if (usedUp()) { if (st.items.length) toast(`You've used this month's searches. You can search again on ${resetDay()}.`); else { st.view = 'limit'; render(); } return; }
+    if (st.linkBusy || st.view === 'detecting') return;
+    st.linkBusy = true; $('ppqLinkBtn').disabled = true;
+    linkMsg('Getting the picture…');
+    try {
+      const d = await call('/api/from-link', { url });
+      const blob = dataBlob(d.image);
+      st.linkBusy = false; $('ppqLinkBtn').disabled = false;
+      linkMsg(''); $('ppqLinkIn').value = '';
+      await onFile(new File([blob], 'link', { type: blob.type }));
+    } catch (e) {
+      st.linkBusy = false; $('ppqLinkBtn').disabled = false;
+      if (e.message === 'login') { linkMsg(''); askToJoin(); return; }
+      linkMsg(linkError(e));
+    }
+  }
   async function search(i, again) {
     const it = st.items[i];
     if (!it) return;
@@ -679,7 +775,7 @@
     try {
       const data = await call('/api/saved', adding ? { action: 'add', deal, item } : { action: 'remove', id });
       st.saved = new Map(data.saved.map(d => [d.id, d]));
-      if (adding) toast('Saved');
+      if (adding) toast(st.alerts.on ? "Saved. We'll tell you if it gets cheaper." : 'Saved');
     } catch (e) {
       if (adding) st.saved.delete(id); else st.saved.set(id, deal);
       toast(e.message === 'too_many' ? 'Your saved list is full. Remove a few first.' : "Couldn't save that. Try again.");
@@ -947,7 +1043,7 @@
   function openDrawer(kind) {
     st.drawer = kind;
     $('ppqSavedTitle').textContent = kind === 'requests' ? 'Your requests' : kind === 'ask' ? 'Ask for a piece' : kind === 'taste' ? 'Your taste' : 'Saved';
-    if (kind === 'requests') { renderRequests(); loadRequests(); } else if (kind === 'ask') renderAsk(); else if (kind === 'taste') { st.tasteAsk = ''; renderTaste(); loadTaste(); } else renderSaved();
+    if (kind === 'requests') { renderRequests(); loadRequests(); } else if (kind === 'ask') renderAsk(); else if (kind === 'taste') { st.tasteAsk = ''; renderTaste(); loadTaste(); } else { renderSaved(); loadAlerts(); }
     const was = $('ppqDrawer').hidden;
     $('ppqDrawer').hidden = false;
     if (was) lastFocus = document.activeElement !== document.body ? document.activeElement : lastFocus;
@@ -974,6 +1070,7 @@
     else if (a === 'rate-note') { const note = String(($('ppqRateNote') || {}).value || '').trim().slice(0, 500); if (note) sendRating(note); else { st.rateNote = 'sent'; renderMain(); } }
     else if (a === 'save' || a === 'unsave') toggleSave(b.dataset.id);
     else if (a === 'saved') openSaved();
+    else if (a === 'alerts-switch') alertsSwitch();
     else if (a === 'requests') openDrawer('requests');
     else if (a === 'ask') openDrawer('ask');
     else if (a === 'req-close') closeRequest(b.dataset.id);
@@ -1008,7 +1105,10 @@
     if (!st.session.loggedIn) { askToJoin('ask'); return; }
     openDrawer('ask');
   });
-  root.addEventListener('submit', e => { if (e.target.id === 'ppqAskForm') { e.preventDefault(); sendAsk(); } });
+  root.addEventListener('submit', e => {
+    if (e.target.id === 'ppqAskForm') { e.preventDefault(); sendAsk(); }
+    else if (e.target.id === 'ppqLinkForm') { e.preventDefault(); fromLink($('ppqLinkIn').value); }
+  });
   root.addEventListener('input', e => { if (e.target.id === 'ppqAskLabel' && $('ppqAskErr')) $('ppqAskErr').hidden = true; });
   root.addEventListener('change', e => {
     if (e.target.id === 'ppqFile') { onFile(e.target.files[0]); e.target.value = ''; }
@@ -1032,7 +1132,14 @@
   side.addEventListener('drop', e => { e.preventDefault(); side.classList.remove('ppq-drag'); onFile(e.dataTransfer.files[0]); });
   document.addEventListener('paste', e => {
     const f = [...(e.clipboardData ? e.clipboardData.files : [])].find(x => /^image\//.test(x.type));
-    if (f) onFile(f);
+    if (f) { onFile(f); return; }
+    // A pasted link: in the link box it searches at once; elsewhere on the page too, unless the
+    // shopper is typing in another box.
+    const text = String((e.clipboardData && e.clipboardData.getData('text/plain')) || '').trim();
+    if (!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+\/\S*$/i.test(text) || text.length > 2000) return;
+    const t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    if (t && t.id === 'ppqLinkIn') { e.preventDefault(); t.value = text; fromLink(text); }
+    else if (!typing) fromLink(text);
   });
 
   // Without its own How it works, the finder is one column while the right-hand side is empty.
@@ -1058,6 +1165,8 @@
     st.view = data.loggedIn ? (data.left > 0 || st.items.length ? 'results' : 'limit') : 'login';
     render();
     welcomeBack();
+    // Saved pieces that got cheaper since the last visit.
+    if (st.alerts.on && st.alerts.fresh > 0) setTimeout(() => toast(`${st.alerts.fresh === 1 ? 'A new price drop' : `${st.alerts.fresh} new price drops`} on your saved pieces. Open Saved to see.`), 900);
     // The "For you" row on the page loads when the shopper scrolls near it.
     paintForYou();
     const row = [...document.querySelectorAll('[data-ppq-foryou]')].find(el => !root.contains(el));

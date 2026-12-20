@@ -105,7 +105,8 @@ export function cleanListing(body, country) {
     from: /^[A-Z]{2}$/.test(from || '') ? from : '', note: text(body.note, 1200), name: oneLine(body.name, 40) } };
 }
 
-export function createListings({ config, db, now = () => Date.now() }) {
+/** onLive(listing): told when a piece goes live or a live piece gets cheaper (price alerts). */
+export function createListings({ config, db, now = () => Date.now(), onLive = null }) {
   const allowAdd = hourly(6), allowWant = hourly(120), allowEdit = hourly(60);
   const site = `https://${config.shopDomain}`;
   // The shop's admin, for the owner's link to the seller.
@@ -243,6 +244,7 @@ export function createListings({ config, db, now = () => Date.now() }) {
         const { id, customer, status, created, updated, photos: n, pk, wants, ...data } = l;
         await db.setListingData(l.id, { ...data, price });
         live = null;
+        if (onLive && l.status === 'live' && price < l.price) await onLive({ ...l, price });
         return mine();
       }
       if (action === 'sold') {
@@ -312,7 +314,11 @@ export function createListings({ config, db, now = () => Date.now() }) {
       const l = await db.listing(String(form.get('item') || '').slice(0, 40));
       if (!l) return 'missing';
       const action = form.get('action');
-      if (action === 'approve' || action === 'unhide') { await db.setListingStatus(l.id, 'live'); live = null; console.log(`[listings] ${l.id}: approved`); return 'approved'; }
+      if (action === 'approve' || action === 'unhide') {
+        await db.setListingStatus(l.id, 'live'); live = null; console.log(`[listings] ${l.id}: approved`);
+        if (onLive) await onLive({ ...l, status: 'live' });
+        return 'approved';
+      }
       if (action === 'hide') { await db.setListingStatus(l.id, 'hidden'); live = null; return 'hidden'; }
       if (action === 'remove') { await db.removeListing(l.id); live = null; return 'removed'; }
       return '';

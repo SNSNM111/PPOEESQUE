@@ -42,5 +42,10 @@ export default {
   fetch(request, env, ctx) {
     app ??= build(env);
     return app.fetch(request, ctx);
+  },
+  // Every hour (wrangler.jsonc, triggers): a few saved pieces are checked for a lower price.
+  scheduled(event, env, ctx) {
+    app ??= build(env);
+    ctx.waitUntil(app.scheduled());
   }
 };

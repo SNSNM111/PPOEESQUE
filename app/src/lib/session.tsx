@@ -4,7 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { ApiError, call } from './api';
 import { readToken, writeToken } from './storage';
 import { SHOP } from './config';
-import type { Deal, Item, Plan, Session, TasteBrief } from './types';
+import type { AlertsBrief, Deal, Item, Plan, Session, TasteBrief } from './types';
 
 // Signing in: the app opens the shop's own sign-in (the same account as on the website) at
 // /?view=app-login, which sends the shopper back with a short-lived shop token after "#token=".
@@ -29,6 +29,7 @@ type Ctx = {
   /** Opening a listing at its shop says the shopper likes it. Only sent while taste learning is on. */
   noteOpen: (deal: Deal, item?: Item) => void;
   setTaste: (t: TasteBrief) => void;
+  setAlerts: (a: AlertsBrief) => void;
 };
 
 const tasteOf = (it?: Item) => (it ? { category: it.category, color: it.color, hex: it.hex, pattern: it.pattern, styles: it.styles, gender: it.gender } : undefined);
@@ -129,15 +130,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       const data = await api<{ saved: Deal[] }>('/api/saved', adding ? { action: 'add', deal, item: tasteOf(item) } : { action: 'remove', id: deal.id });
       setSaved(new Map(data.saved.map(d => [d.id, d])));
-      if (adding) showToast('Saved');
+      if (adding) showToast(session.alerts?.on !== false ? "Saved. We'll tell you if it gets cheaper." : 'Saved');
     } catch (e) {
       setSaved(before);
       showToast(e instanceof ApiError && e.message === 'too_many' ? 'Your saved list is full. Remove a few first.' : "Couldn't save that. Try again.");
     }
-  }, [saved, api, showToast]);
+  }, [saved, api, showToast, session.alerts?.on]);
 
   const setTaste = useCallback((t: TasteBrief) => {
     setSession(s => ({ ...s, taste: { on: !!t.on, ready: !!t.ready, points: t.points || 0, need: t.need || 5 } }));
+  }, []);
+
+  const setAlerts = useCallback((a: AlertsBrief) => {
+    setSession(s => ({ ...s, alerts: { on: !!a.on, fresh: a.fresh || 0 } }));
   }, []);
 
   const tasteOn = !!session.taste?.on;
@@ -147,8 +152,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     api('/api/taste', { action: 'open', deal: d, item: tasteOf(item) }).catch(() => { /* never in the shopper's way */ });
   }, [tasteOn, api]);
 
-  const value = useMemo(() => ({ ready, session, saved, toast, showToast, signIn, finishSignIn, signOut, api, setPlan, toggleSave, noteOpen, setTaste }),
-    [ready, session, saved, toast, showToast, signIn, finishSignIn, signOut, api, setPlan, toggleSave, noteOpen, setTaste]);
+  const value = useMemo(() => ({ ready, session, saved, toast, showToast, signIn, finishSignIn, signOut, api, setPlan, toggleSave, noteOpen, setTaste, setAlerts }),
+    [ready, session, saved, toast, showToast, signIn, finishSignIn, signOut, api, setPlan, toggleSave, noteOpen, setTaste, setAlerts]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 

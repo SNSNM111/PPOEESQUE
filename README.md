@@ -210,6 +210,18 @@ A signed-in shopper can let PPOEESQUE learn what they like and pick pieces for t
 - **Switching off:** "Switch off and delete" removes everything learnt about that shopper at once. "Start again" empties it and keeps the switch on.
 - It learns fashion taste from what shoppers do. It never guesses anything about the person (age, body, income, background).
 
+### Price alerts and paste a link
+**Price alerts.** Every piece a signed-in shopper saves is watched, unless they switch alerts off.
+
+- **When:** a Cloudflare Cron Trigger (`23 * * * *` in `wrangler.jsonc`) checks the 10 pieces that waited longest each hour, so each saved piece is looked at about once a day. On a Node server, `src/server.js` does the same every hour.
+- **What it tells:** *Price drop* (the same listing got cheaper), *Cheaper elsewhere* (what looks like the same piece is at least 10% cheaper at another shop in Shopify's catalogue) and *Now pre-loved* (the same piece was just approved on PPOEESQUE Pre-loved, or a member cut its price). It also marks a saved piece *Sold out*. The same price at the same shop is told only once.
+- **Where shoppers see it:** the Saved drawer on the website ("Saved · 2 price drops", plus a short message when they come back) and Favourites in the app (with a dot on the Profile screen). The switch is under the alerts: "Turn off" / "Turn on".
+- **Cost:** nothing. It uses Shopify's free catalogue only: no Claude and no SerpApi. Pieces found through Google Shopping are re-checked against Shopify's catalogue by their words.
+- **Owner check:** `GET /alerts/run?key=<the ratings key>` runs one batch at once and shows how many pieces are watched.
+- **Email alerts** are not built yet: they need an email service (for example Resend) and records on the shop's domain.
+
+**Paste a link.** Under the upload button (website) and on the Snapshot screen (app), shoppers can paste a link from TikTok, Pinterest, a shop page or a picture. The server fetches the page's share picture (TikTok's public oEmbed, or the page's `og:image`) and the normal photo search runs on it; it counts as one search. It only reads what a page shares publicly for link previews, as `PPOEESQUE-LinkPreview/1.0`, and never signs in. Instagram usually asks for a sign-in first: shoppers are then asked to use a screenshot instead. 40 links per hour per shopper.
+
 ### 5. Turn on memberships
 Members are customers with the tag `member` (change **Member customer tag** in the section to use another). Shopify's own free apps can sell the membership and keep the tag up to date:
 1. Create a product called **PPOEESQUE Membership** (handle `ppoeesque-membership`), not a physical product and without inventory tracking. Membership isn't advertised around the site: the finder only offers it when a shopper runs out of searches (a **Become a member** button with the price, as soon as it's for sale) and on the *+N more listings* card. A **Membership teaser** section is in the theme but hidden on the homepage; turn it on in the theme editor if you ever want it.

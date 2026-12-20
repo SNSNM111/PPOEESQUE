@@ -17,7 +17,29 @@ export type Taste = TasteBrief & {
   mine?: TasteMine;
 };
 
-export type Session = Plan & { country?: string; currency?: string; rate?: number; affiliate?: boolean; taste?: TasteBrief };
+/** Price alerts in short: switched on, and how many the shopper hasn't seen yet. */
+export type AlertsBrief = { on: boolean; fresh: number };
+
+export type Session = Plan & { country?: string; currency?: string; rate?: number; affiliate?: boolean; taste?: TasteBrief; alerts?: AlertsBrief };
+
+/** One price alert on a saved piece. */
+export type Alert = {
+  n: number;
+  watch: string;
+  kind: 'drop' | 'cheaper' | 'preloved';
+  price: number;
+  url: string;
+  title: string;
+  image?: string | null;
+  source?: string;
+  currency: string;
+  was?: number | null;
+  savedTitle?: string;
+  savedCurrency?: string;
+  at: number;
+  seen: boolean;
+  fresh: boolean;
+};
 
 export type Box = { x: number; y: number; w: number; h: number };
 
@@ -63,6 +85,10 @@ export type Deal = {
   /** A PPOEESQUE member's own item: opens its page in the app. */
   member?: boolean;
   listing?: string;
+  /** On a saved piece: today's price, when it dropped since it was saved. */
+  now?: number;
+  /** On a saved piece: no longer for sale. */
+  sold?: boolean;
 };
 
 export type Own = { title: string; vendor?: string; url: string; image?: string | null; price?: number | null; currency?: string };

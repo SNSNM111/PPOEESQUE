@@ -126,8 +126,11 @@ test('an uploaded item waits for the owner, then shows, and only the owner can a
   const list = await browse();
   const shown = list.items.find(x => x.id === id);
   assert.ok(shown);
-  assert.equal(shown.name, 'sara.archive');
-  assert.deepEqual(shown.seller, { handle: 'sara.archive', name: '', photo: null, city: 'Amsterdam', country: 'NL' });
+  // Shoppers buy from PPOEESQUE: nothing about the seller, only where the piece ships from.
+  assert.equal(shown.name, undefined);
+  assert.equal(shown.seller, undefined);
+  assert.equal(shown.from, 'NL');
+  assert.doesNotMatch(JSON.stringify(list), /sara\.archive|Amsterdam/);
   assert.equal(shown.condLabel, 'Very good');
   assert.equal(shown.url, `https://ppoeesque.com/?view=preloved#item=${id}`);
   assert.equal(shown.customer, undefined);
@@ -137,13 +140,10 @@ test('an uploaded item waits for the owner, then shows, and only the owner can a
   assert.equal((await browse('?cat=men')).items.some(x => x.id === id), false);
   assert.equal((await (await fetch(`${base}/api/listings/${id}`)).json()).item.title, 'Black nylon shoulder bag');
 
-  // The seller's own page: their profile and their pieces, never who they are.
-  const sp = await (await fetch(`${base}/api/sellers/sara.archive`)).json();
-  assert.equal(sp.seller.handle, 'sara.archive');
-  assert.equal(sp.seller.about, 'Vintage Prada and Miu Miu from my wardrobe.');
-  assert.equal(sp.seller.live, 1);
-  assert.ok(sp.items.some(x => x.id === id));
-  assert.doesNotMatch(JSON.stringify(sp), /5101|customer/);
+  assert.doesNotMatch(JSON.stringify((await (await fetch(`${base}/api/listings/${id}`)).json())), /sara\.archive|Amsterdam/);
+  // No public seller pages.
+  assert.equal((await fetch(`${base}/api/sellers/sara.archive`)).status, 404);
+  // The owner still sees who sells it.
   assert.match(await (await fetch(`${base}/shops/admin?key=${KEY}`)).text(), /Seller @sara\.archive \(Amsterdam, NL\)/);
 });
 
@@ -190,7 +190,7 @@ test('live items show next to matching pieces in a photo search', async () => {
   assert.ok(m, 'the member item is in the results');
   assert.equal(m.member, true);
   assert.equal(m.preloved, true);
-  assert.equal(m.source, 'PPOEESQUE member');
+  assert.equal(m.source, 'PPOEESQUE');
   assert.match(m.image, new RegExp(`/api/listings/photo/${id}/0$`));
 });
 
@@ -203,7 +203,7 @@ test('a seller can have only so many items waiting or live', async () => {
   assert.equal(last.status, 429);
 });
 
-test("a seller's own page: shown name, photo, shipping time, followers, last active", async () => {
+test("a seller's profile is only for them: shown name, photo, shipping time, sold total", async () => {
   const LEA = makeToken(5103, false, SECRET);
   const me = { handle: 'sara.archive', country: 'NL', city: 'Amsterdam', about: 'Vintage Prada and Miu Miu from my wardrobe.' };
   // A shown name and how fast they ship; an unknown choice is left out.
@@ -213,63 +213,48 @@ test("a seller's own page: shown name, photo, shipping time, followers, last act
   assert.equal((await (await profile(SARA, { ...me, name: 'Sara', ships: 'tomorrow' })).json()).profile.ships, '');
   await profile(SARA, { ...me, name: 'Sara', ships: '1-2' });
 
-  // The profile photo: only with a profile, only a small JPEG.
+  // The profile photo: only with a profile, only a small JPEG, and only with its key.
   const photo = body => post('/api/listings', { action: 'save_photo', ...body }, SARA);
   assert.equal((await (await post('/api/listings', { action: 'save_photo', photo: JPEG }, LEA)).json()).error, 'profile');
   assert.equal((await (await photo({ photo: 'not a photo' })).json()).error, 'photo');
   assert.equal((await (await photo({ photo: JPEG + 'A'.repeat(210_000) })).json()).error, 'photo');
   p = (await (await photo({ photo: JPEG })).json()).profile;
-  assert.match(p.photo, /\/api\/sellers\/sara\.archive\/photo\?v=\d+$/);
-  const img = await fetch(p.photo.replace(/^https?:\/\/[^/]+/, base));
+  assert.match(p.photo, /\/api\/sellers\/sara\.archive\/photo\?v=\d+&k=[a-f0-9]{24}$/);
+  const local = u => u.replace(/^https?:\/\/[^/]+/, base);
+  const img = await fetch(local(p.photo));
   assert.equal(img.status, 200);
   assert.equal(img.headers.get('content-type'), 'image/jpeg');
+  assert.equal(img.headers.get('cache-control'), 'private, max-age=86400');
+  assert.equal((await fetch(local(p.photo.replace(/&k=.*/, '')))).status, 404, 'not without the key');
+  assert.equal((await fetch(local(p.photo.replace(/k=[a-f0-9]+/, 'k=' + '0'.repeat(24))))).status, 404, 'not with a wrong key');
   assert.equal(p.name, 'Sara', 'the photo keeps the rest of the profile');
+  // Saving the profile again keeps the photo.
+  assert.equal((await (await profile(SARA, { ...me, name: 'Sara', ships: '1-2' })).json()).profile.photo, p.photo);
 
-  // Following: not yourself, not someone who isn't there; counts on both pages.
-  const act = (token, body) => post('/api/listings', body, token);
-  assert.equal((await (await act(SARA, { action: 'follow', handle: 'sara.archive' })).json()).error, 'own');
-  assert.equal((await act(TOM, { action: 'follow', handle: 'nobody.here' })).status, 404);
-  assert.equal((await act(null, { action: 'follow', handle: 'sara.archive' })).status, 401);
-  assert.deepEqual(await (await act(TOM, { action: 'follow', handle: 'Sara.Archive' })).json(), { handle: 'sara.archive', following: true, followers: 1 });
-  assert.equal((await (await act(TOM, { action: 'follow', handle: 'sara.archive' })).json()).followers, 1, 'following twice counts once');
-  assert.equal((await (await act(TOM, { action: 'is_following', handle: 'sara.archive' })).json()).following, true);
-  assert.equal((await (await act(LEA, { action: 'is_following', handle: 'sara.archive' })).json()).following, false);
-
-  const page = async h => (await (await fetch(`${base}/api/sellers/${h}`)).json()).seller;
-  const sara = await page('sara.archive');
-  assert.equal(sara.name, 'Sara');
-  assert.equal(sara.shipsLabel, '1–2 days');
-  assert.equal(sara.followers, 1);
-  assert.equal(sara.following, 0);
-  assert.equal(sara.active, 'today');
-  assert.match(sara.photo, /photo\?v=\d+$/);
-  const ever = (await mine(SARA)).items.filter(l => l.status === 'sold').length;
-  assert.ok(sara.sold >= ever);
-  assert.equal((await page('tom.vintage')).following, 1);
-  // Pieces show the seller's name and photo.
-  const pieces = (await (await fetch(`${base}/api/sellers/sara.archive`)).json()).items;
-  assert.ok(pieces.length && pieces.every(l => l.seller.name === 'Sara' && l.seller.photo));
-
-  // The sellers you follow, and their newest pieces.
-  const f = await (await act(TOM, { action: 'following' })).json();
-  assert.deepEqual(f.sellers.map(s => s.handle), ['sara.archive']);
-  assert.equal(f.sellers[0].live, sara.live);
-  assert.ok(f.items.every(l => l.seller.handle === 'sara.archive'));
-  assert.equal(f.items.length, sara.live);
-  assert.deepEqual((await (await act(LEA, { action: 'following' })).json()), { sellers: [], items: [] });
-  assert.equal((await (await act(TOM, { action: 'follow', handle: 'sara.archive', on: false })).json()).followers, 0);
-  assert.equal((await page('sara.archive')).followers, 0);
+  // Her own items carry her profile and how many pieces she has sold in all.
+  const m = await mine(SARA);
+  assert.equal(m.profile.name, 'Sara');
+  assert.equal(m.profile.shipsLabel, '1–2 days');
+  assert.equal(m.profile.photo, p.photo);
+  assert.ok(m.sold >= m.items.filter(l => l.status === 'sold').length);
+  // Nobody else sees any of it: no seller pages, nothing about her on her pieces, no follows.
+  assert.equal((await fetch(`${base}/api/sellers/sara.archive`)).status, 404);
+  const pub = JSON.stringify(await (await fetch(`${base}/api/listings`)).json());
+  assert.doesNotMatch(pub, /sara\.archive|Sara|photo\?v=/);
+  assert.equal((await post('/api/listings', { action: 'follow', handle: 'sara.archive' }, TOM)).status, 404);
 
   // The owner sees profile photos and can remove one.
   const admin = await (await fetch(`${base}/shops/admin?key=${KEY}`)).text();
   assert.match(admin, /Seller photos \(1\)/);
   assert.match(admin, /@sara\.archive/);
+  assert.ok(admin.includes(p.photo.replace(/^https?:\/\/[^/]+/, '').replace(/&/g, '&amp;')), 'the owner page shows the photo with its key');
   const rm = await form(`/shops/admin/listing?key=${KEY}`, { seller: '5101', action: 'remove_photo' });
   assert.equal(rm.status, 303);
   assert.match(rm.headers.get('location'), /inote=photo_removed#items$/);
-  assert.equal((await page('sara.archive')).photo, null);
-  assert.equal((await page('sara.archive')).name, 'Sara', 'removing the photo keeps the profile');
-  assert.equal((await fetch(`${base}/api/sellers/sara.archive/photo`)).status, 404);
+  const after = (await mine(SARA)).profile;
+  assert.equal(after.photo, null);
+  assert.equal(after.name, 'Sara', 'removing the photo keeps the profile');
+  assert.equal((await fetch(local(p.photo))).status, 404);
   // And the seller can take it away themselves.
   await photo({ photo: JPEG });
   assert.equal((await (await photo({ photo: null })).json()).profile.photo, null);

@@ -10,12 +10,13 @@ import { useSession } from '../lib/session';
 import { STATUS, useMarket } from '../lib/market';
 import { money } from '../lib/money';
 import type { Listing } from '../lib/types';
-import { SellingAs } from '../ui/Seller';
+import { MyProfile } from '../ui/Seller';
 
-/** Your items: what the member is selling, its status, and how many people want each piece. */
+/** Your items: the seller's own profile (only they see it), what they are selling, its status, and how
+ *  many people want each piece. */
 export default function MyItems() {
   const { session, signIn, ready } = useSession();
-  const { mine, loadMine, change, profile } = useMarket();
+  const { mine, loadMine, change, profile, soldEver } = useMarket();
   useFocusEffect(useCallback(() => { loadMine(); }, [loadMine]));
   const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
 
@@ -31,8 +32,9 @@ export default function MyItems() {
     body = <ActivityIndicator color={C.ink} style={{ marginTop: 60 }} />;
   } else if (!mine.length) {
     body = (
-      <View style={{ paddingTop: 28 }}>
-        <Title size={30}>Nothing for sale yet.</Title>
+      <View style={{ paddingTop: profile ? 0 : 28 }}>
+        {profile ? <MyProfile profile={profile} /> : null}
+        <Title size={30} style={{ marginTop: profile ? 28 : 0 }}>Nothing for sale yet.</Title>
         <Button title="Sell a piece" onPress={() => router.push('/sell-item')} style={{ marginTop: 20 }} />
       </View>
     );
@@ -40,17 +42,18 @@ export default function MyItems() {
     const wants = mine.reduce((n, l) => n + (l.status === 'live' ? l.wants : 0), 0);
     body = (
       <>
+        {profile ? <MyProfile profile={profile} /> : null}
         <View style={s.sum}>
           <Sum n={mine.filter(l => l.status === 'live').length} t="For sale" />
           <Sum n={mine.filter(l => l.status === 'pending').length} t="Waiting" />
+          <Sum n={Math.max(soldEver, mine.filter(l => l.status === 'sold').length)} t="Sold" />
           <Sum n={wants} t="Want them" />
         </View>
-        {profile ? <SellingAs profile={profile} /> : null}
         <Button title="Sell another piece" onPress={() => router.push('/sell-item')} style={{ marginTop: 18 }} />
         <View style={{ marginTop: 22, borderTopWidth: 1, borderTopColor: C.ink }}>
           {mine.map(l => <Row key={l.id} l={l} change={change} />)}
         </View>
-        <Small muted style={{ marginTop: 16 }}>Buying opens soon. Shoppers see your seller name, never your email.</Small>
+        <Small muted style={{ marginTop: 16 }}>Buying through PPOEESQUE opens soon. You keep your pieces until they sell.</Small>
       </>
     );
   }
@@ -115,10 +118,10 @@ function Row({ l, change }: { l: Listing; change: (id: string, action: 'price' |
 
 const s = StyleSheet.create({
   wrap: { width: '100%', maxWidth: MAX, alignSelf: 'center', paddingHorizontal: GUTTER, paddingTop: 18 },
-  sum: { flexDirection: 'row', borderWidth: 1, borderColor: C.line },
+  sum: { flexDirection: 'row', marginTop: 16, borderWidth: 1, borderColor: C.line },
   sumCell: { flex: 1, alignItems: 'center', paddingVertical: 14, borderRightWidth: 1, borderRightColor: C.line },
   sumN: { fontFamily: F.regular, fontSize: 26, color: C.ink },
-  sumT: { marginTop: 2, fontFamily: F.medium, fontSize: 9.5, letterSpacing: em(9.5, 0.14), textTransform: 'uppercase', color: C.mut },
+  sumT: { marginTop: 2, fontFamily: F.medium, fontSize: 9, letterSpacing: em(9, 0.08), textTransform: 'uppercase', color: C.mut },
   row: { flexDirection: 'row', gap: 14, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: C.line },
   pic: { width: 92, height: 115, backgroundColor: C.soft, overflow: 'hidden' },
   status: { fontFamily: F.medium, fontSize: 9.5, letterSpacing: em(9.5, 0.14), textTransform: 'uppercase', color: C.mut },

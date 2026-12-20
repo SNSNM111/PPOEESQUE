@@ -59,7 +59,6 @@ function Screens() {
         <Stack.Screen name="sell-shop" options={{ presentation: 'modal' }} />
         <Stack.Screen name="item" />
         <Stack.Screen name="seller" />
-        <Stack.Screen name="following" />
         <Stack.Screen name="seller-profile" options={{ presentation: 'modal' }} />
         <Stack.Screen name="my-items" />
         <Stack.Screen name="favourites" />

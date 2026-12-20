@@ -97,10 +97,6 @@ export type Listing = {
   currency: string;
   from: string;
   note: string;
-  /** The seller's name on PPOEESQUE, like sara.archive. */
-  name: string;
-  /** The seller's public profile, or null for items from before profiles. */
-  seller: { handle: string; name: string; photo: string | null; city: string; country: string } | null;
   /** pending: waits for PPOEESQUE's check; live: shown; hidden: not approved; sold. */
   status: 'pending' | 'live' | 'hidden' | 'sold';
   wants: number;
@@ -109,15 +105,9 @@ export type Listing = {
   url: string;
 };
 
-/** A seller's public profile: the handle and shown name, photo, where they are, a line about them, how fast they ship. */
+/** The member's own seller profile (only they and PPOEESQUE see it): the handle and their name, photo,
+ *  where they are, a line about them, how fast they ship. Shoppers buy from PPOEESQUE and never see it. */
 export type SellerProfile = {
   handle: string; name: string; photo: string | null; city: string; country: string; about: string;
   ships: '' | '1-2' | '3-5' | '6-10'; shipsLabel: string; since: number;
 };
-/** A seller's page: the profile, their numbers, roughly when they were last here, and their pieces. */
-export type SellerPage = {
-  seller: SellerProfile & { live: number; sold: number; followers: number; following: number; active: '' | 'today' | 'week' | 'month' };
-  items: Listing[];
-};
-/** A seller someone follows, with how many pieces they have for sale. */
-export type Followed = SellerProfile & { live: number };

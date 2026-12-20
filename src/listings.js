@@ -10,12 +10,11 @@ import { CATEGORY_LIST, COLOR_NAMES, cleanAttrs, score } from './match.js';
 // provider. Until then shoppers tap "I want this", the seller sees how many want an item, and no
 // one learns who the other person is. Nobody's money passes through here.
 //
-// Before their first piece, a member makes a seller profile: a public name (a unique handle), their
-// country, and optionally a shown name, a photo, their city, a line about them and how fast they
-// usually ship. Shoppers see the profile on each piece and on the seller's own page
-// (GET /api/sellers/<handle>), with how many pieces they have for sale and have sold, their followers,
-// and when they were last active (only roughly: today, this week, this month). Never their email.
-// Members can follow sellers and see new pieces from the sellers they follow.
+// Shoppers buy from PPOEESQUE: an item shows nothing about its seller, only the piece and where it
+// ships from. Before their first piece, a member makes a seller profile: a seller name (a unique
+// handle), their country, and optionally a shown name, a photo, their city, a line about them and
+// how fast they usually ship. Only the seller sees it (on their own items) and the owner (on the
+// check page); the profile photo's address carries a hard-to-guess key.
 
 const JPEG_B64 = /^\/9j\/[A-Za-z0-9+/]+=*$/;
 const MAX_PHOTO_CHARS = 450_000;   // about 330 KB: the app and the site make photos small first
@@ -107,8 +106,7 @@ export function cleanListing(body, country) {
 }
 
 export function createListings({ config, db, now = () => Date.now() }) {
-  const allowAdd = hourly(6), allowWant = hourly(120), allowEdit = hourly(60), allowFollow = hourly(120);
-  const seenRecently = new Map();   // customer -> when "last active" was last written, to write it at most every 10 minutes
+  const allowAdd = hourly(6), allowWant = hourly(120), allowEdit = hourly(60);
   const site = `https://${config.shopDomain}`;
   // The shop's admin, for the owner's link to the seller.
   const adminStore = (config.allowedOrigins || []).map(o => /^https:\/\/([a-z0-9-]+)\.myshopify\.com$/.exec(o)).find(Boolean)?.[1] || '';
@@ -120,23 +118,20 @@ export function createListings({ config, db, now = () => Date.now() }) {
   /** The item's page on the website. */
   const pageOf = l => `${site}/?view=preloved#item=${l.id}`;
 
-  // A seller's public profile: their handle, shown name, photo, where they are, a line about them and
-  // how fast they ship. Never who they are.
-  const face = (origin, s) => (s?.pv ? `${origin}/api/sellers/${encodeURIComponent(s.handle)}/photo?v=${s.pv}` : null);
+  // A seller's profile, for the seller themselves: their handle, shown name, photo, where they are, a
+  // line about them and how fast they ship. The photo's address needs its key (fk).
+  const face = (origin, s) => (s?.pv && s.fk ? `${origin}/api/sellers/${encodeURIComponent(s.handle)}/photo?v=${s.pv}&k=${s.fk}` : null);
   const profile = (s, origin) => (s ? { handle: s.handle, name: s.name || '', photo: face(origin, s), city: s.city || '', country: s.country || '', about: s.about || '',
     ships: s.ships || '', shipsLabel: SHIPS[s.ships] || '', since: s.created } : null);
-  /** Roughly when a member was last here: today, this week or this month. Never the exact time. */
-  const activeLabel = at => { const d = now() - at; return !at ? '' : d < 86_400_000 ? 'today' : d < 7 * 86_400_000 ? 'week' : d < 30 * 86_400_000 ? 'month' : ''; };
-  // What anyone sees of an item: never who the seller is, only their seller profile.
-  const out = (origin, l, s) => ({
+  // What anyone sees of an item: the piece, its price and where it ships from. Shoppers buy from
+  // PPOEESQUE, so nothing about the seller.
+  const out = (origin, l) => ({
     id: l.id, designer: l.designer, title: l.title, type: l.type, typeLabel: TYPE[l.type] || '', color: l.color, who: l.who, size: l.size || '',
     cond: l.cond, condLabel: COND[l.cond] || '', price: l.price, currency: l.currency || 'EUR', from: l.from || '', note: l.note || '',
-    name: s?.handle || l.name || 'A PPOEESQUE member',
-    seller: s ? { handle: s.handle, name: s.name || '', photo: face(origin, s), city: s.city || '', country: s.country || '' } : null,
     status: l.status, wants: l.wants, created: l.created, photos: photos(origin, l, false), url: pageOf(l)
   });
   // What the seller sees of their own item: the same, plus its status and how many want it.
-  const own = (origin, l, s) => ({ ...out(origin, l, s), photos: photos(origin, l, true), updated: l.updated });
+  const own = (origin, l) => ({ ...out(origin, l), photos: photos(origin, l, true), updated: l.updated });
   /** The profiles of the sellers of some items, by customer. */
   const sellersFor = async list => new Map((list.length ? await db.sellersOf(list.map(l => l.customer)) : []).map(s => [s.customer, s]));
 
@@ -155,7 +150,7 @@ export function createListings({ config, db, now = () => Date.now() }) {
       .sort((a, b) => b.s - a.s)
       .slice(0, limit)
       .map(({ l }) => ({
-        id: `member:${l.id}`, listing: l.id, member: true, source: 'PPOEESQUE member', designer: l.designer, title: l.title, price: l.price, currency: l.currency || 'EUR',
+        id: `member:${l.id}`, listing: l.id, member: true, source: 'PPOEESQUE', designer: l.designer, title: l.title, price: l.price, currency: l.currency || 'EUR',
         was: null, off: 0, condition: COND[l.cond] || 'Pre-owned', preloved: true, image: l.photos ? `${origin}/api/listings/photo/${l.id}/0` : null, url: pageOf(l)
       }));
   }
@@ -168,15 +163,10 @@ export function createListings({ config, db, now = () => Date.now() }) {
     async member(user, body, { origin, country }) {
       const cid = user.customerId;
       const action = body.action || 'mine';
-      // "Last active": written at most every 10 minutes per member.
-      if (now() - (seenRecently.get(cid) || 0) > 600_000) {
-        seenRecently.set(cid, now());
-        if (seenRecently.size > 5000) seenRecently.delete(seenRecently.keys().next().value);
-        await db.seen(cid);
-      }
+      // The seller's own items, their profile and how many pieces they have sold in all.
       const mine = async (extra = {}) => {
-        const me = await db.seller(cid);
-        return json(200, { ...extra, profile: profile(me, origin), items: (await db.listingsOf(cid)).filter(l => l.status !== 'gone').map(l => own(origin, l, me)), max: MAX_OPEN });
+        const [me, list, sold] = await Promise.all([db.seller(cid), db.listingsOf(cid), db.soldCount(cid)]);
+        return json(200, { ...extra, profile: profile(me, origin), items: list.filter(l => l.status !== 'gone').map(l => own(origin, l)), sold, max: MAX_OPEN });
       };
       if (action === 'mine') return mine();
 
@@ -189,7 +179,7 @@ export function createListings({ config, db, now = () => Date.now() }) {
         const other = await db.sellerByHandle(c.handle);
         if (other && other.customer !== String(cid)) return json(409, { error: 'taken' });
         const had = await db.seller(cid);
-        try { await db.putSeller(cid, c.handle, { ...c.data, pv: had?.pv || 0 }); } catch { return json(409, { error: 'taken' }); }
+        try { await db.putSeller(cid, c.handle, { ...c.data, pv: had?.pv || 0, fk: had?.fk || '' }); } catch { return json(409, { error: 'taken' }); }
         live = null;
         console.log(`[sellers] ${c.handle}: profile ${had ? 'changed' : 'made'}`);
         return json(200, { profile: profile(await db.seller(cid), origin) });
@@ -203,38 +193,15 @@ export function createListings({ config, db, now = () => Date.now() }) {
         if (!allowEdit(cid)) return json(429, { error: 'slow_down' });
         await db.setSellerPhoto(cid, p || null);
         const { customer, handle, created, updated, ...data } = me;
-        await db.putSeller(cid, me.handle, { ...data, pv: p ? now() : 0 });
+        await db.putSeller(cid, me.handle, { ...data, pv: p ? now() : 0, fk: p ? crypto.randomBytes(12).toString('hex') : '' });
         console.log(`[sellers] ${me.handle}: photo ${p ? 'set' : 'removed'}`);
         return json(200, { profile: profile(await db.seller(cid), origin) });
-      }
-
-      // Following sellers.
-      if (action === 'follow' || action === 'is_following') {
-        const s = await db.sellerByHandle(String(body.handle || '').toLowerCase().slice(0, 24));
-        if (!s) return json(404, { error: 'seller' });
-        if (action === 'is_following') return json(200, { handle: s.handle, following: await db.follows(cid, s.customer), own: s.customer === String(cid) });
-        if (s.customer === String(cid)) return json(400, { error: 'own' });
-        if (!allowFollow(cid)) return json(429, { error: 'slow_down' });
-        const on = body.on !== false;
-        const followers = await db.follow(cid, s.customer, on);
-        return json(200, { handle: s.handle, following: on, followers });
-      }
-      if (action === 'following') {
-        const ids = await db.followingOf(cid);
-        const [list, counts] = await Promise.all([db.sellersOf(ids), db.liveCounts(ids)]);
-        const byId = new Map(list.map(s => [s.customer, s]));
-        const sellers = ids.map(id => byId.get(id)).filter(Boolean).map(s => ({ ...profile(s, origin), live: counts[s.customer] || 0 }));
-        // The newest pieces from the sellers they follow.
-        const set = new Set(ids);
-        const items = set.size ? (await db.listingsByStatus('live', 2000)).filter(l => set.has(String(l.customer))).slice(0, 24) : [];
-        return json(200, { sellers, items: items.map(l => out(origin, l, byId.get(String(l.customer)))) });
       }
 
       if (action === 'wanted') {
         const ids = await db.wantedBy(cid);
         const list = (await Promise.all(ids.map(id => db.listing(id)))).filter(l => l && shown(l));
-        const who = await sellersFor(list);
-        return json(200, { items: list.map(l => out(origin, l, who.get(l.customer))) });
+        return json(200, { items: list.map(l => out(origin, l)) });
       }
 
       if (action === 'want') {
@@ -301,38 +268,23 @@ export function createListings({ config, db, now = () => Date.now() }) {
       // The pilot holds a few hundred items at most: filter here rather than in SQL.
       const all = (await db.listingsByStatus('live', 2000)).filter(fits);
       const page = all.slice(offset, offset + PAGE);
-      const who = await sellersFor(page);
-      return json(200, { items: page.map(l => out(origin, l, who.get(l.customer))), total: all.length, more: offset + PAGE < all.length, categories: LISTING_CATEGORIES.map(([key, title]) => ({ key, title })) });
+      return json(200, { items: page.map(l => out(origin, l)), total: all.length, more: offset + PAGE < all.length, categories: LISTING_CATEGORIES.map(([key, title]) => ({ key, title })) });
     },
 
     /** GET /api/listings/<id>[?k=]: one item. Waiting and hidden items only with their key. */
     async one(origin, id, k) {
       const l = /^itm_[a-f0-9]{12}$/.test(id) ? await db.listing(id) : null;
       if (!l || l.status === 'gone' || (!shown(l) && !(k && k === l.pk))) return json(404, { error: 'not_found' });
-      return json(200, { item: out(origin, l, await db.seller(l.customer)) });
+      return json(200, { item: out(origin, l) });
     },
 
-    /** GET /api/sellers/<handle>: a seller's public page: their profile, numbers, and the pieces they
-     *  have for sale (and recently sold). */
-    async sellerPage(origin, handle) {
+    /** GET /api/sellers/<handle>/photo?k=: a seller's profile photo, only with its key. */
+    async sellerPhoto(handle, k) {
       const h = String(handle || '').toLowerCase();
       const s = /^[a-z0-9._]{3,24}$/.test(h) ? await db.sellerByHandle(h) : null;
-      if (!s) return json(404, { error: 'not_found' });
-      const [all, sold, counts, seen] = await Promise.all([db.listingsOf(s.customer), db.soldCount(s.customer), db.followCounts(s.customer), db.seenAt(s.customer)]);
-      const list = all.filter(shown).sort((a, b) => (a.status === 'live' ? 0 : 1) - (b.status === 'live' ? 0 : 1) || b.updated - a.updated);
-      return json(200, {
-        seller: { ...profile(s, origin), live: list.filter(l => l.status === 'live').length, sold, followers: counts.followers, following: counts.following, active: activeLabel(seen) },
-        items: list.map(l => out(origin, l, s))
-      });
-    },
-
-    /** GET /api/sellers/<handle>/photo: a seller's profile photo. */
-    async sellerPhoto(handle) {
-      const h = String(handle || '').toLowerCase();
-      const s = /^[a-z0-9._]{3,24}$/.test(h) ? await db.sellerByHandle(h) : null;
-      const b64 = s && s.pv ? await db.sellerPhoto(s.customer) : '';
+      const b64 = s && s.pv && s.fk && k === s.fk ? await db.sellerPhoto(s.customer) : '';
       if (!b64) return json(404, { error: 'not_found' });
-      return new Response(Buffer.from(b64, 'base64'), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' } });
+      return new Response(Buffer.from(b64, 'base64'), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' } });
     },
 
     /** GET /api/listings/photo/<id>/<n>[?k=]: a photo of an item. */
@@ -353,7 +305,7 @@ export function createListings({ config, db, now = () => Date.now() }) {
         if (!s) return 'missing';
         await db.setSellerPhoto(s.customer, null);
         const { customer, handle, created, updated, ...data } = s;
-        await db.putSeller(s.customer, s.handle, { ...data, pv: 0 });
+        await db.putSeller(s.customer, s.handle, { ...data, pv: 0, fk: '' });
         console.log(`[sellers] ${s.handle}: photo removed by the owner`);
         return 'photo_removed';
       }
@@ -369,7 +321,7 @@ export function createListings({ config, db, now = () => Date.now() }) {
     /** The members' items part of the owner's shops page. */
     async adminHtml({ key, origin, note }) {
       const [pending, liveNow, hidden, faces] = await Promise.all([db.listingsByStatus('pending', 100), db.listingsByStatus('live', 60), db.listingsByStatus('hidden', 30), db.sellersWithPhotos(60)]);
-      const who = await sellersFor([...pending, ...liveNow, ...hidden]);
+      const who = await sellersFor([...pending, ...liveNow, ...hidden, ...faces]);
       const shownAs = l => { const s = who.get(l.customer); return s ? `@${s.handle}${s.city || s.country ? ` (${[s.city, s.country].filter(Boolean).join(', ')})` : ''}` : (l.name || 'A PPOEESQUE member'); };
       const k = esc(encodeURIComponent(key || ''));
       const date = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
@@ -389,8 +341,8 @@ ${NOTES[note] ? `<p class="it-n" role="status">${esc(NOTES[note])}</p>` : ''}
 <h2>Waiting (${pending.length})</h2>${pending.length ? `<table>${pending.map(l => row(l, act(l, 'approve', 'Approve') + act(l, 'hide', 'Hide') + act(l, 'remove', 'Delete'))).join('')}</table>` : '<p class="m">Nothing waiting.</p>'}
 <h2>Live (${liveNow.length})</h2>${liveNow.length ? `<table>${liveNow.map(l => row(l, act(l, 'hide', 'Hide') + act(l, 'remove', 'Delete'))).join('')}</table>` : '<p class="m">No live items yet.</p>'}
 ${hidden.length ? `<details><summary class="m">Hidden (${hidden.length})</summary><table>${hidden.map(l => row(l, act(l, 'unhide', 'Show') + act(l, 'remove', 'Delete'))).join('')}</table></details>` : ''}
-<h2>Seller photos (${faces.length})</h2><p class="lead">Profile photos show straight away. Remove any that isn't suitable: the seller can add another one.</p>
-${faces.length ? `<div class="it-faces">${faces.map(f => `<div class="it-face"><a href="${esc(origin)}/api/sellers/${esc(encodeURIComponent(f.handle))}/photo?v=${f.updated}" target="_blank" rel="noopener noreferrer"><img src="${esc(origin)}/api/sellers/${esc(encodeURIComponent(f.handle))}/photo?v=${f.updated}" alt="" loading="lazy"></a><span class="m">@${esc(f.handle)} · ${esc(date(f.updated))}</span><form method="post" action="/shops/admin/listing?key=${k}"><input type="hidden" name="seller" value="${esc(f.customer)}"><input type="hidden" name="action" value="remove_photo"><button type="submit">Remove photo</button></form></div>`).join('')}</div>` : '<p class="m">No profile photos yet.</p>'}`;
+<h2>Seller photos (${faces.length})</h2><p class="lead">Only the seller and you see these: shoppers never see who sells a piece. Remove any that isn't suitable: the seller can add another one.</p>
+${faces.length ? `<div class="it-faces">${faces.map(f => ({ f, u: face(origin, who.get(f.customer)) })).filter(x => x.u).map(({ f, u }) => `<div class="it-face"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" alt="" loading="lazy"></a><span class="m">@${esc(f.handle)} · ${esc(date(f.updated))}</span><form method="post" action="/shops/admin/listing?key=${k}"><input type="hidden" name="seller" value="${esc(f.customer)}"><input type="hidden" name="action" value="remove_photo"><button type="submit">Remove photo</button></form></div>`).join('')}</div>` : '<p class="m">No profile photos yet.</p>'}`;
     }
   };
 }

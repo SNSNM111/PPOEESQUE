@@ -6,13 +6,15 @@ import * as ImagePicker from 'expo-image-picker';
 import { Body, Label, Small } from './Text';
 import { Button } from './Button';
 import { C, F, em } from './theme';
+import { LockIcon } from './Icons';
 import { addError, cleanHandle, COUNTRIES, handleOk, sellerPlace, SHIPS, useMarket } from '../lib/market';
 import { ApiError } from '../lib/api';
 import { facePhoto } from '../lib/photo';
 import type { SellerProfile } from '../lib/types';
 
-// Seller profiles in the app: the three-step bar on Sell, the profile form, and the small
-// "Selling as" row. Shoppers see the seller name, the place and the line about them, never the email.
+// Seller profiles in the app: the three-step bar on Sell, the profile form, the small "Selling as"
+// row and the seller's own profile card on Your items. Only the seller and PPOEESQUE see a profile:
+// shoppers buy from PPOEESQUE and never see who sells a piece.
 
 /** The seller's photo in a circle, or a black circle with the first letter of their name. */
 export function Mono({ handle, name, photo, size = 32 }: { handle: string; name?: string; photo?: string | null; size?: number }) {
@@ -48,13 +50,42 @@ export function SellingAs({ profile }: { profile: SellerProfile }) {
   return (
     <View style={s.as}>
       <Mono handle={profile.handle} name={profile.name} photo={profile.photo} />
-      <Pressable style={{ flex: 1 }} onPress={() => router.push(`/seller?handle=${encodeURIComponent(profile.handle)}`)} accessibilityRole="link">
+      <Pressable style={{ flex: 1 }} onPress={() => router.push('/my-items')} accessibilityRole="link">
         <Text style={s.asK}>Selling as</Text>
         <Text style={s.asV} numberOfLines={1}>@{profile.handle}{place ? <Text style={s.asP}>{`  ·  ${place}`}</Text> : null}</Text>
       </Pressable>
       <Pressable onPress={() => router.push('/seller-profile')} hitSlop={10} accessibilityRole="button">
         <Text style={s.edit}>Edit</Text>
       </Pressable>
+    </View>
+  );
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** The seller's own profile, at the top of Your items: only they see it. */
+export function MyProfile({ profile }: { profile: SellerProfile }) {
+  const place = sellerPlace(profile);
+  const since = new Date(profile.since);
+  const facts = [profile.shipsLabel ? `Usually ships in ${profile.shipsLabel}` : '', `Selling since ${MONTHS[since.getMonth()]} ${since.getFullYear()}`].filter(Boolean).join('  ·  ');
+  return (
+    <View style={s.me}>
+      <View style={s.meHead}>
+        <Mono handle={profile.handle} name={profile.name} photo={profile.photo} size={56} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={s.meName} numberOfLines={1}>{profile.name || `@${profile.handle}`}</Text>
+          <Text style={s.meSub} numberOfLines={1}>{[profile.name ? `@${profile.handle}` : '', place].filter(Boolean).join('  ·  ')}</Text>
+        </View>
+        <Pressable onPress={() => router.push('/seller-profile')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Edit profile">
+          <Text style={s.edit}>Edit</Text>
+        </Pressable>
+      </View>
+      {profile.about ? <Body style={{ marginTop: 14, fontSize: 15 }}>{profile.about}</Body> : null}
+      <Text style={s.meFacts}>{facts}</Text>
+      <View style={s.mePrivate}>
+        <LockIcon size={13} />
+        <Small muted style={{ flex: 1 }}>Only you see your profile. Shoppers buy from PPOEESQUE and never see who sells a piece.</Small>
+      </View>
     </View>
   );
 }
@@ -128,9 +159,9 @@ export function ProfileForm({ initial, country, submit, onSaved }: { initial?: S
           <TextInput value={handle} onChangeText={t => setHandle(t.replace(/\s/g, '').toLowerCase())} placeholder="sofia.archive" placeholderTextColor={C.mut}
             autoCapitalize="none" autoCorrect={false} maxLength={25} style={s.atInput} accessibilityLabel="Seller name" />
         </View>
-        <Small muted style={{ marginTop: 8 }}>Shoppers see it on your pieces. Letters, numbers, dots and underscores.</Small>
+        <Small muted style={{ marginTop: 8 }}>Letters, numbers, dots and underscores. Only you and PPOEESQUE see it.</Small>
       </Field>
-      <Field label="Shown name (optional)">
+      <Field label="Your name (optional)">
         <TextInput value={name} onChangeText={setName} placeholder="Sofia, or your shop's name" placeholderTextColor={C.mut} maxLength={40} style={s.input} accessibilityLabel="Shown name" />
       </Field>
       <Field label="Country" error={err?.field === 'country' ? err.text : ''}>
@@ -158,7 +189,7 @@ export function ProfileForm({ initial, country, submit, onSaved }: { initial?: S
           ))}
         </View>
       </Field>
-      <View style={s.note}><Small>Shoppers never see your email.</Small></View>
+      <View style={s.note}><Small>Only you see your profile. Shoppers buy from PPOEESQUE and never see who sells a piece.</Small></View>
       {err && !err.field ? <Body style={s.err}>{err.text}</Body> : null}
       <Button title={submit} busy={busy} onPress={save} style={{ marginTop: 18 }} />
     </View>
@@ -195,6 +226,12 @@ const s = StyleSheet.create({
   asV: { marginTop: 2, fontFamily: F.regular, fontSize: 15, color: C.ink },
   asP: { color: C.mut, fontSize: 13 },
   edit: { fontFamily: F.regular, fontSize: 14, color: C.ink, textDecorationLine: 'underline' },
+  me: { marginTop: 16, padding: 16, borderWidth: 1, borderColor: C.line },
+  meHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  meName: { fontFamily: F.regular, fontSize: 20, letterSpacing: -0.2, color: C.ink },
+  meSub: { marginTop: 2, fontFamily: F.regular, fontSize: 13, color: C.mut },
+  meFacts: { marginTop: 12, fontFamily: F.regular, fontSize: 13, color: C.mut },
+  mePrivate: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.line },
   atRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.ink, paddingLeft: 14 },
   at: { fontFamily: F.regular, fontSize: 16, color: C.mut },
   atInput: { flex: 1, minWidth: 0, paddingHorizontal: 4, paddingVertical: 13, fontFamily: F.regular, fontSize: 16, color: C.ink },

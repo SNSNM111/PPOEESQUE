@@ -54,7 +54,6 @@ export default function Profile() {
           <Group title="Yours">
             <Row k="Favourites" v={String(saved.size + wanted.length)} onPress={() => router.push('/favourites')} />
             <Row k="Your items" v={mine?.length ? String(mine.length) : ''} onPress={() => router.push('/my-items')} />
-            <Row k="Following" onPress={() => router.push('/following')} />
             <Row k="Your taste" v={tasteV} onPress={() => router.push('/taste')} />
           </Group>
         ) : (
@@ -67,7 +66,7 @@ export default function Profile() {
           <Row k="Sell a piece" onPress={() => router.push('/sell-item')} />
           {session.loggedIn ? (
             <Row k="Seller profile" v={profile ? `@${profile.handle}` : 'Not made yet'}
-              onPress={() => router.push(profile ? `/seller?handle=${encodeURIComponent(profile.handle)}` : '/seller-profile')} />
+              onPress={() => router.push('/seller-profile')} />
           ) : null}
           <Row k="Join as a shop" onPress={() => router.push('/sell-shop')} />
         </Group>

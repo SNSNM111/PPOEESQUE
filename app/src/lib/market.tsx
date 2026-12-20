@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSession } from './session';
 import { ApiError, message, open } from './api';
-import type { Followed, Listing, SellerPage, SellerProfile } from './types';
+import type { Listing, SellerProfile } from './types';
 
 // Members' own items for sale: the ones the shopper is selling, and the ones they want. Buying
 // isn't open yet: "I want this" keeps an item in Favourites and shows the seller there's interest.
+// Shoppers buy from PPOEESQUE: a piece never shows who sells it; the seller's profile is only theirs.
 // Selling goes account, then seller profile, then the piece: the server refuses a piece without a profile.
 
 export type NewItem = {
@@ -23,10 +24,8 @@ type Ctx = {
   saveProfile: (p: ProfileInput) => Promise<SellerProfile>;
   /** Sets the profile photo (base64 JPEG) or removes it (null). */
   savePhoto: (photo: string | null) => Promise<SellerProfile>;
-  /** Follows a seller (on) or stops. Returns their new number of followers, or null when it failed. */
-  follow: (handle: string, on: boolean) => Promise<number | null>;
-  isFollowing: (handle: string) => Promise<{ following: boolean; own: boolean }>;
-  following: () => Promise<{ sellers: Followed[]; items: Listing[] } | null>;
+  /** How many pieces the member has sold in all (sold ones stop showing after two weeks). */
+  soldEver: number;
   wanted: Listing[];
   wantedIds: Set<string>;
   loadMine: () => Promise<void>;
@@ -69,13 +68,15 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const [mine, setMine] = useState<Listing[] | null>(null);
   const [wanted, setWanted] = useState<Listing[]>([]);
   const [profile, setProfile] = useState<SellerProfile | null | undefined>(undefined);
+  const [soldEver, setSoldEver] = useState(0);
 
   const loadMine = useCallback(async () => {
     if (!session.loggedIn) return;
     try {
-      const d = await api<{ items: Listing[]; profile: SellerProfile | null }>('/api/listings', { action: 'mine' });
+      const d = await api<{ items: Listing[]; profile: SellerProfile | null; sold?: number }>('/api/listings', { action: 'mine' });
       setMine(d.items);
       setProfile(d.profile || null);
+      setSoldEver(d.sold || 0);
     } catch (e) { showToast(message(e)); }
   }, [session.loggedIn, api, showToast]);
 
@@ -94,27 +95,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     const d = await api<{ profile: SellerProfile }>('/api/listings', { action: 'save_photo', photo });
     setProfile(d.profile);
     return d.profile;
-  }, [api]);
-
-  const follow = useCallback(async (handle: string, on: boolean) => {
-    try {
-      const d = await api<{ followers: number }>('/api/listings', { action: 'follow', handle, on });
-      if (on) showToast('Following');
-      return d.followers;
-    } catch (e) {
-      showToast(e instanceof ApiError && e.message === 'slow_down' ? 'Please try again in a while.' : message(e));
-      return null;
-    }
-  }, [api, showToast]);
-
-  const isFollowing = useCallback(async (handle: string) => {
-    const no = { following: false, own: false };
-    if (!session.loggedIn) return no;
-    try { const r = await api<{ following: boolean; own: boolean }>('/api/listings', { action: 'is_following', handle }); return { following: !!r.following, own: !!r.own }; } catch { return no; }
-  }, [session.loggedIn, api]);
-
-  const following = useCallback(async () => {
-    try { return await api<{ sellers: Followed[]; items: Listing[] }>('/api/listings', { action: 'following' }); } catch { return null; }
   }, [api]);
 
   const loadWanted = useCallback(async () => {
@@ -167,8 +147,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     }
   }, [api, showToast]);
 
-  const value = useMemo(() => ({ mine, profile, loadProfile, saveProfile, savePhoto, follow, isFollowing, following, wanted, wantedIds, loadMine, loadWanted, toggleWant, add, change }),
-    [mine, profile, loadProfile, saveProfile, savePhoto, follow, isFollowing, following, wanted, wantedIds, loadMine, loadWanted, toggleWant, add, change]);
+  const value = useMemo(() => ({ mine, profile, loadProfile, saveProfile, savePhoto, soldEver, wanted, wantedIds, loadMine, loadWanted, toggleWant, add, change }),
+    [mine, profile, loadProfile, saveProfile, savePhoto, soldEver, wanted, wantedIds, loadMine, loadWanted, toggleWant, add, change]);
   return <MarketContext.Provider value={value}>{children}</MarketContext.Provider>;
 }
 
@@ -180,14 +160,7 @@ export function useMarket() {
 
 /** Live items for the Pre-loved list, newest first. */
 export const browse = (cat: string, offset = 0) => open<Page>(`/api/listings?cat=${encodeURIComponent(cat)}&offset=${offset}`);
-/** A seller's page, or null when there is no seller by that name. */
-export async function sellerPage(handle: string): Promise<SellerPage | null> {
-  try { return await open<SellerPage>(`/api/sellers/${encodeURIComponent(handle)}`); } catch { return null; }
-}
 export const SHIPS: [string, string][] = [['1-2', '1–2 days'], ['3-5', '3–5 days'], ['6-10', '1–2 weeks']];
-export const ACTIVE: Record<string, string> = { today: 'Active today', week: 'Active this week', month: 'Active this month' };
-/** The seller's page on the website, to share. */
-export const sellerUrl = (handle: string) => `https://ppoeesque.com/?view=preloved#seller=${encodeURIComponent(handle)}`;
 /** "Amsterdam, Netherlands" */
 export const sellerPlace = (p: { city?: string; country?: string } | null | undefined) =>
   p ? [p.city, p.country ? countryName(p.country) : ''].filter(Boolean).join(', ') : '';

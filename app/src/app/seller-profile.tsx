@@ -8,7 +8,7 @@ import { useSession } from '../lib/session';
 import { useMarket } from '../lib/market';
 import { ProfileForm } from '../ui/Seller';
 
-/** Make or change the seller profile: the name shoppers see, the country, city and a line about you. */
+/** Make or change the seller profile (only the seller and PPOEESQUE see it): the seller name, country, city and a line about you. */
 export default function SellerProfileScreen() {
   const { session, showToast } = useSession();
   const { profile, loadProfile } = useMarket();

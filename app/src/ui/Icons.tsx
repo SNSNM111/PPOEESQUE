@@ -91,14 +91,13 @@ export function PhotosIcon({ color = C.white, size = 24 }: P) {
 
 const s = StyleSheet.create({ glyph: { textAlign: 'center', includeFontPadding: false } });
 
-/** A map pin, for where a seller is. */
-export function PinIcon({ color = C.ink, size = 14 }: P) {
-  const d = size * 0.68;
+/** A small padlock: something only you see. */
+export function LockIcon({ color = C.ink, size = 14 }: P) {
+  const w = size * 0.72, arc = size * 0.46;
   return (
-    <View style={{ width: size, height: size, alignItems: 'center', paddingTop: size * 0.04 }}>
-      <View style={{ width: d, height: d, borderWidth: 1.3, borderColor: color, borderTopLeftRadius: d / 2, borderTopRightRadius: d / 2, borderBottomLeftRadius: d / 2, borderBottomRightRadius: 0, transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: d * 0.3, height: d * 0.3, borderRadius: d, backgroundColor: color }} />
-      </View>
+    <View style={{ width: size, height: size, alignItems: 'center' }}>
+      <View style={{ width: arc, height: size * 0.42, borderWidth: 1.2, borderBottomWidth: 0, borderColor: color, borderTopLeftRadius: arc / 2, borderTopRightRadius: arc / 2 }} />
+      <View style={{ width: w, height: size * 0.5, borderWidth: 1.2, borderColor: color, borderRadius: 1.5 }} />
     </View>
   );
 }

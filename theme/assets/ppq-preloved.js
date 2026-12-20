@@ -1,6 +1,7 @@
 /* PPOEESQUE Pre-loved (sections/ppq-preloved.liquid): members' pieces, one piece, sell a piece, your items.
-   The view follows the address's ending: nothing, #item=<id>, #sell, #profile, #seller=<name>,
-   #following or #mine. */
+   The view follows the address's ending: nothing, #item=<id>, #sell, #profile or #mine.
+   Shoppers buy from PPOEESQUE: a piece never shows who sells it. The seller sees their own profile
+   on Your items. */
 (() => {
   const root = document.querySelector('[data-ppq-preloved]');
   if (!root) return;
@@ -51,11 +52,12 @@
   const where = p => [p.city, COUNTRY[p.country] || p.country].filter(Boolean).join(', ');
   // A seller's photo in a circle, or the first letter of their name.
   const face = (p, size = 'sm') => `<span class="ppq-pl__face ppq-pl__face--${size}" aria-hidden="true">${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy">` : esc((p.name || p.handle || '?')[0].toUpperCase())}</span>`;
-  const ACTIVE = { today: 'Active today', week: 'Active this week', month: 'Active this month' };
-  // "Sofia" with "@sofia.archive · Amsterdam, Netherlands" under it; or the handle when there is no name.
+  // "@sofia.archive · Amsterdam, Netherlands" under the seller's own name; or just the place.
   const whoLine = p => [p.name ? '@' + p.handle : '', where(p)].filter(Boolean).join(' · ');
   let wanted = new Set();
-  const loadMine = async () => { if (!SIGNED) return []; try { const d = await call({ action: 'mine' }); mine = d.items || []; me = d.profile || null; } catch { mine = mine || []; } return mine; };
+  // How many pieces the member has sold in all (sold ones stop showing after two weeks).
+  let soldEver = 0;
+  const loadMine = async () => { if (!SIGNED) return []; try { const d = await call({ action: 'mine' }); mine = d.items || []; me = d.profile || null; soldEver = d.sold || 0; } catch { mine = mine || []; } return mine; };
   const loadWanted = async () => { if (!SIGNED) return; try { wanted = new Set(((await call({ action: 'wanted' })).items || []).map(l => l.id)); } catch { /* keep */ } };
 
   /* ---------- The pieces ---------- */
@@ -123,8 +125,7 @@
       return;
     }
     const own = !!mine?.some(x => x.id === l.id);
-    const rows = [['Condition', `${l.condLabel}${condText(l.cond) ? `<small>${esc(condText(l.cond))}</small>` : ''}`], ['Size', esc(l.size)], ['Colour', esc(cap(l.color))], ['Kind', esc(l.typeLabel)], ['For', esc(WHO_LABEL[l.who] || '')], ['Ships from', esc(COUNTRY[l.from] || l.from)], ['Seller', l.seller ? '' : esc(l.name)]].filter(r => r[1]);
-    const by = l.seller;
+    const rows = [['Condition', `${l.condLabel}${condText(l.cond) ? `<small>${esc(condText(l.cond))}</small>` : ''}`], ['Size', esc(l.size)], ['Colour', esc(cap(l.color))], ['Kind', esc(l.typeLabel)], ['For', esc(WHO_LABEL[l.who] || '')], ['Ships from', esc(COUNTRY[l.from] || l.from)]].filter(r => r[1]);
     box.innerHTML = `
       <div class="ppq-pl__item">
         <div class="ppq-pl__gallery">
@@ -133,7 +134,7 @@
           ${l.status === 'sold' ? '<span class="ppq-pl__flag ppq-label">Sold</span>' : ''}
         </div>
         <div class="ppq-pl__info">
-          <p class="ppq-label ppq-pl__meta">Pre-loved · ${by ? `@${esc(by.handle)}` : 'From a PPOEESQUE member'}</p>
+          <p class="ppq-label ppq-pl__meta">Pre-loved · PPOEESQUE</p>
           <p class="ppq-label ppq-pl__by">${esc(l.designer)}</p>
           <h1 class="ppq-pl__item-t">${esc(l.title)}</h1>
           <p class="ppq-pl__item-p">${money(l.price, l.currency)}</p>
@@ -144,11 +145,10 @@
               <span class="ppq-pl__wants" data-wants>${wantsText(l.wants, wanted.has(l.id))}</span>
             </div>` : ''}
           <dl class="ppq-pl__dl">${rows.map(([k, v]) => `<div><dt class="ppq-label">${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-          ${by ? `<a class="ppq-pl__seller-row" href="#seller=${esc(by.handle)}">${face(by)}<span><span class="ppq-label">Seller</span><b>${esc(by.name || '@' + by.handle)}</b>${whoLine(by) ? `<small>${esc(whoLine(by))}</small>` : ''}</span><span class="ppq-pl__chev" aria-hidden="true">›</span></a>` : ''}
-          ${l.note ? `<div class="ppq-pl__note"><p class="ppq-label">From the seller</p><p>${esc(l.note).replace(/\n/g, '<br>')}</p></div>` : ''}
+          ${l.note ? `<div class="ppq-pl__note"><p class="ppq-label">About this piece</p><p>${esc(l.note).replace(/\n/g, '<br>')}</p></div>` : ''}
           <div class="ppq-pl__box">
             <p class="ppq-label">How buying works</p>
-            <p>Buying through PPOEESQUE opens soon, with payment held safely until the piece arrives. Until then, tap I want this: it is kept in your account, the seller sees that someone wants it, and we let you know when you can buy.</p>
+            <p>Buying through PPOEESQUE opens soon, with payment held safely until the piece arrives. Until then, tap I want this: it is kept in your account and we let you know when you can buy.</p>
           </div>
           ${own ? '' : `<p class="ppq-pl__small"><a href="${esc(CONTACT)}">Report this piece</a></p>`}
         </div>
@@ -378,7 +378,7 @@
       if (!pform.dataset.filled || editing) { fillProfile(); pform.dataset.filled = '1'; }
     }
     if (step === 'piece') {
-      $('[data-selling-as]').innerHTML = `${face(me)}<span>Selling as <a href="#seller=${esc(me.handle)}">@${esc(me.handle)}</a></span><a class="ppq-pl__as-edit" href="#profile">Edit profile</a>`;
+      $('[data-selling-as]').innerHTML = `${face(me)}<span>Selling as <a href="#mine">@${esc(me.handle)}</a></span><a class="ppq-pl__as-edit" href="#profile">Edit profile</a>`;
       const from = form.elements.namedItem('from');
       if (!form.dataset.from && COUNTRY[me.country]) { from.value = me.country; form.dataset.from = '1'; }
     }
@@ -434,117 +434,6 @@
   const guess = () => { const g = (document.documentElement.lang || '').split('-')[1]?.toUpperCase(); return g && COUNTRY[g] ? g : ''; };
   if (guess()) $$('[data-countries]').forEach(el => { el.value = guess(); });
 
-  /* ---------- A seller's page ---------- */
-  // The seller page shown now: for Follow and Share.
-  let seller = null;
-  async function showSeller(handle) {
-    const box = $('[data-seller]');
-    box.innerHTML = '<div class="ppq-pl__ghost ppq-pl__ghost--big"></div>';
-    $('[data-share-seller]').hidden = true;
-    let d = null;
-    try { d = await get('/api/sellers/' + encodeURIComponent(handle)); } catch { d = null; }
-    if (location.hash !== '#seller=' + handle) return;
-    seller = d?.seller || null;
-    if (!seller) {
-      box.innerHTML = `<div class="ppq-pl__narrow ppq-pl__gone"><h1 class="ppq-pl__done-t">This seller isn't here.</h1><p>The name may have changed.</p><a class="ppq-cta ppq-cta--ghost" href="#">See all pre-loved pieces</a></div>`;
-      return;
-    }
-    const sl = seller;
-    const isMe = me?.handle === sl.handle;
-    let following = false;
-    if (SIGNED && !isMe) { try { following = !!(await call({ action: 'is_following', handle: sl.handle })).following; } catch { /* shown as not following */ } }
-    if (location.hash !== '#seller=' + handle) return;
-    $('[data-share-seller]').hidden = false;
-    const since = new Date(sl.since).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-    const facts = [
-      where(sl) && `<li><svg viewBox="0 0 12 16" aria-hidden="true"><path d="M6 15s5-5.2 5-9A5 5 0 0 0 1 6c0 3.8 5 9 5 9Z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="6" cy="6" r="1.8" fill="currentColor"/></svg>${esc(where(sl))}</li>`,
-      ACTIVE[sl.active] && `<li>${esc(ACTIVE[sl.active])}</li>`,
-      sl.shipsLabel && `<li>Usually ships in <b>${esc(sl.shipsLabel)}</b></li>`,
-      `<li>On PPOEESQUE since ${esc(since)}</li>`
-    ].filter(Boolean).join('');
-    const live = d.items.filter(l => l.status === 'live'), sold = d.items.filter(l => l.status === 'sold');
-    const grid = (list, empty) => list.length ? `<div class="ppq-pl__grid">${list.map(card).join('')}</div>` : `<p class="ppq-pl__small">${empty}</p>`;
-    box.innerHTML = `
-      <div class="ppq-pl__sp">
-        <div class="ppq-pl__sp-head">
-          ${face(sl, 'lg')}
-          <div class="ppq-pl__sp-who">
-            <h1 class="ppq-title ppq-pl__sp-name">${esc(sl.name || '@' + sl.handle)}</h1>
-            ${sl.name ? `<p class="ppq-pl__sp-handle">@${esc(sl.handle)}</p>` : ''}
-          </div>
-        </div>
-        ${sl.about ? `<p class="ppq-pl__sp-about">${esc(sl.about)}</p>` : ''}
-        <ul class="ppq-pl__sp-facts">${facts}</ul>
-        <div class="ppq-pl__sp-stats">
-          <div><b>${sl.live}</b><span class="ppq-label">For sale</span></div>
-          <div><b>${sl.sold}</b><span class="ppq-label">Sold</span></div>
-          <div><b data-followers>${sl.followers}</b><span class="ppq-label">Followers</span></div>
-          <div><b>${sl.following}</b><span class="ppq-label">Following</span></div>
-        </div>
-        ${isMe ? '<a class="ppq-cta ppq-cta--ghost ppq-pl__wide" href="#profile">Edit profile</a>'
-          : `<button type="button" class="ppq-cta ppq-pl__wide${following ? ' ppq-cta--ghost' : ''}" data-follow aria-pressed="${following}">${following ? 'Following' : 'Follow'}</button>`}
-      </div>
-      <div class="ppq-pl__tabs ppq-pl__sp-tabs" role="tablist" aria-label="Pieces">
-        <button type="button" class="ppq-label" role="tab" aria-selected="true" data-sp-tab="live">For sale</button>
-        <button type="button" class="ppq-label" role="tab" aria-selected="false" data-sp-tab="sold">Sold</button>
-      </div>
-      <div data-sp-list="live">${grid(live, isMe ? 'Nothing for sale yet. <a href="#sell">Sell a piece</a>' : 'Nothing for sale right now.')}</div>
-      <div data-sp-list="sold" hidden>${grid(sold, 'Nothing sold recently.')}</div>`;
-  }
-  $('[data-seller]').addEventListener('click', async e => {
-    const tab = e.target.closest('[data-sp-tab]');
-    if (tab) {
-      $$('[data-sp-tab]').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
-      $$('[data-sp-list]').forEach(l => { l.hidden = l.dataset.spList !== tab.dataset.spTab; });
-      return;
-    }
-    const b = e.target.closest('[data-follow]');
-    if (!b || !seller) return;
-    // Not signed in: sign in, then back to this seller.
-    if (!SIGNED) { location.href = LOGIN.replace('ppq%3Dsell', 'ppq%3Dseller-' + encodeURIComponent(seller.handle)); return; }
-    const on = b.getAttribute('aria-pressed') !== 'true';
-    b.disabled = true;
-    try {
-      const d = await call({ action: 'follow', handle: seller.handle, on });
-      b.setAttribute('aria-pressed', String(d.following));
-      b.textContent = d.following ? 'Following' : 'Follow';
-      b.classList.toggle('ppq-cta--ghost', d.following);
-      $('[data-followers]').textContent = d.followers;
-    } catch (err) { b.textContent = err.code === 'slow_down' ? 'Try again later' : 'Try again'; }
-    b.disabled = false;
-  });
-  $('[data-share-seller]').addEventListener('click', async () => {
-    if (!seller) return;
-    const url = `${location.origin}${location.pathname}?view=preloved#seller=${encodeURIComponent(seller.handle)}`;
-    const text = `${seller.name || '@' + seller.handle} on PPOEESQUE`;
-    const btn = $('[data-share-seller]');
-    try {
-      if (navigator.share) await navigator.share({ title: text, url });
-      else { await navigator.clipboard.writeText(url); btn.textContent = 'Link copied'; setTimeout(() => { btn.textContent = 'Share'; }, 2000); }
-    } catch { /* closed */ }
-  });
-
-  /* ---------- Following: the sellers a member follows, and their newest pieces ---------- */
-  async function showFollowing() {
-    const box = $('[data-following]');
-    $('[data-following-gate]').hidden = SIGNED;
-    if (!SIGNED) { box.innerHTML = ''; return; }
-    box.innerHTML = '<div class="ppq-pl__ghost"></div>';
-    let d = null;
-    try { d = await call({ action: 'following' }); } catch { d = null; }
-    if (location.hash !== '#following') return;
-    if (!d) { box.innerHTML = '<p class="ppq-pl__msg">We couldn\'t load this. Check your connection and try again.</p>'; return; }
-    if (!d.sellers.length) {
-      box.innerHTML = '<div class="ppq-pl__narrow"><p class="ppq-pl__small">You don\'t follow anyone yet. Tap Follow on a seller\'s page to see their new pieces here.</p><a class="ppq-cta ppq-cta--ghost ppq-pl__wide" href="#">See pre-loved pieces</a></div>';
-      return;
-    }
-    box.innerHTML = `
-      <div class="ppq-pl__narrow ppq-pl__people">${d.sellers.map(p => `
-        <a class="ppq-pl__seller-row" href="#seller=${esc(p.handle)}">${face(p)}<span><b>${esc(p.name || '@' + p.handle)}</b><small>${esc([p.name ? '@' + p.handle : '', p.live === 1 ? '1 piece for sale' : `${p.live} pieces for sale`].filter(Boolean).join(' · '))}</small></span><span class="ppq-pl__chev" aria-hidden="true">›</span></a>`).join('')}
-      </div>
-      ${d.items.length ? `<p class="ppq-label ppq-kicker ppq-pl__new">New from sellers you follow</p><div class="ppq-pl__grid">${d.items.map(card).join('')}</div>` : ''}`;
-  }
-
   /* ---------- Your items ---------- */
   async function showMine() {
     const box = $('[data-mine]');
@@ -555,9 +444,17 @@
     if (location.hash !== '#mine') return;
     const n = st => mine.filter(l => l.status === st).length;
     const wants = mine.reduce((a, l) => a + (l.status === 'live' ? l.wants || 0 : 0), 0);
+    const since = me ? new Date(me.since).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : '';
+    const facts = me ? [me.shipsLabel && `Usually ships in ${esc(me.shipsLabel)}`, `Selling since ${esc(since)}`].filter(Boolean).join(' · ') : '';
     box.innerHTML = `
-      ${me ? `<p class="ppq-pl__as">${face(me)}<span>Selling as <a href="#seller=${esc(me.handle)}">@${esc(me.handle)}</a></span><a class="ppq-pl__as-edit" href="#profile">Edit profile</a></p>` : '<p class="ppq-pl__small"><a href="#sell">Make your seller profile</a></p>'}
-      <div class="ppq-pl__stats"><div><b>${n('live')}</b><span class="ppq-label">For sale</span></div><div><b>${n('pending')}</b><span class="ppq-label">Waiting</span></div><div><b>${wants}</b><span class="ppq-label">Want them</span></div></div>
+      ${me ? `
+        <div class="ppq-pl__me">
+          <div class="ppq-pl__me-head">${face(me, 'md')}<div class="ppq-pl__me-who"><b>${esc(me.name || '@' + me.handle)}</b>${whoLine(me) ? `<small>${esc(whoLine(me))}</small>` : ''}</div><a class="ppq-pl__as-edit" href="#profile">Edit profile</a></div>
+          ${me.about ? `<p class="ppq-pl__me-about">${esc(me.about)}</p>` : ''}
+          <p class="ppq-pl__me-facts">${facts}</p>
+          <p class="ppq-pl__me-private"><svg viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>Only you see your profile. Shoppers buy from PPOEESQUE and never see who sells a piece.</p>
+        </div>` : '<p class="ppq-pl__small"><a href="#sell">Make your seller profile</a></p>'}
+      <div class="ppq-pl__stats ppq-pl__stats--4"><div><b>${n('live')}</b><span class="ppq-label">For sale</span></div><div><b>${n('pending')}</b><span class="ppq-label">Waiting</span></div><div><b>${Math.max(soldEver, n('sold'))}</b><span class="ppq-label">Sold</span></div><div><b>${wants}</b><span class="ppq-label">Want them</span></div></div>
       <a class="ppq-cta ppq-pl__wide" href="#sell">Sell another piece</a>
       ${mine.length ? mine.map(l => `
         <div class="ppq-pl__row" data-row="${esc(l.id)}">
@@ -579,7 +476,7 @@
             </details>
           </div>
         </div>`).join('') : '<p class="ppq-pl__small">You have no pieces for sale yet.</p>'}
-      <p class="ppq-pl__small">Buying through PPOEESQUE opens soon. You keep your pieces until they sell. We never show your name or email to shoppers.</p>`;
+      <p class="ppq-pl__small">Buying through PPOEESQUE opens soon. You keep your pieces until they sell.</p>`;
   }
   $('[data-mine]').addEventListener('submit', async e => {
     if (!e.target.matches('[data-price]')) return;
@@ -609,15 +506,15 @@
   let browsed = false;
   async function route() {
     const h = location.hash;
-    const view = h.startsWith('#item=') ? 'item' : h === '#sell' || h === '#profile' ? 'sell' : h === '#mine' ? 'mine' : h.startsWith('#seller=') ? 'seller' : h === '#following' ? 'following' : 'browse';
+    // Old links to seller pages and Following: a seller's own page is now Your items.
+    if (h.startsWith('#seller=') || h === '#following') { history.replaceState(null, '', location.pathname + location.search + (SIGNED && h.startsWith('#seller=') ? '#mine' : '')); return route(); }
+    const view = h.startsWith('#item=') ? 'item' : h === '#sell' || h === '#profile' ? 'sell' : h === '#mine' ? 'mine' : 'browse';
     $$('[data-view]').forEach(v => { v.hidden = v.dataset.view !== view; });
     if (view !== 'browse') window.scrollTo({ top: 0 });
     if (view === 'browse') { if (!browsed) { browsed = true; await loadWanted(); loadPage(0); } else drawGrid(); }
     if (view === 'item') { if (SIGNED && !wanted.size) await loadWanted(); showItem(decodeURIComponent(h.slice(6))); }
     if (view === 'sell') openSell(h === '#profile');
-    if (view === 'seller') { if (SIGNED && me === undefined) await loadProfile(); showSeller(decodeURIComponent(h.slice(8)).toLowerCase()); }
     if (view === 'mine') showMine();
-    if (view === 'following') showFollowing();
   }
   // Back to the pieces: a step back when the shopper came from them, else straight to them.
   let steps = 0;
@@ -627,12 +524,12 @@
     else { history.pushState(null, '', location.pathname + location.search); route(); }
   }));
   $$('[data-signed-only]').forEach(el => { el.hidden = !SIGNED; });
-  // Back from signing in: ?ppq=sell opens the form, ?ppq=item-<id> the piece they wanted, ?ppq=seller-<name> the seller.
+  // Back from signing in: ?ppq=sell opens the form, ?ppq=item-<id> the piece they wanted.
   const p = new URLSearchParams(location.search).get('ppq') || '';
   if (p === 'sell' || p.startsWith('item-') || p.startsWith('seller-')) {
     const u = new URL(location.href);
     u.searchParams.delete('ppq');
-    u.hash = p === 'sell' ? 'sell' : p.startsWith('seller-') ? 'seller=' + p.slice(7).toLowerCase().replace(/[^a-z0-9._]/g, '') : 'item=itm_' + p.slice(5).replace(/[^a-f0-9]/g, '');
+    u.hash = p === 'sell' ? 'sell' : p.startsWith('seller-') ? '' : 'item=itm_' + p.slice(5).replace(/[^a-f0-9]/g, '');
     history.replaceState(null, '', u);
   }
   addEventListener('hashchange', () => { steps = location.hash.length > 1 ? steps + 1 : 0; route(); });

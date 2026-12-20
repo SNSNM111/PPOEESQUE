@@ -7045,18 +7045,9 @@ a.ppq-banner {
 .ppq-pl__mono { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--ppq-ink); color: #fff; font-size: 14px; line-height: 1; }
 .ppq-pl__mono--big { width: 68px; height: 68px; font-size: 28px; }
 .ppq-pl__sell .ppq-pl__ghost[data-sell-wait] { display: block; height: 160px; margin-top: 30px; }
-.ppq-pl__seller { padding-top: clamp(28px, 4vw, 56px); padding-bottom: clamp(56px, 7vw, 112px); }
-.ppq-pl__seller-head { display: flex; align-items: center; gap: 18px; }
-.ppq-pl__seller-head .ppq-kicker { margin: 0 0 6px; }
-.ppq-pl__seller-t { margin: 0; font-size: clamp(30px, 4.4vw, 60px); overflow-wrap: anywhere; }
-.ppq-pl__seller-head .ppq-pl__meta { margin: 8px 0 0; }
-.ppq-pl__seller-about { max-width: 46ch; margin: 22px 0 0; font-size: 16px; line-height: 1.5; }
-.ppq-pl__seller .ppq-pl__stats { max-width: 360px; }
-.ppq-pl__seller .ppq-pl__grid { margin-top: clamp(28px, 4vw, 48px); }
 .ppq-pl__dl dd a { color: inherit; text-underline-offset: 3px; }
-.ppq-pl__seller .ppq-pl__stats { grid-template-columns: repeat(2, 1fr); }
 
-/* ---------- A seller's own page (#seller=<name>), seller photos, Following ---------- */
+/* ---------- Seller photos, and the seller's own profile on Your items (only they see it) ---------- */
 .ppq-pl__face { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--ppq-ink); color: #fff; font-size: 16px; line-height: 1; }
 .ppq-pl__face img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ppq-pl__as .ppq-pl__face { width: 32px; height: 32px; font-size: 14px; }
@@ -7065,36 +7056,14 @@ a.ppq-banner {
 .ppq-pl__face-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
 .ppq-pl__face-pick { position: relative; overflow: hidden; cursor: pointer; }
 .ppq-pl__face-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.ppq-pl__sp { max-width: 640px; }
-.ppq-pl__sp-head { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 28px); }
-.ppq-pl__sp-who { min-width: 0; }
-.ppq-pl__sp-name { margin: 0; font-size: clamp(30px, 4.4vw, 56px); overflow-wrap: anywhere; }
-.ppq-pl__sp-handle { margin: 6px 0 0; font-size: 16px; color: var(--ppq-mut); overflow-wrap: anywhere; }
-.ppq-pl__sp-about { max-width: 46ch; margin: 22px 0 0; font-size: 16px; line-height: 1.5; }
-.ppq-pl__sp-facts { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 7px; font-size: 15px; }
-.ppq-pl__sp-facts li { display: flex; align-items: center; gap: 8px; margin: 0; }
-.ppq-pl__sp-facts svg { width: 12px; height: 16px; flex: none; }
-.ppq-pl__sp-facts b { font-weight: 500; }
-.ppq-pl__sp-stats { display: grid; grid-template-columns: repeat(4, 1fr); margin: 26px 0 0; border-top: 1px solid var(--ppq-ink); }
-.ppq-pl__sp-stats div { padding: 14px 8px 0 0; min-width: 0; }
-.ppq-pl__sp-stats b { display: block; font-size: 26px; font-weight: 400; letter-spacing: -0.03em; line-height: 1.1; }
-.ppq-pl__sp-stats .ppq-label { display: block; margin-top: 4px; color: var(--ppq-mut); }
-.ppq-pl__sp .ppq-pl__wide { margin-top: 22px; }
-.ppq-pl__sp-tabs { margin-top: clamp(32px, 4vw, 48px); }
-.ppq-pl__seller [data-sp-list] > .ppq-pl__grid { margin-top: 22px; }
-.ppq-pl__seller [data-sp-list] > .ppq-pl__small { margin-top: 22px; }
-.ppq-pl__seller-row { display: flex; align-items: center; gap: 12px; margin-top: 20px; padding: 14px 0; border-top: 1px solid var(--ppq-line); border-bottom: 1px solid var(--ppq-line); color: inherit; text-decoration: none; }
-.ppq-pl__seller-row > span:nth-child(2) { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.ppq-pl__seller-row .ppq-label { color: var(--ppq-mut); }
-.ppq-pl__seller-row b { font-weight: 400; font-size: 16px; overflow-wrap: anywhere; }
-.ppq-pl__seller-row small { font-size: 13px; color: var(--ppq-mut); }
-.ppq-pl__chev { font-size: 22px; line-height: 1; }
-.ppq-pl__people { margin-top: 22px; border-top: 1px solid var(--ppq-ink); }
-.ppq-pl__people .ppq-pl__seller-row { margin-top: 0; border-top: 0; }
-.ppq-pl__new { margin: clamp(32px, 4vw, 48px) 0 18px; }
-@media (hover: hover) { .ppq-pl__seller-row:hover b { text-decoration: underline; text-underline-offset: 3px; } }
-
-/* Following view: no big gap between the title and the list; stat labels fit a phone. */
-[data-view="following"] > .ppq-pl__narrow { padding-bottom: 0; }
-.ppq-pl__people.ppq-pl__narrow { padding-top: 0; margin-top: clamp(24px, 3vw, 40px); }
-@media (max-width: 480px) { .ppq-pl__sp-stats .ppq-label { font-size: 10px; letter-spacing: 0.08em; } }
+.ppq-pl__me { margin: 30px 0 0; padding: clamp(18px, 2.4vw, 24px); border: 1px solid var(--ppq-line); }
+.ppq-pl__me-head { display: flex; align-items: center; gap: 16px; }
+.ppq-pl__me-who { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.ppq-pl__me-who b { font-weight: 400; font-size: clamp(20px, 2.2vw, 24px); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.ppq-pl__me-who small { font-size: 14px; color: var(--ppq-mut); overflow-wrap: anywhere; }
+.ppq-pl__me-about { max-width: 52ch; margin: 18px 0 0; font-size: 15px; line-height: 1.5; }
+.ppq-pl__me-facts { margin: 12px 0 0; font-size: 14px; color: var(--ppq-mut); }
+.ppq-pl__me-private { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--ppq-line); font-size: 13px; line-height: 1.45; color: var(--ppq-mut); }
+.ppq-pl__me-private svg { flex: none; width: 12px; height: 14px; margin-top: 2px; color: var(--ppq-ink); }
+.ppq-pl__stats--4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 420px) { .ppq-pl__stats--4 .ppq-label { font-size: 8.5px; letter-spacing: 0.06em; } .ppq-pl__me-head .ppq-pl__face--md { width: 56px; height: 56px; font-size: 22px; } }

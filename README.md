@@ -225,7 +225,11 @@ Shoppers must have a customer account to search, so make sure customer accounts 
 
 ## The phone app
 
-The `app/` folder is the PPOEESQUE app for iPhone and Android, built with Expo. It has the website's look (black on white, Geist), laid out like a phone app, with a tab bar:
+The `app/` folder is the PPOEESQUE app for iPhone and Android, built with Expo. It has the website's look (black on white, Geist), laid out like a phone app.
+
+**Sign in first.** The app opens on a welcome screen (a photo, *Find the look.*, **Sign in or sign up**). Nothing else opens until the shopper is signed in, with the same account as on ppoeesque.com and a code sent to their email; *What is PPOEESQUE?* opens About. Signing out brings the welcome screen back. The guard is in `app/src/app/_layout.tsx`. The welcome photo is by Pete Bellis (Unsplash, via Wikimedia Commons), public domain (CC0 1.0), the same as on the website.
+
+Once signed in, there is a tab bar:
 
 - **Snapshot**: a black camera screen. The big round button takes a photo, *Photos* chooses one from the phone, *How* explains the three steps. Then the same results as the website.
 - **Items**: the season's trending items (the same as *Trending items* on the website), with All, Women, Men, Shoes, Bags and Accessories tabs. Each trend is a number, its name and a row of pieces you swipe through, with no explanation text.

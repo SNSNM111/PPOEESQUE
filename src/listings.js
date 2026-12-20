@@ -69,12 +69,14 @@ export function cleanPrice(v) {
 
 // Handles that would look official, or like someone else.
 const RESERVED = /^(admin|administrator|support|help|official|staff|team|shop|shops|store|stores|seller|sellers|preloved|pre-loved|null|undefined|me|you|moderator|mod)$/;
+// Words that make a name look like it speaks for PPOEESQUE, anywhere in it ("official.store", "support_team").
+const OFFICIAL = new Set(['admin', 'administrator', 'support', 'help', 'helpdesk', 'official', 'staff', 'team', 'moderator', 'mod', 'verified', 'service']);
 
 /** A seller profile as filled in, checked: { handle, data } or { error }. */
 export function cleanProfile(body) {
   const handle = String(body.handle || '').trim().replace(/^@/, '').toLowerCase();
   if (!/^[a-z0-9][a-z0-9._]{1,22}[a-z0-9]$/.test(handle) || /[._]{2}/.test(handle)) return { error: 'handle' };
-  if (RESERVED.test(handle) || handle.replace(/[._]/g, '').includes('ppoeesque')) return { error: 'reserved' };
+  if (RESERVED.test(handle) || handle.replace(/[._]/g, '').includes('ppoeesque') || handle.split(/[._]/).some(w => OFFICIAL.has(w))) return { error: 'reserved' };
   const country = String(body.country || '').toUpperCase();
   if (!/^[A-Z]{2}$/.test(country)) return { error: 'country' };
   return { handle, data: { city: oneLine(body.city, 40), country, about: oneLine(body.about, 160) } };

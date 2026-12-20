@@ -59,7 +59,7 @@ test('selling needs an account, then a seller profile, then the piece', async ()
   assert.equal((await mine(SARA)).profile, null);
   assert.equal((await profile(null, { handle: 'sara', country: 'NL' })).status, 401);
   // The handle: 3 to 24 letters, digits, dots or underscores; not one that looks official.
-  for (const [handle, error] of [['sa', 'handle'], ['sara!', 'handle'], ['.sara', 'handle'], ['sa..ra', 'handle'], ['x'.repeat(25), 'handle'], ['admin', 'reserved'], ['ppoeesque.official', 'reserved'], ['p.p.o.e.e.s.q.u.e', 'reserved']]) {
+  for (const [handle, error] of [['sa', 'handle'], ['sara!', 'handle'], ['.sara', 'handle'], ['sa..ra', 'handle'], ['x'.repeat(25), 'handle'], ['admin', 'reserved'], ['ppoeesque.official', 'reserved'], ['p.p.o.e.e.s.q.u.e', 'reserved'], ['official.store', 'reserved'], ['support_team', 'reserved'], ['mila.verified', 'reserved']]) {
     assert.equal((await (await profile(SARA, { handle, country: 'NL' })).json()).error, error, handle);
   }
   assert.equal((await (await profile(SARA, { handle: 'sara.archive', country: 'Holland' })).json()).error, 'country');
